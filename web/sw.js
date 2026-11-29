@@ -1,6 +1,7 @@
-const VERSION = "0.19.0";
-const CACHE = `sendero-${VERSION}-automatic-entry-c14`;
+const VERSION = "0.20.0";
+const CACHE = `sendero-${VERSION}-mission-packets-c15`;
 const FILES = [
+  "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
   "./teacher-reading-state.js",
   "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
   "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js", "./reasoning-support.js", "./buffered-reflection.js", "./teaching-insights.js", "./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
@@ -34,52 +35,101 @@ const FILES = [
   "./actualizar.html",
   "./update.js",
 ];
+// C16 entry (docs/C16-ENTRADA.md). Every request is answered from ONE complete
+// cache, so a page never mixes files of two versions and never waits for the
+// network when its files are stored. A new version installs atomically in the
+// background (Cache.addAll stores every file or none); open pages then reload
+// into it only on a safe route (applyFrontendWhenSafe in app.js).
+// Installation revalidates with the server ("no-cache"): unchanged files answer
+// 304 and come from the HTTP cache instead of being downloaded again, and a
+// stale HTTP copy is never stored without that check.
+const ENTRY = "./index.html";
+const versionOf = (name) => /^sendero-(\d+\.\d+\.\d+)-/.exec(name || "")?.[1] || VERSION;
+// Caches of this app are written only by Cache.addAll, which is atomic: a cache
+// holding its entry page holds the whole version.
+const complete = async (name) => (await caches.has(name)) && Boolean(await (await caches.open(name)).match(ENTRY));
+let serving = null, downloading = null, lastRetry = 0;
+// This version when it is complete; otherwise the newest complete previous one.
+const pick = () => serving || (serving = (async () => {
+  if (await complete(CACHE)) return CACHE;
+  const older = (await caches.keys()).filter((key) => key.startsWith("sendero-") && key !== CACHE).reverse();
+  for (const key of older) if (await complete(key)) return key;
+  return null;
+})());
+const download = () => downloading || (downloading = caches.open(CACHE)
+  .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "no-cache" }))))
+  .finally(() => { downloading = null; }));
+async function announce() {
+  const version = versionOf(await pick());
+  for (const client of await self.clients.matchAll({ type: "window" }))
+    client.postMessage({ type: "SENDER_VERSION", version });
+}
+async function prune() {
+  const keep = await pick();
+  for (const key of await caches.keys())
+    if (key.startsWith("sendero-") && key !== keep && key !== CACHE) await caches.delete(key);
+}
+// While this version is incomplete (failed or interrupted download) the previous
+// complete version keeps serving and the download is retried on later opens.
+async function retry() {
+  if (Date.now() - lastRetry < 30000) return;
+  lastRetry = Date.now();
+  try { await download(); } catch { return; }
+  serving = null;
+  await prune();
+  await announce();
+}
 self.addEventListener("install", (event) =>
-  event.waitUntil(
-    caches.open(CACHE).then((c) =>
-      // A new app cache must not inherit older files from the browser HTTP cache.
-      c.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))),
-    ).then(() => self.skipWaiting()),
-  ),
+  event.waitUntil((async () => {
+    try {
+      await download();
+    } catch (error) {
+      serving = null;
+      // First installation: fail, so the browser tries again on a later open.
+      // Upgrade: take over with the previous complete version, which replaces a
+      // network-first worker (0.19) that would otherwise keep mixing versions.
+      if (!(await pick())) throw error;
+      lastRetry = Date.now();
+    }
+    serving = null;
+    await self.skipWaiting();
+  })()),
 );
-self.addEventListener('message', (event) => {
-  if (event.data?.type === 'GET_VERSION')
-    event.source?.postMessage({type:'SENDER_VERSION', version:VERSION});
-});
 self.addEventListener("activate", (event) =>
-  event.waitUntil(
-    (async () => {
-      const old=(await caches.keys()).filter(key=>key.startsWith('sendero-')&&key!==CACHE);
-      for (const key of old)
-        if (key.startsWith("sendero-") && key !== CACHE)
-          await caches.delete(key);
-      await self.clients.claim();
-      // Never force navigation from the worker: only the page can confirm
-      // that an in-memory answer, form or note has been saved safely.
-    })(),
-  ),
+  event.waitUntil((async () => {
+    serving = null;
+    await prune();
+    await self.clients.claim();
+    // Never force navigation from the worker: only the page can confirm that
+    // an in-memory answer, form or note has been saved safely.
+    await announce();
+  })()),
 );
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "GET_VERSION") return;
+  event.waitUntil((async () => {
+    const name = await pick();
+    event.source?.postMessage({ type: "SENDER_VERSION", version: versionOf(name) });
+    if (name && name !== CACHE) await retry();
+  })());
+});
 self.addEventListener("fetch", (event) => {
-  if (
-    event.request.method !== "GET" ||
-    new URL(event.request.url).origin !== self.location.origin
-  )
-    return;
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      try {
-        const response=await fetch(new Request(event.request,{cache:'no-cache'}));
-        if(response.ok)return response;
-        const fallback=await cache.match(event.request);
-        return fallback||response;
-      } catch {
-        const cached=await cache.match(event.request);
-        if(cached)return cached;
-        if (event.request.mode === "navigate")
-          return (await cache.match("./index.html")) || Response.error();
-        return Response.error();
-      }
-    })(),
-  );
+  const request = event.request;
+  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    const name = await pick();
+    if (!name) return fetch(request);
+    const cache = await caches.open(name), navigate = request.mode === "navigate";
+    // Links such as ./juntos.html?sala=… open the stored page.
+    const hit = await cache.match(request, { ignoreSearch: navigate });
+    if (hit) {
+      if (navigate && name !== CACHE) event.waitUntil(retry());
+      return hit;
+    }
+    try {
+      return await fetch(request);
+    } catch {
+      return (navigate && (await cache.match(ENTRY))) || Response.error();
+    }
+  })());
 });

@@ -3,6 +3,7 @@ import {assignedItems,validAssignedItem} from './task-content.js';
 import {validEnrollment} from './enrollment.js';
 import {validateMultiplayerRecord} from './multiplayer-records.js';
 import {validWorkshop,mergeWorkshopReports} from './workshop.js';
+import {validMission,mergeMissionReports} from './mission-packets.js';
 import {validateReport,SCHEMA,TRAILS} from './core.js';import {validBankQuestion} from './bank.js';
 import {profileList,profileKey,passwordRecord,PROFILE_INDEX} from './profiles.js';
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -15,6 +16,8 @@ export function validateSnapshot(data) {
  for(const key of ['multiplayerHistory','teacherMultiplayer'])if(s?.[key]){if(!Array.isArray(s[key])||s[key].length>5000)throw Error('Participaciones no válidas.');s[key].forEach(validateMultiplayerRecord);}
  if(s?.multiplayerHistory?.some(r=>r.profile!==s.profile))throw Error('Participación de otro perfil.');
  if(s?.teacherProjects)mergeWorkshopReports([],s.teacherProjects);
+ if(s?.teacherMissions)mergeMissionReports([],s.teacherMissions);
+ if(s?.mission&&!validMission(s.mission)||s?.missionHistory&&(!Array.isArray(s.missionHistory)||s.missionHistory.length>5000||!s.missionHistory.every(m=>m.completedAt&&validMission(m))))throw Error('Misiones del respaldo no válidas.');
  if(s?.workshop&&!validWorkshop(s.workshop)||s?.workshopHistory&&(!Array.isArray(s.workshopHistory)||s.workshopHistory.length>5000||!s.workshopHistory.every(validWorkshop)))throw Error('Proyectos del respaldo no válidos.');
  if(!p||!s||typeof p.name!=='string'||p.name.length<2||p.name.length>24||!['student','teacher'].includes(p.role)||p.id!==s.profile)throw Error('Perfil de respaldo no válido.');
  validateReport({schema:SCHEMA,profile:s.profile,sessions:s.sessions});

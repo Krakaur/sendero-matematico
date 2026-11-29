@@ -1,0 +1,623 @@
+/* Mission M02, "Preparar paquetes para compartir". Concrete objects in the forest palette.
+   Motion shows the grouping itself: items drop into a container, leftovers stay in the tray. */
+.packets-steps {
+  list-style: none;
+  display: flex;
+  gap: 10px;
+  padding: 0;
+  margin: 12px 0 18px;
+}
+.packets-steps li {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e2e9dc;
+  border: 2px solid transparent;
+  font-weight: 700;
+  color: #536f5e;
+}
+.packets-steps li[aria-current] {
+  border-color: #c98a2b;
+  background: #fff0c9;
+  color: #5b3d0c;
+}
+.packets-steps li.complete {
+  background: #2f6b54;
+  color: #fff;
+}
+.packets-story {
+  font-size: 1rem;
+  line-height: 1.55;
+  margin: 16px 0 0;
+  color: #3d5747;
+}
+.packets-task h2 {
+  margin: 8px 0 18px;
+}
+.packets-answer {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.packets-answer label {
+  font-weight: 700;
+}
+.packets-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.packets-stepper input {
+  width: 84px;
+  height: 56px;
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+  border: 2px solid #7e9a82;
+  border-radius: 14px;
+  background: #fff;
+  color: #173e35;
+}
+.packets-stepper .soft-button {
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+.packets-unit {
+  font-weight: 700;
+  color: #3d5747;
+}
+.packets-feedback {
+  margin: 12px 0;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.packets-feedback:empty {
+  display: none;
+}
+.packets-hint {
+  background: #fff3d6;
+  border: 1px solid #e3c477;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #5b3d0c;
+}
+.packets-hint {
+  border-left: 6px solid #c98a2b;
+}
+/* Success is stronger than a hint: solid colour, larger type and a star, not a tinted box. */
+.packets-good {
+  background: #2f6b54;
+  border: 0;
+  border-radius: 16px;
+  padding: 14px 16px;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #1f4d3c;
+}
+.packets-good span,
+.packets-discovery h3 span {
+  color: #f4c54a;
+}
+.packets-discovery {
+  border: 3px solid #2f6b54;
+  background: #e6f4e6;
+}
+.packets-discovery h3 {
+  font-size: 1.35rem;
+  color: #1b563a;
+}
+.packets-next {
+  font-weight: 700;
+}
+.packets-reward:focus,
+#packets-status:focus {
+  outline: 3px solid #c98a2b;
+  outline-offset: 3px;
+}
+.packets-open {
+  margin-top: 8px;
+}
+.packets-table {
+  margin-top: 16px;
+  background: #eef4e6;
+  border: 1px solid #cfdcc4;
+  border-radius: 20px;
+  padding: 14px;
+}
+.packets-tray {
+  background: #fffaf0;
+  border: 2px dashed #c9b27c;
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+.packets-tray p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.packets-tray strong {
+  font-size: 1.5rem;
+}
+.packets-loose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 22px;
+}
+.packets-loose i,
+.packet-dots i,
+.packet-dots b {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.packets-loose i,
+.packet-dots i {
+  background: #b9763b;
+  border: 2px solid #7c4a1f;
+}
+.packet-dots b {
+  border: 2px dashed #b7a98c;
+}
+.packets-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+  min-height: 78px;
+}
+.packet {
+  position: relative;
+  margin: 0;
+  padding: 10px 6px 6px;
+  border-radius: 10px;
+  background: #fbe6b8;
+  border: 2px solid #b78a45;
+  text-align: center;
+}
+.packet-dots {
+  display: grid;
+  grid-template-columns: repeat(var(--per), 16px);
+  gap: 4px;
+  justify-content: center;
+  align-content: center;
+  min-height: 36px;
+}
+.packet figcaption {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #5b3d0c;
+}
+.packet-partial {
+  border-style: dashed;
+  background: #fdf3dc;
+}
+.packets-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #657968;
+}
+.packets-count {
+  margin: 8px 0 12px;
+}
+.packets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.packets-actions .primary span {
+  font-weight: 400;
+  opacity: 0.85;
+}
+.packets-actions button:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.packets-check {
+  margin-top: 16px;
+}
+
+/* One look per story, so a new context is recognisable before reading. */
+.packets-sobres .packets-loose i,
+.packets-sobres .packet-dots i {
+  border-radius: 62% 38% 62% 38%;
+  background: #8a6a3b;
+  border-color: #5c4320;
+}
+.packets-sobres .packet {
+  border-radius: 6px;
+  background: linear-gradient(#fff8e3 0 34%, #f6e3b4 34%);
+}
+.packets-sobres .packet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 10px;
+  border-bottom: 2px solid #b78a45;
+  border-radius: 0 0 50% 50%;
+}
+.packets-cajas .packets-loose i,
+.packets-cajas .packet-dots i {
+  background: #d87543;
+  border-color: #8c4c2a;
+}
+.packets-cajas .packet {
+  border-radius: 4px;
+  border-color: #8f6a3a;
+  background: repeating-linear-gradient(#f3d79f 0 11px, #dfbd7d 11px 13px);
+}
+.packets-lanchas .packets-loose i,
+.packets-lanchas .packet-dots i {
+  background: #2c7a7b;
+  border-color: #17494a;
+  box-shadow: inset 0 -5px 0 #f1c27d;
+}
+.packets-lanchas .packet {
+  border-radius: 8px 8px 38px 38px;
+  border-color: #2b6f80;
+  background: #cfe6ea;
+}
+.packets-collares .packets-loose i,
+.packets-collares .packet-dots i {
+  background: #b3478f;
+  border-color: #6f2757;
+}
+.packets-collares .packets-loose i:nth-child(3n + 1),
+.packets-collares .packet-dots i:nth-child(3n + 1) {
+  background: #e0a526;
+  border-color: #8a6410;
+}
+.packets-collares .packets-loose i:nth-child(3n + 2),
+.packets-collares .packet-dots i:nth-child(3n + 2) {
+  background: #3a8fb0;
+  border-color: #1f5870;
+}
+.packets-collares .packet {
+  border-radius: 26px;
+  border-color: #a55b86;
+  background: #f8eaf2;
+}
+
+@keyframes packets-drop {
+  from {
+    transform: translateY(-26px) scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(3px) scale(1.08);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes packets-pop {
+  from {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes packets-cheer {
+  from {
+    transform: scale(0.96);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes packets-confetti {
+  from {
+    transform: translateY(-45%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(55%);
+    opacity: 0;
+  }
+}
+.packet-new {
+  animation: packets-pop 0.36s ease-out;
+}
+.packet-new .packet-dots i {
+  animation: packets-drop 0.42s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+  animation-delay: calc(var(--i) * 55ms);
+}
+.packets-back i:nth-last-child(-n + 9) {
+  animation: packets-drop 0.3s ease-out both;
+}
+.packets-cheer {
+  position: relative;
+  overflow: hidden;
+  animation: packets-cheer 0.5s ease-out;
+}
+.packets-cheer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 10%, #f4c54a 0 5px, transparent 6px),
+    radial-gradient(circle at 30% 0, #d87543 0 4px, transparent 5px),
+    radial-gradient(circle at 52% 14%, #3a8fb0 0 5px, transparent 6px),
+    radial-gradient(circle at 71% 4%, #b3478f 0 4px, transparent 5px),
+    radial-gradient(circle at 90% 12%, #2f6b54 0 5px, transparent 6px);
+  animation: packets-confetti 0.9s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .packet-new,
+  .packet-new .packet-dots i,
+  .packets-back i,
+  .packets-cheer,
+  .packets-cheer::after {
+    animation: none;
+  }
+  .packets-cheer::after {
+    display: none;
+  }
+}
+.reduced-motion .packet-new,
+.reduced-motion .packet-new .packet-dots i,
+.reduced-motion .packets-back i,
+.reduced-motion .packets-cheer {
+  animation: none;
+}
+.reduced-motion .packets-cheer::after {
+  display: none;
+}
+
+/* Evidence for the student and the teacher. Every tag carries text; colour only reinforces it. */
+.packets-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 10px 0;
+}
+.packets-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #c3c9b8;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #eceee6;
+  color: #4f5a48;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.packets-tag span {
+  font-weight: 400;
+}
+.tag-primero,
+.tag-mesa-coincide,
+.tag-pair-distinto {
+  background: #dff0df;
+  border-color: #8fbf93;
+  color: #1b563a;
+}
+.tag-primero-mesa,
+.tag-mesa-ajustada {
+  background: #e2eefb;
+  border-color: #93b7de;
+  color: #1f4c7a;
+}
+.tag-segundo,
+.tag-mesa-tras-solucion {
+  background: #fff0c9;
+  border-color: #dcb95e;
+  color: #6a4a08;
+}
+.tag-solucion,
+.tag-mesa-no-coincide,
+.tag-pair-mismo-numero {
+  background: #fde3da;
+  border-color: #dc9a85;
+  color: #7a2c17;
+}
+.packets-reading {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 14px 0 20px;
+}
+.packets-reading article {
+  border: 1px solid #cfdcc4;
+  border-radius: 16px;
+  padding: 14px;
+  background: #f6f9f0;
+}
+.packets-reading h4,
+.packets-profile h4 {
+  margin: 0 0 6px;
+}
+.packets-profile {
+  border-top: 2px solid #cfdcc4;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.packets-errors {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+}
+.packets-note {
+  font-size: 0.9rem;
+  border-left: 4px solid #93b7de;
+  padding-left: 10px;
+}
+.packets-sub {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* The student table scrolls inside its own box; the page never scrolls sideways. */
+.packets-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #cfdcc4;
+  border-radius: 14px;
+  margin: 8px 0 18px;
+}
+.packets-table-wrap:focus {
+  outline: 3px solid #c98a2b;
+  outline-offset: 2px;
+}
+.packets-matrix {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.packets-matrix td {
+  min-width: 170px;
+}
+.packets-matrix th,
+.packets-matrix td {
+  border-bottom: 1px solid #dfe6d6;
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.packets-matrix th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f6f9f0;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 2px 0 0 #dfe6d6;
+}
+.packets-matrix th[scope="row"] .micro,
+.packets-cell > span {
+  display: block;
+}
+.packets-cell {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-bottom: 8px;
+}
+.packets-events {
+  font-size: 0.85rem;
+}
+.packets-evidence {
+  flex-wrap: wrap;
+}
+.packets-invite {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  align-items: center;
+  border: 2px solid #c98a2b;
+  background: #fff8e6;
+}
+.packets-invite .sendero-icon {
+  grid-row: span 3;
+  width: 64px;
+  height: 64px;
+}
+.packets-invite h2,
+.packets-invite p {
+  margin: 0;
+}
+.packets-invite a {
+  justify-self: start;
+  margin-top: 8px;
+}
+@media (max-width: 520px) {
+  .packets-hero h1 {
+    font-size: 1.55rem;
+    line-height: 1.2;
+  }
+  /* Keep the answer above the fold at 360 × 640. */
+  .packets-game .project-top {
+    align-items: center;
+    gap: 8px;
+  }
+  .packets-game .project-top h1 {
+    font-size: 1.1rem;
+    line-height: 1.25;
+    margin: 2px 0 0;
+  }
+  .packets-game .project-top .packets-pause {
+    max-width: none;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    width: 6.5rem;
+  }
+  .packets-steps {
+    gap: 6px;
+    margin: 6px 0 10px;
+  }
+  .packets-story {
+    margin-top: 10px;
+  }
+  .packets-task h2 {
+    margin: 6px 0 12px;
+  }
+  .packets-stepper input {
+    width: 68px;
+  }
+  .packets-stepper .soft-button {
+    width: 46px;
+    min-height: 46px;
+  }
+  .packets-unit {
+    white-space: nowrap;
+  }
+  .packets-task {
+    padding: 16px 14px;
+  }
+  .packets-table {
+    padding: 10px;
+  }
+  .packets-steps li {
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
+  }
+  .packets-actions button,
+  .packets-check button,
+  .packets-answer > .primary {
+    width: 100%;
+  }
+  .packets-invite {
+    grid-template-columns: 1fr;
+  }
+  .packets-invite .sendero-icon {
+    grid-row: auto;
+  }
+}
