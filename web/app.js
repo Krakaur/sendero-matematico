@@ -1279,9 +1279,11 @@ window.addEventListener("hashchange", () => {
   if(pendingFrontend)applyFrontendWhenSafe();
 });
 function applyFrontendWhenSafe() {
-  if(!pendingFrontend||!activeProfile||portableBusy||localConflict||!['','#explorar','#logro','#acerca'].includes(location.hash))return;
+  if(!pendingFrontend||portableBusy||localConflict||!['','#explorar','#logro','#acerca'].includes(location.hash))return;
   if(document.activeElement?.closest?.('form')||document.querySelector('form:focus-within'))return;
-  flushReflection?.();stopTimer(true);save();
+  // Text typed in any form (login included) stays on screen until it is used.
+  if([...document.querySelectorAll('form input,form textarea')].some(f=>!f.readOnly&&!f.disabled&&!['hidden','checkbox','radio','range','submit','button','file'].includes(f.type)&&f.value!==f.defaultValue))return;
+  if(activeProfile){flushReflection?.();stopTimer(true);save();}
   if(storageOK)location.reload();
 }
 document.addEventListener("visibilitychange", () => {
@@ -1379,12 +1381,22 @@ async function offline() {
     ).every(Boolean);
   };
   const checkVersion = () => navigator.serviceWorker.controller?.postMessage({type:'GET_VERSION'});
+  const markReady = () => cached().then(ready => { if(ready) badge.textContent = 'Lista sin conexión'; }, () => {});
+  // Only a NEWER complete version stored by the worker reloads the page; a page
+  // fetched from the network by an older worker never reloads into older files.
+  const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  let safeTimer = null;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     checkVersion();
-    cached().then(ready => { if(ready) badge.textContent = 'Lista sin conexión'; });
+    markReady();
   });
   navigator.serviceWorker.addEventListener('message', event => {
-    if(event.data?.type === 'SENDER_VERSION' && event.data.version !== VERSION){pendingFrontend=true;applyFrontendWhenSafe();}
+    if(event.data?.type !== 'SENDER_VERSION') return;
+    if(newer(event.data.version, VERSION)){
+      pendingFrontend=true;applyFrontendWhenSafe();
+      // Retry quietly until the player reaches a safe moment (focus left, form sent, safe route).
+      if(!safeTimer) safeTimer = setInterval(applyFrontendWhenSafe, 3000);
+    } else if(event.data.version === VERSION) markReady();
   });
   try {
     if (await cached()) badge.textContent = "Lista sin conexión";
