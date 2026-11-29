@@ -1,6 +1,7 @@
-const VERSION = "0.19.0";
-const CACHE = `sendero-${VERSION}-automatic-entry-c14`;
+const VERSION = "0.20.0";
+const CACHE = `sendero-${VERSION}-mission-packets-c15`;
 const FILES = [
+  "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
   "./teacher-reading-state.js",
   "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
   "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js", "./reasoning-support.js", "./buffered-reflection.js", "./teaching-insights.js", "./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
