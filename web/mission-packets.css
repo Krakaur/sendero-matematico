@@ -508,9 +508,14 @@
 .packets-matrix th[scope="row"] {
   position: sticky;
   left: 0;
+  z-index: 1;
   background: #f6f9f0;
-  min-width: 96px;
-  max-width: 130px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 2px 0 0 #dfe6d6;
 }
 .packets-matrix th[scope="row"] .micro,
 .packets-cell > span {

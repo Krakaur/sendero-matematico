@@ -1,74 +1,112 @@
 # C15 · Misión «Preparar paquetes para compartir»
 
-Web 0.20.0, caché `sendero-0.20.0-mission-packets-c15`. Ciclo trabajado el 29 de noviembre de 2026 a partir del relevo C14. Sin cambios en el Worker ni en D1.
+Web 0.20.0, caché `sendero-0.20.0-mission-packets-c15`. Ciclo del 29 de noviembre de 2026, a partir del relevo C14. Sin cambios en el Worker ni en D1. El cambio de entrada que acompaña a esta versión está en [C16 · Entrada a la versión publicada](C16-ENTRADA.md).
 
 ## Por qué esta misión
 
-El autor ha señalado que las mejoras se concentraron en la carrera y dejaron atrás el razonamiento. El relevo proponía empezar por la misión M02 de `MISIONES-Y-EVIDENCIAS.md`. Antes de diseñarla se midió el contenido existente: de 6 630 problemas y variantes del banco, las 1 280 situaciones de división eran todas exactas, y el taller «La cosecha compartida» exige siempre un reparto exacto. Ningún contenido jugable pedía interpretar un resto, que es justamente lo que el PDA de cuarto grado nombra («reconoce al cociente y al residuo como resultado de una división») y lo que M02 propone para resistir la asociación superficial entre una palabra y una operación.
+El autor ha señalado que las mejoras se concentraron en la carrera y dejaron atrás el razonamiento. El relevo proponía empezar por la misión M02 de `MISIONES-Y-EVIDENCIAS.md`. Antes de diseñarla se midió el contenido existente:
 
-Filas de la matriz: F3-G2-C03 (repartos con divisor menor que 10 y dividendo de dos cifras), F4-G3-C03 (reparto y agrupamiento; cuántas veces cabe el divisor) y F4-G4-C03 (cociente y residuo). La correspondencia es parcial: la misión trabaja agrupamiento con resto en contexto, no el algoritmo escrito ni divisores de dos cifras.
+- de 6 630 problemas y variantes del banco, las 1 280 situaciones de división eran todas exactas;
+- el taller «La cosecha compartida» exige siempre un reparto exacto.
+
+Ningún contenido jugable pedía interpretar un resto. Es justamente lo que nombra el PDA de cuarto grado («reconoce al cociente y al residuo como resultado de una división»). También es lo que M02 propone para resistir la asociación superficial entre una palabra y una operación.
+
+Filas de la matriz: F3-G2-C03, F4-G3-C03 y F4-G4-C03. La correspondencia es parcial, porque la misión trabaja agrupamiento con resto en contexto. No cubre el algoritmo escrito, los divisores de dos cifras, el reparto entre personas ni la elección entre multiplicar y dividir.
 
 ## Qué hace el niño
 
 Cada misión tiene cuatro retos, sin reloj ni rivales:
 
-| Papel | Qué cambia | Para qué |
+| Papel (sólo lo ve el docente) | Qué cambia | Para qué |
 |---|---|---|
-| Reto con resto | Una historia con resto y una de tres preguntas | Interpretar el resto en contexto |
-| Mismas cantidades, otra pregunta | Mismo total, mismo tamaño, pregunta distinta | Transferencia que exige M02: la respuesta depende de la pregunta, no de la operación |
-| Reparto exacto | No sobra nada | Evitar que «siempre sobra algo» se vuelva una regla |
-| Situación nueva | Otro contexto y otras cantidades | Comprobar fuera de la historia inicial |
+| Con resto | Una historia con resto y una de tres preguntas | Interpretar el resto en contexto |
+| Mismas cantidades, otra pregunta | El mismo total y el mismo tamaño, con otra pregunta | La transferencia que pide M02: la respuesta depende de la pregunta |
+| Sin resto | No sobra nada | Evitar que «siempre sobra algo» se vuelva regla |
+| Situación nueva | Otro contexto; la mitad de las veces conserva el total y cambia el tamaño | Comprobar fuera de la historia inicial |
 
-Las tres preguntas para una misma cantidad son: cuántos recipientes llenos salen (cociente), cuántos hacen falta para que todo viaje (cociente más uno) y cuántos objetos sobran (resto). Hay cuatro contextos (sobres de semillas, cajas de frutos, lanchas para cruzar el río y collares de cuentas), cada uno con su propia apariencia. Cada misión incluye siempre un reto en que el resto obliga a usar otro recipiente. Las cantidades se eligen de modo que el cociente, el cociente más uno y el resto sean números distintos, para que cada error típico se distinga del resto.
+Para una misma cantidad, las tres preguntas posibles piden:
 
-El niño escribe la respuesta (campo numérico con botones − y +). Puede abrir la **mesa de paquetes** antes de responder: los objetos sueltos pasan a recipientes de uno en uno con «Llenar», y lo que queda puede ponerse o no en un recipiente incompleto. Abrir la mesa no resta. Si responde bien sin la mesa, se le pide mostrarlo en la mesa; esa construcción es la explicación que propone M02. Si la primera respuesta es incorrecta, recibe una orientación específica para su error (por ejemplo, «Con 6 cajas caben 30 frutos, y hay que guardar todos los frutos») y se abre la mesa. Tras una segunda respuesta incorrecta se muestra la solución, centrada y destacada, con su explicación, como pidió el autor en septiembre.
+- cuántos recipientes salen llenos (el cociente);
+- cuántos recipientes hacen falta para que todo viaje (el cociente más uno);
+- cuántos objetos sobran (el resto).
 
-Los niveles 1 a 3 cambian el tamaño de las cantidades (totales hasta 62); no equivalen a grados escolares.
+Cada pregunta tiene tres redacciones por contexto, elegidas según la semilla, para que ninguna palabra lleve siempre a la misma operación. Hay cuatro contextos: sobres de semillas, cajas de naranjas, lanchas para cruzar el río y collares de cuentas.
+
+El generador descarta las cantidades ambiguas. La respuesta nunca coincide con el total ni con el tamaño del recipiente. El cociente, el cociente más uno, el resto y lo que falta para completar otro recipiente son números distintos, así que cada error típico se distingue de la respuesta correcta y de los demás errores.
+
+Antes de responder, la etiqueta del reto dice siempre «Lee y responde»: no delata si hay resto.
+
+El niño escribe la respuesta. Puede abrir antes la **mesa de paquetes**, donde agrupa los objetos y decide qué hacer con lo que queda. Abrir la mesa no resta.
+
+- **Si acierta sin la mesa,** se le pide mostrarlo en ella. Esa construcción es la explicación que propone M02. Cuando la pregunta es por recipientes llenos o por lo que sobra, también se acepta poner el resto en un recipiente incompleto, y se registra cuál de los dos arreglos presentó.
+- **Si se equivoca la primera vez,** recibe una orientación específica para su error.
+- **Tras la segunda respuesta incorrecta,** se muestra la solución destacada y el niño la arma en la mesa antes de seguir.
+
+Los niveles 1 a 3 cambian las cantidades: cocientes de 2–5, 3–7 y 5–9, y totales de hasta 79. No equivalen a grados escolares. Al terminar una misión se puede volver a elegir nivel. La pantalla final muestra cuántas historias resolvió y cuántas mesas armó, sin recuentos de déficit.
 
 ## Qué ve el docente
 
 Cada reto conserva por separado:
 
-- la primera respuesta y su categoría de error (contó los recipientes llenos y dejó fuera lo que sobraba, contó como lleno un recipiente incompleto, respondió con lo que sobra, respondió con los recipientes llenos, respondió con lo que falta para completar otro, añadió un recipiente sin que sobrara nada u otra respuesta);
-- si la mesa estaba abierta al responder y cómo estaba en ese momento;
+- la primera respuesta y su categoría de error;
+- si la mesa estaba abierta al responder;
 - la mesa presentada después y si coincide con la historia;
 - la secuencia completa de acciones.
 
-La lectura del alumno se resume en cuatro etiquetas de respuesta: sin ayuda, con la mesa, tras revisar y no resuelto. «Con la mesa» no es un error. La construcción se informa aparte.
+Las etiquetas dicen qué pasó: «Correcta al primer intento», «Correcta al primer intento, con la mesa abierta», «Correcta al segundo intento, con orientación» y «Solución mostrada».
 
-El panel docente agrupa los retos cerrados por tipo de pregunta (lo que sobra obliga a usar otro recipiente, lo que sobra no completa otro, la respuesta es lo que sobra, no sobra nada). Indica cuántos retos y de cuántos perfiles proceden, cómo se reparten las etiquetas, qué primeras respuestas equivocadas aparecieron y una pregunta posible para el aula. Después muestra a cada estudiante por número de lista, grado y grupo, hasta cada acción. Los recuentos son de retos, no de estudiantes, y el panel lo dice.
+El panel docente cuenta sólo la última misión cerrada de cada estudiante, para que nadie pese más por jugar más. Una misión que llega con dos códigos de perfil se cuenta una vez. El panel muestra:
 
-Las misiones se entregan **por archivo** (`sendero-misiones.json`), igual que los proyectos del taller: «Descargar mis misiones» en el alumno y «Recibir misiones de estudiantes» en el docente. Las copias idénticas se cuentan una vez y un registro alterado se rechaza. La entrega automática por aula requeriría ampliar el Worker y queda fuera de este ciclo.
+- Si cada estudiante dio el mismo número a las dos preguntas con las mismas cantidades, señal de responder sin leer qué se pregunta, o si las distinguió.
+- Tarjetas por tipo de pregunta, con la respuesta y la mesa por separado. El reto «mismas cantidades» se informa aparte, porque llega después de una explicación que muestra el cociente y el resto.
+- Una tabla de estudiantes por tipo de pregunta, con el número que dio cada uno, el esperado y qué pasó después. La tabla se desplaza dentro de su recuadro en pantallas pequeñas.
+- Cada misión desplegada hasta la acción concreta.
+
+Las misiones se entregan **por archivo** (`sendero-misiones.json`), igual que los proyectos del taller. Las copias idénticas se cuentan una vez. La validación reproduce la lista de eventos desde una misión en blanco, así que un registro alterado se rechaza. Si un archivo es inválido, la importación dice cuál y no incorpora ninguno. La entrega automática por aula requeriría ampliar el Worker y queda fuera de este ciclo.
+
+## Revisión independiente
+
+Tres revisores trabajaron sin conocer la valoración del coordinador. Los tres dieron el mismo veredicto: **aceptar con reservas**.
+
+- **Profesor.** La aceptó como actividad sobre el significado del resto en problemas de agrupamiento, no como M02 completa. Señaló cuatro problemas: la etiqueta previa delataba la respuesta, las redacciones fijas recreaban la asociación entre palabra y operación, las etiquetas docentes se prestaban a malentendidos y los niveles no estaban bien graduados. También notó que no hay reparto entre personas ni multiplicación.
+- **Crítico.** Probó 6 000 misiones aleatorias, que suman 765 816 estados, y la validación nunca rechazó una sesión legítima. Encontró cuatro problemas: en el 41 % de las misiones la respuesta coincidía con un número del enunciado, un informe podía alterarse sin que la validación lo notara, el nivel quedaba fijo tras la primera misión y una misión importada con dos códigos contaba doble.
+- **Diseñador.** A 360×640, «Responder» quedaba bajo el pliegue, acertar se veía igual que equivocarse y el «¡Lo lograste!» quedaba fuera de la vista. Propuso un teclado propio, animaciones de trayecto e ilustraciones por contexto.
+
+Todo lo anterior se corrigió, salvo lo que se indica en «Límites conocidos».
+
+**Desacuerdos que se conservan:**
+
+- El diseñador pidió quitar la construcción obligatoria tras un acierto de memoria, porque repetir toques no aporta razonamiento. El profesor la considera la evidencia de construcción que pide M02. Se mantuvo, y se aceptó además el arreglo con un recipiente incompleto.
+- El crítico sostiene que un recuento sin denominador por estudiante se leerá como porcentaje de la clase. Por eso el panel cuenta ahora la última misión de cada estudiante y dice de cuántos estudiantes proceden los datos.
 
 ## Verificación
 
-**Pruebas automáticas.** `tests/c15-mission-packets.test.js` añade siete casos. Recorren 9 000 semillas (tres niveles × 3 000) comprobando la estructura de los cuatro retos y que las respuestas típicas sean distinguibles. También cubren las tres preguntas sobre una misma cantidad; tres trayectorias sintéticas que el docente distingue; la solución tras dos errores; el rechazo de acciones imposibles y registros alterados; la fusión de informes y el respaldo cifrado; y el escape de texto en las vistas. Batería completa (`npm test`): 320 pruebas, 319 aprobadas, ninguna fallida, una opcional omitida (la misma que antes del ciclo).
+**Pruebas automáticas.** `npm test` da 333 pruebas: 332 aprobadas, 0 fallidas y 1 opcional omitida, la misma que antes del ciclo. Incluyen `tests/c15-mission-packets.test.js` (misión) y `tests/c16-entry.test.js` (entrada).
 
-**Recorrido en navegador.** Chromium, servidor local en loopback, perfiles sintéticos 000150–000155, sin aula vinculada. Cuatro estudiantes jugaron misiones completas con trayectorias distintas:
+**Navegador.** Chromium con un servidor local en loopback y perfiles sintéticos 000150–000158, sin aula vinculada. Hubo dos recorridos:
 
-| Perfil | Trayectoria | Resultado registrado |
-|---|---|---|
-| 000151 | Responde de memoria y luego arma la mesa | 4 sin ayuda; 4 construcciones coinciden |
-| 000152 | Abre la mesa, arma y responde | 4 con la mesa; 4 coinciden |
-| 000153 | Primero ignora el resto y luego revisa con la mesa | 3 tras revisar, 1 con la mesa |
-| 000154 | Dos errores en el primer reto, recarga a mitad de misión y presenta dos mesas incorrectas | 1 no resuelto, 3 sin ayuda; 2 construcciones coinciden |
+- **Primera versión.** Cuatro estudiantes con trayectorias distintas y una docente que importó sus cuatro archivos. Reimportar no duplicó nada, y la recarga a mitad de misión no la alteró.
+- **Versión integrada.** Un estudiante completó una misión a 360×640 y una docente importó su informe a 320 px. En ambos recorridos:
+  - no hubo errores de página ni solicitudes a otros orígenes;
+  - no hubo desbordamiento horizontal;
+  - ningún control midió menos de 44 px.
 
-La recarga no alteró la misión y una segunda recarga no duplicó el cierre. La docente 000150 importó los cuatro archivos: 4 misiones de 4 perfiles. Reimportarlos no duplicó nada. Sin errores de página y sin solicitudes a otros orígenes. Sin desbordamiento horizontal a 360 px ni a 320 px. Ningún control de la misión mide menos de 44 px.
+**Transición.** Las mediciones de la entrada están en [C16](C16-ENTRADA.md):
 
-**Transición desde la versión publicada.** En un banco local con service worker, un navegador con 0.19.0 instalada y una respuesta pendiente abrió el enlace después de publicar 0.20.0. La primera apertura mostró 0.20.0 sin aviso de actualización y la respuesta pendiente se conservó. La actualización descargó de nuevo la caché completa: 9,2 MB en 97 respuestas.
+- de 0.19.0 a esta versión, la primera apertura muestra 0.20.0 y conserva la respuesta pendiente, con 270 KB de descarga en lugar de 9,2 MB;
+- con la red colgada, la versión guardada arranca en 0,26 s;
+- con conexión parcial no se mezclan versiones.
 
 ## Límites conocidos
 
-- **Conexión parcial al actualizar.** Con una conexión construida que entrega `index.html`, `app.js` y las hojas de estilo, pero corta los demás módulos, 0.20.0 no arranca durante tres aperturas seguidas; los datos se conservan. Lo mismo ocurre con cualquier versión que añada un módulo, porque el service worker de 0.19.0 elige red o caché archivo por archivo. Es el hallazgo C14.LEGACY_SW_TRANSITION y conviene resolverlo con un cambio de versión coherente (manifiesto de versión, descarga de lo modificado y cambio completo) antes de publicar o junto con esta versión.
+- No hay problemas de reparto entre personas ni de multiplicación, así que el niño todavía no elige entre operaciones. Tampoco está el ejemplo de M02 «24 semillas en sobres de 4 y de 6». Es el siguiente paso curricular.
+- La misión no pide representar la división escrita (a ÷ b = c) ni usar divisores de dos cifras.
+- Siguen pendientes las propuestas visuales mayores del diseñador: un teclado numérico propio, objetos que viajan de la bandeja al recipiente, el cierre del recipiente por contexto e ilustraciones por contexto.
 - La entrega es por archivo; no hay recepción automática en el aula.
-- La misión no pide todavía representar la división escrita (a ÷ b = c) ni divisores de dos cifras.
-- Las etiquetas describen esta misión con perfiles sintéticos. No acreditan comprensión infantil, preferencia ni aprendizaje; eso requiere el estudio que el autor decida.
-- La barra superior desbordaba 4 px a 320 px en todas las páginas antes del ciclo; se corrigió con una regla para pantallas de 340 px o menos.
+- La primera apertura de un jugador que todavía tiene la versión 0.19 y una conexión parcial la sirve el service worker publicado de 0.19, que no puede corregirse desde aquí. Ver C16.
+- Las etiquetas describen esta misión con perfiles sintéticos. No acreditan comprensión infantil, preferencia ni aprendizaje: eso requiere el estudio que el autor decida.
+- La barra superior desbordaba 4 px a 320 px en todas las páginas antes del ciclo. Se corrigió con una regla para pantallas de 340 px o menos.
 
 ## Consumo y cuotas
 
-Todo el trabajo fue local: pruebas Node, servidor `python -m http.server` en 127.0.0.1 y un servidor de pruebas Node propio. Ninguna solicitud llegó al Worker `sendero-aula` ni a D1. Esta sesión no tiene acceso al panel de Cloudflare, así que **no se registraron lecturas de cuota antes ni después**, como exige `AGENTS.md`. El consumo atribuible es cero por diseño, pero no está comprobado en el panel. Antes de publicar, alguien con acceso al panel debe registrar solicitudes, CPU, almacenamiento y operaciones de D1. La única salida a la red fue una lectura de `core.js` en GitHub Pages para confirmar la versión publicada.
-
-## Revisión
-
-Pendiente de completar con los dictámenes del profesor, el diseñador y el crítico.
+Todo el trabajo fue local: pruebas de Node, servidores en 127.0.0.1 y Chromium. Ninguna solicitud llegó al Worker `sendero-aula` ni a D1. El CI del pull request ejecutó `npm test` y un despliegue simulado de Wrangler, que no usa la cuenta. Esta sesión no tiene acceso al panel de Cloudflare, así que **no se registraron lecturas de cuota antes ni después**, como exige `AGENTS.md`. El consumo atribuible es cero por diseño, pero no está comprobado en el panel. Fusionar con `main` despliega el Worker y publica la web; antes de hacerlo, alguien con acceso al panel debe registrar solicitudes, CPU, almacenamiento y operaciones de D1.
