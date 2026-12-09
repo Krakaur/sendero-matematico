@@ -6,6 +6,9 @@ import { validateReport, SCHEMA } from "../web/core.js";
 import { isAssignedTask, validateTasks, mergeTaskHistory, visibleTasks, validateAssignedSession } from "../web/assignments.js";
 import { validWorkshop } from "../web/workshop.js";
 import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
+import { validateRoundReport } from "../web/arcade.js";
+import { validateAssignedRound } from "../web/assignments.js";
+import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const canonical = (x) => Array.isArray(x) ? x.map(canonical)
   : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canonical(x[k])])) : x;
@@ -20,6 +23,8 @@ export function openDatabase(path) {
  CREATE TABLE IF NOT EXISTS sessions(room TEXT,profile TEXT,id TEXT,body TEXT NOT NULL,PRIMARY KEY(room,profile,id));
  CREATE TABLE IF NOT EXISTS projects(room TEXT,profile TEXT,id TEXT,body TEXT NOT NULL,PRIMARY KEY(room,profile,id));
  CREATE TABLE IF NOT EXISTS enrollments(room TEXT NOT NULL REFERENCES rooms(id),profile TEXT NOT NULL,body TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(room,profile));
+ CREATE TABLE IF NOT EXISTS rounds(seq INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL,profile TEXT NOT NULL,id TEXT NOT NULL,body TEXT NOT NULL,UNIQUE(room,profile,id));
+ CREATE TABLE IF NOT EXISTS join_codes(hash TEXT PRIMARY KEY,access_id TEXT NOT NULL UNIQUE,room TEXT NOT NULL,expires_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS vaults(access_hash TEXT PRIMARY KEY REFERENCES access(hash) ON DELETE CASCADE,profile TEXT NOT NULL,revision INTEGER NOT NULL,envelope TEXT NOT NULL,updated_at TEXT NOT NULL);`);
   if (
     !db
@@ -45,7 +50,8 @@ export function issueAccess(db, room, role, token) {
     randomUUID(),
   );
 }
-export function receiver(db, { origins = [] } = {}) {
+export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
+  const joinAttempts = new Map();
   return createServer(async (req, res) => {
     const origin = req.headers.origin;
     const json = (status, data) => {
@@ -71,6 +77,31 @@ export function receiver(db, { origins = [] } = {}) {
       res.writeHead(204);
       return res.end();
     }
+    if (req.url === "/join" && req.method === "POST") {
+      // Canje público de un código de un solo uso; límite simple por dirección.
+      const ip = req.socket.remoteAddress || "local", now = Date.now();
+      const bucket = joinAttempts.get(ip) || { n: 0, since: now };
+      if (now - bucket.since > 600000) { bucket.n = 0; bucket.since = now; }
+      if (++bucket.n > 30) { joinAttempts.set(ip, bucket); return json(429, { error: "join_budget" }); }
+      joinAttempts.set(ip, bucket);
+      try {
+        const chunks = []; let bytes = 0;
+        for await (const chunk of req) { bytes += chunk.length; if (bytes > 1024) throw Error("size"); chunks.push(chunk); }
+        const code = normalizeJoinCode(JSON.parse(Buffer.concat(chunks).toString("utf8"))?.code);
+        if (!code) return json(400, { error: "join_code" });
+        const hash = await joinCodeHash(code);
+        const secret = randomBytes(32).toString("hex");
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const row = db.prepare("SELECT j.access_id,j.room,j.expires_at FROM join_codes j JOIN access a ON a.id=j.access_id AND a.room=j.room WHERE j.hash=? AND a.role='student' AND a.hash LIKE 'pending:%'").get(hash);
+          if (!row || row.expires_at <= now) { db.exec("ROLLBACK"); return json(404, { error: "join_code" }); }
+          db.prepare("UPDATE access SET hash=? WHERE id=? AND room=?").run(digest(secret), row.access_id, row.room);
+          db.prepare("DELETE FROM join_codes WHERE hash=?").run(hash);
+          db.exec("COMMIT");
+          return json(200, { schema: "sendero.invitation.v1", role: "student", classId: row.room, token: secret, endpoint: publicEndpoint || undefined });
+        } catch (error) { db.exec("ROLLBACK"); throw error; }
+      } catch { return json(400, { error: "join_code" }); }
+    }
     const token = req.headers.authorization?.match(/^Bearer (.{32,200})$/)?.[1];
     const who =
       token &&
@@ -92,7 +123,7 @@ export function receiver(db, { origins = [] } = {}) {
       if (req.url === "/capabilities" && req.method === "GET")
         return json(200, {
           version: 2,
-          features: ["projects", "vault", "students", "enrollment", "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1"],
+          features: ["projects", "vault", "students", "enrollment", "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1", "rounds-v1", "assignments-game-round-v1", "join-codes-v1"],
         });
       if (req.url === "/vault" && req.method === "GET") {
         const v = db
@@ -191,9 +222,9 @@ export function receiver(db, { origins = [] } = {}) {
         return json(200, {
           students: db
             .prepare(
-              "SELECT a.id,a.profile,e.body FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile WHERE a.room=? AND a.role='student'",
+              "SELECT a.id,a.profile,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid",
             )
-            .all(who.room).map(({id,profile,body}) => ({id,profile,enrollment:body ? JSON.parse(body) : null})),
+            .all(who.room).map(({id,profile,body,pending,expires_at}) => ({id,profile,enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
         });
       if (
         req.url === "/students" &&
@@ -217,6 +248,24 @@ export function receiver(db, { origins = [] } = {}) {
           token,
         });
       }
+      if (req.url === "/students/codes" && req.method === "POST" && who.role === "teacher") {
+        const { count } = await body();
+        if (!Number.isInteger(count) || count < 1 || count > JOIN_BATCH_MAX) return json(400, { error: "count" });
+        const expires = Date.now() + JOIN_TTL_MS, codes = [];
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          if (db.prepare("SELECT count(*) AS n FROM access WHERE room=? AND role='student'").get(who.room).n + count > 60)
+            throw new HttpError(409, "class_limit");
+          for (let i = 0; i < count; i++) {
+            const code = newJoinCode((n) => randomBytes(n)), id = randomUUID();
+            db.prepare("INSERT INTO access(hash,room,role,id) VALUES(?,?,'student',?)").run("pending:" + randomBytes(16).toString("hex"), who.room, id);
+            db.prepare("INSERT INTO join_codes(hash,access_id,room,expires_at) VALUES(?,?,?,?)").run(await joinCodeHash(code), id, who.room, expires);
+            codes.push({ id, code, expiresAt: new Date(expires).toISOString() });
+          }
+          db.exec("COMMIT");
+        } catch (error) { db.exec("ROLLBACK"); throw error; }
+        return json(200, { schema: JOIN_SCHEMA, classId: who.room, codes });
+      }
       if (
         req.url === "/students/revoke" &&
         req.method === "POST" &&
@@ -230,6 +279,7 @@ export function receiver(db, { origins = [] } = {}) {
             "DELETE FROM access WHERE id=? AND room=? AND role='student'",
           )
           .run(id, who.room);
+        db.prepare("DELETE FROM join_codes WHERE access_id=? AND room=?").run(id, who.room);
         return json(200, { revoked: result.changes === 1 });
       }
       if (
@@ -410,6 +460,39 @@ export function receiver(db, { origins = [] } = {}) {
             sessions,
           })),
         });
+      }
+      const route = new URL(req.url, "http://receiver.local");
+      if (route.pathname === "/rounds" && req.method === "POST" && who.role === "student") {
+        const report = validateRoundReport(await body());
+        if (!report.rounds.length || report.rounds.length > 20) return json(400, { error: "rounds" });
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const bound = db.prepare("SELECT profile FROM access WHERE hash=?").get(who.hash)?.profile;
+          if (bound && bound !== report.profile) throw new HttpError(403, "profile");
+          const catalog = report.rounds.some((r) => r.assignment)
+            ? validateTasks(JSON.parse(db.prepare("SELECT tasks FROM rooms WHERE id=?").get(who.room).tasks)) : null;
+          for (const r of report.rounds) {
+            validateAssignedRound(r, catalog, who.room);
+            const serialized = JSON.stringify(canonical(r));
+            const old = db.prepare("SELECT body FROM rounds WHERE room=? AND profile=? AND id=?").get(who.room, report.profile, r.id);
+            if (old && old.body !== serialized) throw new HttpError(409, "conflicting_record");
+            if (!old) db.prepare("INSERT INTO rounds(room,profile,id,body) VALUES(?,?,?,?)").run(who.room, report.profile, r.id, serialized);
+          }
+          db.prepare("UPDATE access SET profile=? WHERE hash=?").run(report.profile, who.hash);
+          db.exec("COMMIT");
+        } catch (error) { db.exec("ROLLBACK"); throw error; }
+        return json(200, { classId: who.room, profile: report.profile, accepted: report.rounds.map((r) => r.id), receivedAt: new Date().toISOString() });
+      }
+      if (route.pathname === "/rounds" && req.method === "GET" && who.role === "teacher") {
+        const after = Number(route.searchParams.get("after") || 0);
+        if (!Number.isSafeInteger(after) || after < 0) return json(400, { error: "cursor" });
+        const rows = db.prepare("SELECT seq,profile,body FROM rounds WHERE room=? AND seq>? ORDER BY seq LIMIT 200").all(who.room, after);
+        const groups = new Map();
+        for (const row of rows) {
+          if (!groups.has(row.profile)) groups.set(row.profile, { schema: "sendero.round-report.v1", profile: row.profile, rounds: [] });
+          groups.get(row.profile).rounds.push(JSON.parse(row.body));
+        }
+        return json(200, { reports: [...groups.values()], cursor: rows.at(-1)?.seq || after, more: rows.length === 200, confirmedAt: new Date().toISOString() });
       }
       return json(403, { error: "permission" });
     } catch (error) {

@@ -10,6 +10,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 export const TASK_DATA_NOTICE='Al vincular un aula, las tareas asignadas completas se entregan con respuestas, ayudas, revisiones y notas opcionales. El control de compartir talleres libres no detiene estas entregas. Evita datos personales en las notas.';
 
 function taskObjective(t){
+ if(t.contentId==='game-round')return 'Ganar fluidez con hechos ya trabajados: responder con precisión y a buen ritmo dentro del juego.';
  if(t.contentId==='reasoning-supported-pack')return REASONING_SUPPORT_FAMILIES.find(f=>f.id===t.parameters.family)?.description||'Interpretar relaciones con apoyos optativos registrados.';
  if(t.contentId==='reasoning-fixed-pack'&&t.contentVersion===2)return REASONING_C9_FAMILIES.find(f=>f.id===t.parameters.family)?.description||'Interpretar y resolver las relaciones de este paquete.';
  if(t.contentId==='reasoning-fixed-pack')return t.parameters.family==='dos_pasos'?'Relacionar grupos iguales y retirada; una estrategia equivalente es a × (b − 1). No representa todos los problemas de dos pasos.':'Reconocer la cantidad por grupo que falta; no evalúa toda suficiencia de información.';
@@ -18,6 +19,7 @@ function taskObjective(t){
  return 'Practicar los hechos y operaciones fijados en este paquete, conservando errores y apoyos.';
 }
 function conditions(t){
+ if(t.contentId==='game-round')return ['Juego Río rápido: la operación aparece sobre la canoa y las opciones llegan como boyas; tres rivales simulados avanzan al ritmo calibrado del propio estudiante.',t.parameters.mode==='tiempo'?'Ronda de 60 segundos; cada acierto impulsa la canoa. Gana quien recorre más distancia.':'Carrera a la meta: la ronda termina con 12 aciertos.','Un error hunde esa boya y señala la correcta; el estudiante puede corregir. Si la compuerta llega a la canoa sin respuesta, se muestra el resultado y se registra como no respondido.','Sin pistas ni adaptación de nivel durante la ronda. El lugar obtenido depende del ritmo y no es una calificación.','Cada ronda completa genera un registro con aciertos, precisión a la primera y ritmo por minuto.'];
  const common=['Sin carrera, puntuación por rapidez ni adaptación durante esta tarea.','Se puede entregar con errores; cerrar no acredita dominio.'];
  if(t.contentId==='reasoning-supported-pack')return [...common,'Interacción 6: apoyo visual y orientación específica de una elección incorrecta sólo cuando el estudiante los solicita. Cada presentación conserva texto y versión.','Pista y solución también optativas; un error no muestra automáticamente la solución. El apoyo no resuelve incógnitas.','Las respuestas después de una ayuda no se mezclan con primera respuesta independiente. Los ítems derivan de C9@2, pero esta condición apoyada constituye contenido nuevo.','Cuatro respuestas, con cierre explícito; nota opcional. Nivel como banda declarada, sin calibración de dificultad.'];
  if(t.contentId==='workshop-fixed-project')return [...common,'Dos construcciones comprobadas, una fase de elección y revisión con entrega explícita.','Pista por fase; hasta 20 comprobaciones por construcción y 20 elecciones cronológicas. Nota propia opcional; no se presenta un modelo resuelto automáticamente.'];
@@ -34,6 +36,10 @@ export function buildTaskPreview(task,previous=null){
  const workshop=normalized.contentId==='workshop-fixed-project'?workshopContentV1(normalized.parameters):null;
  let items=workshop?[]:assignedItems(normalized),variableChoices=false;
  if(!workshop&&items===null){
+  if(normalized.contentId==='game-round'){
+   const p=normalized.parameters;
+   return {task:normalized,previous:old,description:taskDescription(normalized),objective:taskObjective(normalized),unit:p.mode==='tiempo'?'Una ronda de 60 segundos; los retos se generan durante el juego.':'Una carrera hasta 12 aciertos; los retos se generan durante el juego.',conditions:conditions(normalized),items:p.table?Array.from({length:10},(_,i)=>({a:p.table,b:i+1,answer:p.table*(i+1),itemId:`fact-${i+1}`})):[],workshop:null,variableChoices:true,changes:old?['title','trail','contentId','contentVersion','parameters','completionRule','recipientProfileIds'].filter(k=>!equivalent(old[k],normalized[k])).map(field=>({field,before:structuredClone(old[field]),after:structuredClone(normalized[field])})):[]};
+  }
   if(normalized.contentId!=='multiply-fixed-table')throw Error('Contenido sin vista previa compatible.');
   variableChoices=true;items=Array.from({length:8},(_,i)=>({a:normalized.parameters.table,b:i+1,answer:normalized.parameters.table*(i+1),itemId:`item-${i+1}`}));
  }

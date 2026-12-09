@@ -35,7 +35,7 @@ export function validContentTask(t){
 }
 export function assignedItems(t){
  if(t?.contentId==='reasoning-supported-pack')return reasoningSupportedItems(t);
- if(t?.contentId==='workshop-fixed-project')return null;
+ if(t?.contentId==='workshop-fixed-project'||t?.contentId==='game-round')return null;
  if(t?.contentId==='reasoning-fixed-pack')return t.contentVersion===2?reasoningC9Items(t):reasoningC8Items(t);
  if(t?.contentId!=='arithmetic-fixed-pack')return reasoningItems(t);
  if(!validContentTask(t))throw Error('Paquete aritmético no compatible.');
@@ -48,4 +48,6 @@ export function assignedItems(t){
   return {a,b,answer,level,options,itemId:`item-${i+1}`};
  });
 }
-export const taskDescription=t=>t.contentId==='reasoning-supported-pack'?reasoningSupportedDescription(t):t.contentId==='workshop-fixed-project'?workshopTaskDescription(t):t.contentId==='reasoning-fixed-pack'?(t.contentVersion===2?reasoningC9Description(t):reasoningC8Description(t)):t.contentId==='arithmetic-fixed-pack'?t.trail==='tablas20'?`Tabla ampliada del ${t.parameters.table} · factores 1–${t.completionRule.count}`:`${t.trail==='suma'?'Sumas':'Restas'} · nivel ${t.parameters.level} · paquete v${t.contentVersion}`:representDescription(t);
+const GAME_TRAILS={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
+const gameRoundDescription=t=>`${t.parameters.mode==='tiempo'?'Río rápido · ronda de 60 s':'Carrera a la meta · 12 aciertos'} · ${GAME_TRAILS[t.trail]||t.trail} · ${t.parameters.table?'tabla del '+t.parameters.table:'nivel '+t.parameters.level}`;
+export const taskDescription=t=>t.contentId==='game-round'?gameRoundDescription(t):t.contentId==='reasoning-supported-pack'?reasoningSupportedDescription(t):t.contentId==='workshop-fixed-project'?workshopTaskDescription(t):t.contentId==='reasoning-fixed-pack'?(t.contentVersion===2?reasoningC9Description(t):reasoningC8Description(t)):t.contentId==='arithmetic-fixed-pack'?t.trail==='tablas20'?`Tabla ampliada del ${t.parameters.table} · factores 1–${t.completionRule.count}`:`${t.trail==='suma'?'Sumas':'Restas'} · nivel ${t.parameters.level} · paquete v${t.contentVersion}`:representDescription(t);

@@ -5,6 +5,9 @@ export { ClassroomRace } from './classroom-race.mjs';
 const liveEnabled = env => env.LIVE_ROOMS_ENABLED === 'true' && !!env.CLASSROOM_RACE;
 import { isAssignedTask, validateTasks, mergeTaskHistory, visibleTasks, validateAssignedSession } from "../web/assignments.js";
 import { validWorkshop } from "../web/workshop.js";
+import { validateRoundReport } from "../web/arcade.js";
+import { validateAssignedRound } from "../web/assignments.js";
+import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
 import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import {
   MULTIPLAYER_SCHEMA,
@@ -138,6 +141,27 @@ export default {
       require(["GET", "POST"].includes(request.method), 405, "method");
       if(path.startsWith('/portable/'))
         return await portableRoute({path,request,env,respond,first,all,run,digest,token,require,readBody,headers});
+      if (path === "/join" && request.method === "POST") {
+        // Canje público de un código corto. Presupuesto diario propio, además del global.
+        const today = new Date().toISOString().slice(0, 10);
+        for (const [scope, limit] of [["global", Number(env.MAX_DAILY_REQUESTS) || 10000], ["join", Number(env.MAX_DAILY_JOINS) || 600]]) {
+          const r = await all("INSERT INTO usage(day,scope,requests) VALUES(?,?,1) ON CONFLICT(day,scope) DO UPDATE SET requests=requests+1 WHERE requests<? RETURNING requests", today, scope, limit);
+          require(r.length, 429, "daily_budget");
+        }
+        const body = await readBody(request, 1024);
+        const code = normalizeJoinCode(body?.code);
+        require(code, 400, "join_code");
+        const codeHash = await joinCodeHash(code), now = Date.now();
+        const row = await first("SELECT j.access_id,j.room FROM join_codes j JOIN access a ON a.id=j.access_id AND a.room=j.room WHERE j.hash=? AND j.expires_at>? AND a.role='student' AND a.hash LIKE 'pending:%'", codeHash, now);
+        require(row, 404, "join_code");
+        const secret = token(), secretHash = await digest(secret);
+        const results = await batch([
+          stmt("UPDATE access SET hash=? WHERE id=? AND room=? AND role='student' AND hash LIKE 'pending:%' AND EXISTS(SELECT 1 FROM join_codes WHERE hash=? AND access_id=? AND expires_at>?)", secretHash, row.access_id, row.room, codeHash, row.access_id, now),
+          stmt("DELETE FROM join_codes WHERE hash=? AND EXISTS(SELECT 1 FROM access WHERE id=? AND hash=?)", codeHash, row.access_id, secretHash),
+        ]);
+        require(results[0].meta.changes === 1 && results[1].meta.changes === 1, 404, "join_code");
+        return respond({ schema: "sendero.invitation.v1", role: "student", classId: row.room, token: secret, endpoint: url.origin });
+      }
       const liveSocket = path === '/live/socket' && request.method === 'GET';
       let liveTicket = null;
       if (liveSocket) {
@@ -283,6 +307,7 @@ export default {
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1",
             ...(liveEnabled(env)?['classroom-live-four-v1','classroom-live-websocket-v1']:[]),
           ],
           pageSize: PAGE,
@@ -323,14 +348,15 @@ export default {
       if (is("/students")) {
         require(who.role === "teacher", 403, "role");
         const students = await all(
-          "SELECT a.id,a.profile,e.body FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile WHERE a.room=? AND a.role='student' ORDER BY a.id LIMIT 60",
+          "SELECT a.id,a.profile,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid LIMIT 60",
           who.room,
         );
         return respond({
-          students: students.map(({ id, profile, body }) => ({
+          students: students.map(({ id, profile, body, pending, expires_at }) => ({
             id,
             profile,
             enrollment: body ? JSON.parse(body) : null,
+            ...(pending ? { pending: true, expiresAt: expires_at ? new Date(expires_at).toISOString() : null } : {}),
           })),
         });
       }
@@ -377,6 +403,24 @@ export default {
           endpoint: url.origin,
         });
       }
+      if (is("/students/codes", "POST")) {
+        require(who.role === "teacher", 403, "role");
+        require(Number.isInteger(data.count) && data.count >= 1 && data.count <= JOIN_BATCH_MAX);
+        const existing = await first("SELECT count(*) AS n FROM access WHERE room=? AND role='student'", who.room);
+        require(existing.n + data.count <= 60, 409, "class_limit");
+        const expires = Date.now() + JOIN_TTL_MS, codes = [], statements = [];
+        for (let i = 0; i < data.count; i++) {
+          const code = newJoinCode(), id = crypto.randomUUID();
+          statements.push(
+            stmt("INSERT INTO access(hash,id,room,role) SELECT ?,?,?,'student' WHERE EXISTS(SELECT 1 FROM access WHERE hash=? AND room=? AND role='teacher')", "pending:" + token().slice(0, 32), id, who.room, hash, who.room),
+            stmt("INSERT INTO join_codes(hash,access_id,room,expires_at) VALUES(?,?,?,?)", await joinCodeHash(code), id, who.room, expires),
+          );
+          codes.push({ id, code, expiresAt: new Date(expires).toISOString() });
+        }
+        const results = await batch(statements);
+        require(results.every((r) => r.meta.changes === 1), 409, "class_limit");
+        return respond({ schema: JOIN_SCHEMA, classId: who.room, codes });
+      }
       if (is("/students/revoke", "POST")) {
         require(who.role === "teacher", 403, "role");
         require(validId(data.id));
@@ -395,6 +439,35 @@ export default {
           data.id,
         );
         return respond({ revoked: true });
+      }
+      if (path === "/rounds") {
+        if (request.method === "GET") {
+          require(who.role === "teacher", 403, "role");
+          const after = Number(url.searchParams.get("after") || 0);
+          require(Number.isSafeInteger(after) && after >= 0);
+          const rows = await all("SELECT seq,profile,body FROM rounds WHERE room=? AND seq>? ORDER BY seq LIMIT ?", who.room, after, PAGE * 5);
+          const groups = new Map();
+          for (const row of rows) {
+            if (!groups.has(row.profile)) groups.set(row.profile, { schema: "sendero.round-report.v1", profile: row.profile, rounds: [] });
+            groups.get(row.profile).rounds.push(JSON.parse(row.body));
+          }
+          return respond({ reports: [...groups.values()], cursor: rows.at(-1)?.seq || after, more: rows.length === PAGE * 5, confirmedAt: new Date().toISOString(), confirmationSource: "server-read" });
+        }
+        require(who.role === "student", 403, "role");
+        const report = validateRoundReport(data);
+        require(report.rounds.length > 0 && report.rounds.length <= PAGE);
+        require(!who.profile || who.profile === report.profile, 403, "profile");
+        const catalog = report.rounds.some((r) => r.assignment)
+          ? validateTasks(JSON.parse((await first("SELECT tasks FROM rooms WHERE id=?", who.room)).tasks)) : null;
+        for (const r of report.rounds) validateAssignedRound(r, catalog, who.room);
+        const results = await batch([
+          stmt("UPDATE access SET profile=? WHERE hash=?", report.profile, hash),
+          ...report.rounds.map((r) => stmt(
+            "INSERT INTO rounds(room,profile,id,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM access WHERE hash=? AND profile=?) ON CONFLICT(room,profile,id) DO UPDATE SET body=excluded.body WHERE rounds.body <> excluded.body",
+            who.room, report.profile, r.id, JSON.stringify(canonical(r)), hash, report.profile)),
+        ]);
+        require(results[0].meta.changes === 1, 401, "revoked");
+        return respond({ classId: who.room, profile: report.profile, accepted: report.rounds.map((r) => r.id), receivedAt: new Date().toISOString() });
       }
       if (["/reports", "/projects", "/multiplayer"].includes(path)) {
         const table =

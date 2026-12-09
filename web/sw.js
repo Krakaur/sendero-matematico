@@ -1,6 +1,14 @@
-const VERSION = "0.20.0";
-const CACHE = `sendero-${VERSION}-mission-packets-c15`;
+const VERSION = "0.21.0";
+const CACHE = `sendero-${VERSION}-rio-rapido-c17`;
 const FILES = [
+  "./arcade.js",
+  "./arcade-view.js",
+  "./arcade.css",
+  "./join-code.js",
+  "./aula-view.js",
+  "./aula-metrics.js",
+  "./aula.css",
+  "./vendor/qrcode.mjs",
   "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
   "./teacher-reading-state.js",
   "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",

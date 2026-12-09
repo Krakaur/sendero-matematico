@@ -54,6 +54,10 @@ test("Workers/D1: isolation, pagination, atomic copies, concurrent writers, encr
         import.meta.url,
       ),
       "utf8",
+    )) +
+    (await readFile(
+      new URL("../cloudflare/migrations/0005_rounds_join_codes.sql", import.meta.url),
+      "utf8",
     ));
   const statements = sql.match(
     /CREATE TRIGGER[\s\S]*?END;|CREATE (?:TABLE|INDEX)[\s\S]*?;/g,

@@ -9,7 +9,9 @@ import {
   validateMultiplayerReport,
   mergeMultiplayer,
 } from "./multiplayer-records.js";
+import {validateRoundReport, mergeRounds} from './arcade.js';
 export const DELIVERY_ATTEMPT_SCHEMA = "sendero.delivery-attempt.v1";
+export const ROUND_REPORT_SCHEMA = "sendero.round-report.v1";
 const deliveryTime = (value) => typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
 function confirmationFor(state, session, entries=state.classroom?.confirmations) {
   const confirmation=entries?.[sessionKey(session)];
@@ -117,6 +119,7 @@ export async function classroomRequest(link, path, body, fetcher = fetch) {
               ? "La invitación ha caducado o fue revocada."
               : "El aula no pudo confirmar la operación. Se reintentará al volver a conectar.",
     );
+    error.status = r.status;
     error.retryAfter = [429, 503].includes(r.status)
       ? Math.min(
           86400,
@@ -152,6 +155,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1",
           ].includes(f),
         );
       capabilitiesAt = Date.now();
@@ -221,6 +225,14 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       );
       multiplayerCursor = response.cursor;
     }
+    let rounds = [], roundCursor = link.roundCursor || 0;
+    if (capabilities.includes("rounds-v1")) {
+      const response = await classroomRequest(link, "/rounds?after=" + roundCursor, null, fetcher);
+      if (!Array.isArray(response.reports) || !Number.isSafeInteger(response.cursor) || response.cursor < roundCursor)
+        throw Error("Rondas o cursor no válidos.");
+      rounds = response.reports.flatMap((r) => validateRoundReport(r).rounds);
+      roundCursor = response.cursor;
+    }
     if (capabilities.includes("projects")) {
       const response = await classroomRequest(
         link,
@@ -273,6 +285,8 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       students,
       multiplayer,
       multiplayerCursor,
+      rounds,
+      roundCursor,
       capabilities,
       capabilitiesAt,
       ...(paged
@@ -306,6 +320,32 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       )
         throw Error("La confirmación multijugador no coincide.");
       extra.multiplayerReceived = receipt.accepted;
+    }
+  }
+  if (capabilities.includes("rounds-v1")) {
+    // Rondas de Río rápido: todas las asignadas y, si el aula comparte la práctica, también las libres.
+    const pendingRounds = (state.rounds || [])
+      .filter((r) => r.profile === state.profile && !link.roundsReceived?.includes(r.id)
+        && (r.assignment ? r.assignment.classId === link.classId : link.includeRounds !== false))
+      .slice(0, 4);
+    if (pendingRounds.length) {
+      const report = { schema: ROUND_REPORT_SCHEMA, profile: state.profile, rounds: pendingRounds };
+      validateRoundReport(report);
+      let receipt;
+      try { receipt = await classroomRequest(link, "/rounds", report, fetcher); }
+      catch (error) {
+        // Un rechazo de contenido no debe bloquear la entrega de las demás evidencias.
+        if (error.status !== 400 && error.status !== 403) throw error;
+        receipt = null;
+        extra.roundsReceived = pendingRounds.map((r) => r.id);
+        extra.roundsRejected = pendingRounds.map((r) => r.id);
+      }
+      if (receipt) {
+        if (receipt.profile !== state.profile || receipt.classId !== link.classId || !Array.isArray(receipt.accepted)
+            || pendingRounds.some((r) => !receipt.accepted.includes(r.id)))
+          throw Error("La recepción de rondas no coincide.");
+        extra.roundsReceived = receipt.accepted;
+      }
     }
   }
   let projectReceived = [];
@@ -421,6 +461,14 @@ export function applyExchange(state, result) {
         ...result.multiplayerReceived,
       ]),
     ];
+  if (result.rounds?.length)
+    state.teacherRounds = mergeRounds(state.teacherRounds || [], result.rounds).rounds;
+  if (Number.isSafeInteger(result.roundCursor) && result.roundCursor >= 0)
+    state.classroom.roundCursor = result.roundCursor;
+  if (result.roundsRejected)
+    state.classroom.roundsRejected = [...new Set([...(state.classroom.roundsRejected || []), ...result.roundsRejected])];
+  if (result.roundsReceived)
+    state.classroom.roundsReceived = [...new Set([...(state.classroom.roundsReceived || []), ...result.roundsReceived])];
   if (result.projects)
     state.teacherProjects = mergedProjects;
   if (result.students) state.classroom.students = result.students;

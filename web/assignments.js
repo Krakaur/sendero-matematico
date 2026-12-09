@@ -19,7 +19,8 @@ function validateTask(t,recipients=true) {
   keys(t,'schema classId id version title trail contentId contentVersion parameters completionRule assignedAt'+(recipients?' recipientProfileIds':''));
   require(isAssignedTask(t)&&id(t.classId)&&id(t.id)&&int(t.version,1,100000));
   require(typeof t.title==='string'&&t.title.trim().length>0&&t.title.length<=100);
-  if(['represent-fixed-pack','arithmetic-fixed-pack','reasoning-fixed-pack','reasoning-supported-pack','workshop-fixed-project'].includes(t.contentId)){require(validContentTask(t),'Paquete de contenido no compatible.');}
+  if(t.contentId==='game-round'){require(validGameRoundTask(t),'Ronda de juego no compatible.');}
+  else if(['represent-fixed-pack','arithmetic-fixed-pack','reasoning-fixed-pack','reasoning-supported-pack','workshop-fixed-project'].includes(t.contentId)){require(validContentTask(t),'Paquete de contenido no compatible.');}
   else {require(t.trail==='multi'&&t.contentId==='multiply-fixed-table'&&t.contentVersion===1,'Paquete de contenido no compatible. Actualiza Sendero para abrir contenidos nuevos.');
   keys(t.parameters,'table');require(int(t.parameters.table,1,12));
   keys(t.completionRule,'kind count');require(t.completionRule.kind==='answered_items'&&t.completionRule.count===8);}
@@ -27,6 +28,19 @@ function validateTask(t,recipients=true) {
   if(recipients) require(Array.isArray(t.recipientProfileIds)&&t.recipientProfileIds.length>0&&t.recipientProfileIds.length<=60&&t.recipientProfileIds.every(id)&&new Set(t.recipientProfileIds).size===t.recipientProfileIds.length,'Destinatarios de tarea no válidos.');
   return t;
 }
+// game-round@1: Río rápido con contenido fijo. Modo «tiempo» (60 s) o «meta» (12 aciertos).
+export function validGameRoundTask(t) {
+  const p=t?.parameters,c=t?.completionRule;
+  if(t?.contentId!=='game-round'||t.contentVersion!==1||!['suma','resta','multi','tablas20'].includes(t.trail)||!p||typeof p!=='object'||!c||typeof c!=='object')return false;
+  const fixed=Object.keys(p).sort().join();
+  if(!['tiempo','meta'].includes(p.mode))return false;
+  if(t.trail==='multi'||t.trail==='tablas20'){if(fixed!=='mode,table'||!int(p.table,1,t.trail==='multi'?12:20))return false;}
+  else if(fixed!=='level,mode'||!int(p.level,1,4))return false;
+  return p.mode==='tiempo'?Object.keys(c).sort().join()==='kind,seconds'&&c.kind==='timed_round'&&c.seconds===60:Object.keys(c).sort().join()==='count,kind'&&c.kind==='correct_items'&&c.count===12;
+}
+export const isGameRoundTask=t=>isAssignedTask(t)&&t.contentId==='game-round';
+// Instantánea de tarea sin destinatarios (la que viaja dentro de una ronda).
+export function validateTaskSnapshot(t){return validateTask(t,false);}
 export function validateTasks(tasks) {
   require(Array.isArray(tasks)&&tasks.length<=100,'Lista de tareas no válida.');
   const unique=new Set();
@@ -120,6 +134,16 @@ export function validateAssignedSession(s,tasks=null,classId=null,pending=false)
     if(pending&&i>s.index)require(q.events.length===0&&!q.hint&&!q.solutionShown&&!q.reflection,'Evidencia en un reto que aún no se ha abierto.');
   });return true;
 }
+// Una ronda de Río rápido asignada debe corresponder a una versión publicada y a un destinatario.
+export function validateAssignedRound(r,catalog,classId){
+  if(!r.assignment)return true;
+  require(Array.isArray(catalog)&&r.assignment.classId===classId,'La ronda pertenece a otra aula.');
+  const t=catalog.find(x=>isAssignedTask(x)&&assignmentKey(x)===assignmentKey(r.assignment));
+  require(t&&t.contentId==='game-round'&&equivalent(assignmentSnapshot(t),r.assignment),'La ronda no corresponde a una tarea publicada.');
+  require(t.recipientProfileIds.includes(r.profile),'La tarea no está asignada a este perfil.');
+  return true;
+}
+export const roundMatches=(r,t)=>!!r.assignment&&assignmentKey(r.assignment)===assignmentKey(t);
 export function assignedEvidence(s) {
   if(s.taskProtocol===5)return workshopEvidence(s);
   const answered=s.questions.filter(q=>q.attempts.length);

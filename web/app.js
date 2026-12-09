@@ -3,8 +3,12 @@ import {bindBufferedReflection} from './buffered-reflection.js';
 import {teachingInsights,teachingInsightsHTML,teachingEvidenceCSV} from './teaching-insights.js';
 import {reasoningSupportEvent,reasoningScaffoldHTML,reasoningFeedbackHTML} from './reasoning-support.js';
 import {artIcon} from './art.js';
+import {rioHTML,bindRio,disposeRio,rioActive,queueAssignedRound} from './arcade-view.js';
+import {aulaHTML,bindAula} from './aula-view.js';
+import {readJoinFragment,redeemJoinCode,normalizeJoinCode} from './join-code.js';
+import {ROUND_REPORT_SCHEMA} from './classroom.js';
 import {assignedWorkshopHTML,assignedWorkshopFinishedHTML,bindAssignedWorkshop} from './assigned-workshop-view.js';
-import {sessionKey,isAssignedTask,assignmentKey,assignmentMatches} from './assignments.js';
+import {sessionKey,isAssignedTask,isGameRoundTask,assignmentKey,assignmentMatches} from './assignments.js';
 import {taskListHTML,taskFormHTML,taskFromForm,legacyTaskFromForm,assignmentReportHTML,bindTaskFields} from './assignment-view.js';
 import {normalizeEnrollment,enrollmentFields,enrollmentFromForm,csvCell} from './enrollment.js';
 import {reconciliationPanel,bindReconciliation} from './reconciliation-view.js';
@@ -26,7 +30,7 @@ import {RiverAudio} from "./race-audio.js";
 import {raceFinishHTML} from "./race-finish.js";
 import {needsRaceStart,releaseRace,countdownNumber,COUNTDOWN_BEAT_MS,raceStartHTML} from "./race-start.js";
 import {encryptBackup,decryptBackup,restoreSnapshot} from "./backup.js";
-import {createPortable,loginPortable,uploadPortable,fetchPortable,revokePortable,portableAuth,storePortableAuth} from './portable-account.js';
+import {createPortable,loginPortable,uploadPortable,fetchPortable,revokePortable,portableAuth,storePortableAuth,PORTABLE_ENDPOINT} from './portable-account.js';
 import {renderFluency} from "./results.js";
 import {narrateLocally} from "./narration.js";
 import {readInvitation, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
@@ -153,7 +157,20 @@ function launchRace(){
   tick();
 }
 function syncRaceAudio() {
-  riverAudio.river(!!state.sound && !!state.current?.race && location.hash === '#jugar' && timerStart !== null && !document.hidden, state.riverVolume ?? .2);
+  const rio = location.hash === '#rapido' && rioActive();
+  riverAudio.river(!!state.sound && !document.hidden && (rio || !!state.current?.race && location.hash === '#jugar' && timerStart !== null), state.riverVolume ?? .2);
+}
+function rioContext() {
+  return {
+    getState: () => state, save, sync: () => syncClassroom(), reducedMotion, alias: activeProfile?.name || '',
+    sound: (event) => riverAudio.play(event, state.sound, state.effectsVolume ?? .65),
+    river: (on) => riverAudio.river(!!on && !!state.sound && !document.hidden, state.riverVolume ?? .2),
+    rerender: () => render(false),
+  };
+}
+function openAssignedTask(task) {
+  if (isGameRoundTask(task)) { queueAssignedRound(task); if (location.hash === '#rapido') render(false); else location.hash = '#rapido'; return; }
+  begin(task.trail, false, task);
 }
 function raceReact(event,detail) {
   const scene = main.querySelector('.regatta');
@@ -310,7 +327,10 @@ function persistClassroomMutation(id, snapshot, mutate) {
   try {
     const stored=JSON.parse(localStorage.getItem(profileKey(id))||'null');
     if(stored?.multiplayerHistory)candidate.multiplayerHistory=mergeMultiplayer(candidate.multiplayerHistory||[],stored.multiplayerHistory);
-    localStorage.setItem(profileKey(id),JSON.stringify(candidate));
+    const serialized=JSON.stringify(candidate);
+    localStorage.setItem(profileKey(id),serialized);
+    // La escritura propia de la sincronización es la nueva base: no es un cambio de otra pestaña.
+    if(activeProfile?.id===id)localBaseline=serialized;
   } catch {
     if(activeProfile?.id===id){storageOK=false;storageWarning();}
     throw Error('No se pudo guardar el estado de entrega. Conserva una copia; la recepción aún no queda confirmada en este dispositivo.');
@@ -332,7 +352,7 @@ async function syncClassroom() {
       state.classroom.error=e.message;state.classroom.retryAt=Date.now()+(e.retryAfter||60)*1000;save();
     }
   }
-  finally {syncBusy=false;if(activeProfile?.id===id&&['#docentes','#progreso'].includes(location.hash)){if(main.querySelector('#class-task[data-task-dirty="true"]')){const notice=main.querySelector('#task-preview-status');if(notice)notice.textContent='Consulta del aula terminada. Tu borrador se conserva; al publicar se comprobará la versión actual del aula. '+(state.classroom?.error||'');}else if(location.hash==='#docentes' && activeProfile?.role==='teacher') {
+  finally {syncBusy=false;if(activeProfile?.id===id&&['#docentes','#progreso','#aula'].includes(location.hash)&&!(location.hash==='#aula'&&main.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))){if(main.querySelector('#class-task[data-task-dirty="true"]')){const notice=main.querySelector('#task-preview-status');if(notice)notice.textContent='Consulta del aula terminada. Tu borrador se conserva; al publicar se comprobará la versión actual del aula. '+(state.classroom?.error||'');}else if(location.hash==='#docentes' && activeProfile?.role==='teacher') {
       const getContext=()=>JSON.stringify([activeProfile?.id,state.classroom?.classId,state.classroom?.endpoint,state.classroom?.role,location.hash]);
       refreshTeacherReading(main,{getContext,render:()=>render(false)});
     }else render(false);}if(syncQueued){syncQueued=false;queueMicrotask(syncClassroom);}}
@@ -570,9 +590,35 @@ function dimensionsHTML(sessions) {
       "",
     )}<p class="micro">Bandas de color descriptivas, sin validación como umbrales educativos. Interpreta por nivel y contenido en la tabla detallada.</p></section>`;
 }
+function joinPanel() {
+  if (activeProfile?.role !== 'student' || state.classroom?.enabled) return '';
+  let pending = null;
+  try { pending = JSON.parse(sessionStorage.getItem('sendero.join') || 'null'); } catch {}
+  const endpoint = pending?.endpoint || PORTABLE_ENDPOINT;
+  return `<section class="join-panel${pending ? ' join-ready' : ''}" aria-labelledby="join-title"><div><h2 id="join-title">Unirme a mi grupo</h2><p>Escribe el código de la tarjeta que te dio tu docente${pending ? ' o confirma el que escaneaste' : ''}.</p></div><form id="join-form" class="join-form"><label>Código<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" value="${esc(pending?.code ? pending.code.slice(0,4)+'-'+pending.code.slice(4) : '')}" required></label><details${pending && new URL(endpoint).origin !== new URL(PORTABLE_ENDPOINT).origin ? ' open' : ''}><summary>Servidor del aula</summary><label>Dirección<input name="endpoint" inputmode="url" value="${esc(endpoint)}"></label></details><button class="primary">Unirme</button></form><p class="micro">Al unirte, tus partidas, rondas de Río rápido y datos escolares se compartirán con tu docente.</p><p role="status" id="join-status"></p></section>`;
+}
+function bindJoin() {
+  $('#join-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget, status = $('#join-status'), button = form.querySelector('button');
+    const code = normalizeJoinCode(form.elements.code.value);
+    if (!code) { status.textContent = 'Revisa el código: son 8 letras y números.'; return; }
+    button.disabled = true; status.textContent = 'Uniéndote…';
+    const profileId = state.profile;
+    try {
+      const invitation = await redeemJoinCode(form.elements.endpoint.value.trim(), code);
+      if (state.profile !== profileId) return;
+      const link = readInvitation(invitation, 'student');
+      state.cloudRevision = 0; state.classroom = link; save();
+      try { sessionStorage.removeItem('sendero.join'); } catch {}
+      announce('Te uniste a tu grupo.');
+      render(false); syncClassroom();
+    } catch (error) { status.textContent = error.message; button.disabled = false; }
+  });
+}
 function home() {
   const total = state.sessions.length;
-  return `<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section><section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
+  return `${joinPanel()}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section><section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><span class="eyebrow">NUEVO · 60 SEGUNDOS</span><h2 id="rio-entry-title">Río rápido</h2><p>La operación va en tu canoa. Las respuestas flotan hacia ti. Cada acierto te impulsa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
     TRAILS,
   )
     .map(
@@ -833,6 +879,8 @@ function finished() {
   return `<section class="celebration fade-in"><span class="eyebrow">Aventura completada</span>${s.race?competitionHTML(s,esc,activeProfile.name):s.trail !== "razonar" ? (s.assignment?`<div class="medal" aria-hidden="true">${s.questions.length}</div>`:raceHTML(7,8)) : '<div class="medal" aria-hidden="true">❋</div>'}<h1>${s.trail !== "razonar" ? "¡Llegaste a la meta!" : "¡Tu sendero florece!"}</h1><p>${esc(activeProfile?.name||"Estudiante")}, completaste ${s.questions.length} ejercicios. Aquí están tus resultados.</p>${s.race?`<div class="race-award"><strong>¡${raceStats(s).rank}.º lugar · ${raceStats(s).points} puntos!</strong><p>${raceStats(s).best} aciertos seguidos como mejor racha. Tu próxima carrera empieza en nivel ${state.adaptive[s.trail]?.level||1}.</p><small>Puntos de juego: 10 por reto completado + 5 por acierto inicial sin ayuda. Nunca pierdes puntos.</small></div>`:""}${s.assignment?`<section class="panel"><h2>${esc(s.assignment.title)} · versión ${s.assignmentVersion}</h2><p>${s.questions.length} respuestas registradas; completar no exige acertarlas todas. ${storageOK && KEY && activeProfile?'El cierre está guardado en este dispositivo.':'No se confirmó el guardado del cierre. Exporta una copia de tus resultados antes de salir.'} La recepción se consulta por separado en tu informe.</p>${![3,6].includes(s.taskProtocol)&&s.questions.at(-1).attempts.at(-1)!==s.questions.at(-1).answer?solutionHTML(s,s.questions.at(-1)):''}<a href="#progreso" class="secondary">Revisar la tarea y su recepción</a></section>`:''}${learningReviewHTML(s)}${statsHTML(r)}${s.trail !== "razonar" ? fluencyHTML([s]) : ""}<div class="panel"><h3>Una semilla más para tu camino</h3><p>Llevas ${state.sessions.length} ${state.sessions.length === 1 ? "aventura completa" : "aventuras completas"}. Las pistas y los nuevos intentos también te ayudan a aprender.</p></div><div class="button-row"><button class="primary" id="play-again" data-trail="${s.trail}">${s.assignment?'Práctica libre ↗':'Otra aventura ↗'}</button><a class="secondary" href="#progreso">Ver mi progreso</a></div><a class="micro" href="#explorar">Explorar otro camino</a></section>`;
 }
 function render(persistState = true) {
+  // Una ronda de Río rápido en curso no se reconstruye por una sincronización o un evento ajeno.
+  if (location.hash === '#rapido' && rioActive()) return;
   flushReflection?.();flushReflection=null;
   reportReconciliationCache.clear();
   cancelLaunch();
@@ -846,6 +894,12 @@ function render(persistState = true) {
     if (pending?.done && !pending.bankId && !requiresAssignedFinish(state.current)) { next(); return; }
   }
   if (persistState) save();
+  if (location.hash.startsWith('#unirse=')) {
+    const join = readJoinFragment(location.hash);
+    if (join) try { sessionStorage.setItem('sendero.join', JSON.stringify(join)); } catch {}
+    history.replaceState(null, '', location.pathname + location.search + '#explorar');
+  }
+  document.querySelector('[data-nav="aula"]')?.toggleAttribute('hidden', activeProfile?.role !== 'teacher');
   const requestedRoute = location.hash.slice(1) || "explorar";
   const route = activeProfile || requestedRoute === 'acerca' ? requestedRoute : 'perfiles';
   document.body.classList.toggle('reasoning-playing',route==='jugar'&&state.current?.trail==='razonar');
@@ -853,6 +907,8 @@ function render(persistState = true) {
   $('#profile-switch').textContent = activeProfile ? activeProfile.name + ' · Cambiar' : 'Entrar / Crear perfil';
   $('#profile-switch').setAttribute('aria-label', activeProfile ? 'Perfil activo: '+activeProfile.name+'. Cambiar perfil' : 'Entrar o crear perfil');
   document.body.classList.toggle('arcade-playing', route === 'jugar' && !!state.current && state.current.trail !== 'razonar');
+  if (route !== 'rapido') disposeRio();
+  document.body.classList.toggle('rio-playing', route === 'rapido');
   document.body.classList.toggle('regatta-results',route==='logro' && !!state.sessions.at(-1)?.race);
   document.body.classList.toggle('race-preparing',route==='jugar' && needsRaceStart(state.current));
   const content = (
@@ -866,6 +922,8 @@ function render(persistState = true) {
       taller: () => workshopHTML(state),
       mision: () => missionHTML(state),
       logro: finished,
+      rapido: () => rioHTML(state),
+      aula: () => aulaHTML(state, activeProfile?.role === 'teacher'),
     }[route] || home
   )();
   main.querySelector('.resume-overlay')?.remove();
@@ -880,6 +938,15 @@ function render(persistState = true) {
       main.querySelector(selector).replaceWith(updated.content.querySelector(selector));
     }
   } else {disposeMotion();main.innerHTML = content;}
+  if(route==='rapido')bindRio(main,state,rioContext());
+  if(route==='progreso'&&(state.rounds||[]).length){
+    const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
+    const recent=state.rounds.slice(-6).reverse();
+    main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${r.result.solved} aciertos${r.assignment?' · tarea':''}</p></div><span class="pill">${r.result.rank}º</span></div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
+    $('#export-rounds').addEventListener('click',()=>download('sendero-rondas.json',JSON.stringify({schema:ROUND_REPORT_SCHEMA,profile:state.profile,rounds:state.rounds},null,2),'application/json'));
+  }
+  if(route==='aula')bindAula(main,state,{getState:()=>state,save,rerender:()=>render(false),request:(path,body)=>classroomRequest(state.classroom,path,body),sync:()=>syncClassroom(),bindTasks:()=>bindClassroom(),download});
+  if(route==='explorar'&&activeProfile?.role==='student')bindJoin();
   if(route==='jugar'&&state.current&&(resumeRequired||localConflict)){
     const overlay=document.createElement('section');overlay.className='resume-overlay panel';
     overlay.innerHTML=localConflict?`<h2>Partida detenida por conflicto</h2><p>${localConflictArchived?'Se guardó una rama local separada.':'No se pudo guardar una rama separada: conserva esta pestaña y exporta una copia.'} Cierra las otras pestañas y revisa tu progreso antes de continuar.</p><a class="primary" href="#perfiles">Revisar copias</a>`:'<h2>Partida en pausa</h2><p>Tu avance está conservado. El tiempo del reto continuará cuando elijas seguir.</p><button id="resume-game" class="primary">Continuar partida</button>';
@@ -969,7 +1036,7 @@ function render(persistState = true) {
   });
   if(route==='docentes' && activeProfile) { main.insertAdjacentHTML('afterbegin',classroomHTML()+classroomRosterHTML(state)+(state.teacherProjects||[]).map(r=>'<h2>Proyectos del perfil '+esc(r.profile)+'</h2>'+workshopProgressHTML(r.projects)).join('')+missionTeacherHTML(state.teacherMissions||[]));bindClassroom(); main.firstElementChild.querySelectorAll('[data-trail]').forEach(b=>b.addEventListener('click',()=>begin(b.dataset.trail))); }
   if(['explorar','progreso'].includes(route)&&activeProfile?.role==='student'&&state.classroom?.tasks?.length){main.insertAdjacentHTML('afterbegin','<section class="panel">'+taskListHTML(state,false)+'</section>');main.firstElementChild.querySelectorAll('[data-trail]').forEach(b=>b.addEventListener('click',()=>begin(b.dataset.trail)));}
-  main.querySelectorAll('[data-assignment]').forEach(b=>b.addEventListener('click',()=>{const task=state.classroom.tasks.find(t=>isAssignedTask(t)&&t.id===b.dataset.assignment&&t.version===Number(b.dataset.version));if(task)begin(task.trail,false,task);}));
+  main.querySelectorAll('[data-assignment]').forEach(b=>b.addEventListener('click',()=>{const task=state.classroom.tasks.find(t=>isAssignedTask(t)&&t.id===b.dataset.assignment&&t.version===Number(b.dataset.version));if(task)openAssignedTask(task);}));
   if(route==='jugar' && state.current && state.current.taskProtocol!==5 && !needsRaceStart(state.current)) {
     main.querySelector('.game-controls')?.insertAdjacentHTML('beforeend','<button id="read-problem" class="soft-button">Escuchar</button>');
     if (state.current.race) main.querySelector('.question-card').insertAdjacentHTML('beforeend', raceSettings());
@@ -1350,7 +1417,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-mission-packets-c15`);
+    const cache = await caches.open(`sendero-${VERSION}-rio-rapido-c17`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",

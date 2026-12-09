@@ -1,0 +1,122 @@
+/* Panel docente «Mi grupo» y unión de estudiantes por código. */
+.bottom-nav a[hidden] { display: none !important; }
+.aula-page { display: grid; gap: 16px; padding-bottom: 30px; }
+.aula-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.aula-header h1 { margin: 2px 0 0; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.05; }
+.aula-sync { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: #4e6c64; }
+.aula-tabs { display: flex; gap: 6px; padding: 5px; border-radius: 16px; background: #e8f0ec; width: fit-content; max-width: 100%; overflow-x: auto; }
+.aula-tabs button { border: 0; background: transparent; padding: 9px 20px; border-radius: 12px; font-weight: 800; color: #35574f; cursor: pointer; white-space: nowrap; }
+.aula-tabs button.active { background: #fff; color: #10352e; box-shadow: 0 2px 6px #173e3522; }
+.aula-tabs button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+#aula-pane { display: grid; gap: 16px; }
+.aula-card { background: #fff; border-radius: 22px; padding: 20px 22px; box-shadow: 0 1px 0 #173e3512, 0 8px 24px #173e350d; }
+.aula-card h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.aula-card p { margin: 4px 0 10px; }
+.aula-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 8px; }
+.aula-head-actions, .aula-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.aula-filters label { display: grid; gap: 3px; font-size: .8rem; font-weight: 700; color: #35574f; }
+.aula-filters select { padding: 6px 10px; border-radius: 10px; border: 1px solid #c9dbd4; background: #fff; font: inherit; }
+.aula-file { cursor: pointer; display: inline-flex; align-items: center; }
+.aula-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; border: 1px solid #e3ece8; }
+.aula-table-wrap table:not(.aula-heat) { border-collapse: collapse; width: 100%; }
+.aula-roster th, .aula-roster td, .aula-mini th, .aula-mini td, .aula-map th, .aula-map td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #edf3f0; vertical-align: middle; }
+.aula-roster thead th, .aula-map thead th, .aula-mini thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #4e6c64; background: #f6faf8; }
+.aula-list { width: 64px; }
+.aula-name { width: 100%; min-width: 160px; }
+.aula-roster input { padding: 7px 9px; border: 1px solid #d3e2dc; border-radius: 9px; font: inherit; background: #fbfdfc; }
+.aula-roster input:focus { outline: 3px solid #9fd3c7; border-color: #2f8f8a; }
+.aula-actions { white-space: nowrap; text-align: right !important; }
+.aula-actions .soft-button { margin-left: 4px; }
+.soft-button.danger { color: #a3361b; }
+.aula-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 800; background: #eef2f1; color: #35574f; }
+.aula-pill.ok { background: #dff5e8; color: #1c6b3e; }
+.aula-pill.pending { background: #fff1d6; color: #8a5300; }
+.aula-add { display: grid; gap: 10px; max-width: 560px; }
+.aula-add label { display: grid; gap: 4px; font-weight: 700; }
+.aula-add textarea { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid #c9dbd4; resize: vertical; }
+.aula-add-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #4e6c64; font-size: .9rem; }
+.aula-inline { display: inline-flex !important; grid-template-columns: none; align-items: center; gap: 6px; font-weight: 600 !important; }
+.aula-inline input { width: 72px; padding: 6px 8px; border-radius: 9px; border: 1px solid #c9dbd4; font: inherit; }
+.aula-add .primary { justify-self: start; }
+
+/* Tareas */
+.aula-task { border: 1px solid #e3ece8; border-radius: 16px; padding: 12px 14px; margin: 8px 0; }
+.aula-task-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.aula-task-top strong { font-size: 1.05rem; }
+.aula-task-kind { font-size: .72rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; background: #e8f0ec; color: #35574f; }
+.aula-task-kind.game { background: #ffe8dc; color: #b8421c; }
+.aula-task p { margin: 4px 0; }
+.aula-task-progress summary { cursor: pointer; font-weight: 700; color: #1f6c67; }
+.aula-mini { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: .9rem; }
+.aula-task-form .teacher-task-form { margin-top: 8px; }
+
+/* Bandas: color + etiqueta (nunca sólo color) */
+.band-fluido { --band: #1f8f4e; --band-bg: #d9f5e3; }
+.band-seguro { --band: #2f6fb0; --band-bg: #dcebfa; }
+.band-practica { --band: #b7791f; --band-bg: #fdf0d5; }
+.band-revisar { --band: #c2410c; --band-bg: #fde2d6; }
+.band-sin { --band: #8a9a95; --band-bg: #f0f3f2; }
+.band { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--band-bg); border: 2px solid var(--band); vertical-align: -2px; margin-right: 6px; }
+.band-chip { display: inline-grid; gap: 0; padding: 4px 10px; border-radius: 10px; background: var(--band-bg); color: #10352e; border-left: 4px solid var(--band); text-align: left; min-width: 92px; }
+.band-chip strong { font-size: .85rem; }
+.band-chip small { font-size: .74rem; color: #35574f; }
+.aula-map td { padding: 6px; }
+.aula-map th[scope=row] { white-space: nowrap; font-weight: 700; }
+.aula-cell { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 10px; }
+.aula-cell:hover .band-chip { filter: brightness(.97); box-shadow: 0 0 0 2px var(--band); }
+.aula-cell:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.aula-mastery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.aula-mastery-card { border: 1px solid #e3ece8; border-radius: 16px; padding: 12px; display: grid; gap: 6px; }
+.aula-op { font-size: 1.4rem; font-weight: 900; color: #f0602f; line-height: 1; }
+.aula-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: #f0f3f2; }
+.aula-bar span { background: var(--band); }
+.aula-mastery-card small { color: #4e6c64; }
+.aula-table-wrap table.aula-heat { width: auto; }
+.aula-heat { border-collapse: separate; border-spacing: 3px; font-size: .78rem; }
+.aula-heat th { color: #4e6c64; font-weight: 800; min-width: 28px; text-align: center; }
+.aula-heat td { width: 32px; height: 30px; text-align: center; border-radius: 7px; background: var(--band-bg); color: #10352e; box-shadow: inset 0 0 0 2px var(--band); font-weight: 700; }
+.aula-heat td.heat-empty { background: #f7f9f8; box-shadow: none; }
+.aula-heat td.band-revisar { background: #f9c4ad; }
+.aula-heat td.band-fluido { background: #b9ebcb; }
+.aula-hardest { margin-top: 12px; }
+.aula-hardest h4 { margin: 0 0 6px; }
+.aula-hardest .band-chip { margin: 0 6px 6px 0; }
+.aula-guide { background: #f4faf7; border: 1px solid #d6e9e1; border-radius: 18px; padding: 12px 18px; }
+.aula-guide summary { cursor: pointer; font-weight: 900; color: #1f6c67; font-size: 1.05rem; }
+.aula-guide-body { display: grid; gap: 4px; margin-top: 8px; max-width: 78ch; }
+.aula-guide-body p { margin: 4px 0; }
+.aula-legend { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+
+/* Tarjetas imprimibles */
+.aula-print-sheet { display: none; }
+.join-card { break-inside: avoid; border: 2px dashed #8aa59c; border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; background: #fff; color: #10352e; font-family: Sendero, "Trebuchet MS", system-ui, sans-serif; }
+.join-card header { display: flex; justify-content: space-between; font-size: .85rem; color: #35574f; }
+.join-card header strong { color: #10352e; }
+.join-card-name { font-size: 1.25rem; font-weight: 900; }
+.join-card-body { display: grid; grid-template-columns: 34mm 1fr; gap: 12px; align-items: center; }
+.join-card .qr { width: 34mm; height: 34mm; }
+.join-card-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: #4e6c64; }
+.join-card-code { font: 900 1.7rem/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .06em; }
+.join-card ol { margin: 6px 0 0; padding-left: 1.2em; font-size: .78rem; }
+.join-card footer { font-size: .72rem; color: #4e6c64; }
+@media print {
+  body.printing-cards > *:not(main) { display: none !important; }
+  body.printing-cards main > *:not(.aula-page), body.printing-cards .aula-page > *:not(.aula-print-sheet) { display: none !important; }
+  body.printing-cards .aula-print-sheet { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  body.printing-cards { background: #fff; }
+  @page { margin: 10mm; }
+}
+
+/* Unirse (estudiante) */
+.join-panel { display: grid; grid-template-columns: 1fr auto; gap: 12px 20px; align-items: center; margin: 12px 0; padding: 16px 20px; border-radius: 22px; background: #fff; border: 2px solid #cfe3dc; }
+.join-panel.join-ready { border-color: #f0602f; box-shadow: 0 0 0 4px #ffe2d4; }
+.join-panel h2 { margin: 0; font-size: 1.25rem; }
+.join-panel p { margin: 2px 0; }
+.join-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.join-form label { display: grid; gap: 3px; font-weight: 700; font-size: .85rem; }
+.join-form input[name=code] { font: 900 1.3rem ui-monospace, Consolas, monospace; letter-spacing: .08em; width: 9.5em; text-transform: uppercase; padding: 8px 10px; border-radius: 12px; border: 2px solid #c9dbd4; }
+.join-form details { font-size: .85rem; }
+.join-form details input { width: 18em; padding: 6px 8px; border-radius: 9px; border: 1px solid #c9dbd4; }
+.join-panel .micro, .join-panel [role=status] { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 640px) { .join-panel { grid-template-columns: 1fr; } }
+.rio-history .pill { font-weight: 900; }
