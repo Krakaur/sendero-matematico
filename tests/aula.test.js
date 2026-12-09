@@ -12,11 +12,13 @@ const session = (profile, trail, items) => ({profile, trail, completedAt: '2026-
 test('Bands cross first-attempt accuracy with rate, and require enough evidence', () => {
   assert.equal(bandOf({n: 3, accuracy: 100, rate: 40}), 'sin');
   assert.equal(bandOf({n: 10, accuracy: 95, rate: 25}), 'fluido');
-  assert.equal(bandOf({n: 10, accuracy: 95, rate: 12}), 'seguro');
+  assert.equal(bandOf({n: 10, accuracy: 95, rate: 3}), 'seguro', 'below the 4/min baseline');
+  assert.equal(bandOf({n: 10, accuracy: 95, rate: 4}), 'fluido', 'the baseline itself counts');
+  assert.equal(bandOf({n: 10, accuracy: 95, rate: 12}, 8, 20), 'seguro', 'a teacher may raise the reference');
   assert.equal(bandOf({n: 10, accuracy: 80, rate: 40}), 'practica');
   assert.equal(bandOf({n: 10, accuracy: 50, rate: 40}), 'revisar');
   const fast = session('p-1', 'multi', Array.from({length: 10}, (_, i) => [7, i + 1, true, 2000]));
-  const slow = session('p-2', 'multi', Array.from({length: 10}, (_, i) => [7, i + 1, i > 0, 6000]));
+  const slow = session('p-2', 'multi', Array.from({length: 10}, (_, i) => [7, i + 1, i > 0, 20000]));
   const items = itemEvidence([fast, slow, {profile: 'p-1', trail: 'razonar', questions: []}]);
   assert.equal(items.length, 20);
   const s = summarizeItems(items.filter((i) => i.profile === 'p-1'));
@@ -28,7 +30,8 @@ test('Bands cross first-attempt accuracy with rate, and require enough evidence'
   const mastery = masteryByOperation(map);
   assert.equal(mastery.multi.fluent, 1);
   assert.equal(mastery.multi.withData, 2);
-  assert.equal(THRESHOLDS.fluentRate, 20);
+  assert.equal(THRESHOLDS.referenceRate, 4);
+  assert.equal(operationMap(['p-2'], items, 2)[0].cells.multi.band, 'fluido', '3/min passes a 2/min reference');
 });
 
 test('The fact heatmap groups attempts by fact and lists the hardest ones', () => {

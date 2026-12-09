@@ -12,7 +12,7 @@ Dos carencias frente a los juegos de práctica de fluidez de referencia: la juga
 - **Reacción inmediata.** Cada acierto revienta la boya, suma «+1» y da un impulso visible a la canoa (resorte con amortiguamiento rápido, no la persecución lenta de la carrera de 8 retos). Un error hunde esa boya, sacude el letrero, frena la canoa un instante y señala la correcta; se puede corregir. Si la compuerta llega sin respuesta, se muestra el resultado y el reto cuenta como no respondido.
 - **Rondas por tiempo.** «Río rápido»: 60 s, gana quien recorre más distancia (cada acierto vale una unidad, más una deriva mínima del río). «Carrera a la meta»: primero en 12 aciertos.
 - **Casi sin texto durante el juego.** Sólo reloj, lugar y racha. La lectura pedagógica llega en una pantalla final breve: lugar, aciertos, porcentaje a la primera, aciertos por minuto, mejor racha y «Para repasar». Sus botones se habilitan tras 0,9 s para que un Enter tardío no inicie otra ronda.
-- **Ritmo calibrado.** Los rivales toman la mediana de los tiempos del propio estudiante (respuestas rápidas, sin ayuda, del mismo camino y nivel); sin datos, usan valores por nivel. Uno más rápido, uno parejo y uno más tranquilo, en orden aleatorio.
+- **Ritmo calibrado.** Los rivales toman la mediana de los tiempos del propio estudiante (respuestas sin ayuda, del mismo camino y nivel, hasta 30 s); sin datos, parten de la línea base del nivel más básico: 4 aciertos por minuto. La compuerta da 2,3 veces ese ritmo (máximo 45 s), así que una respuesta de 20 s siempre alcanza. Uno más rápido, uno parejo y uno más tranquilo, en orden aleatorio.
 - **Entrada.** Teclado (las cifras eligen en cuanto el número deja de ser ambiguo; «1» frente a «12» espera 0,55 s o Enter), toque o clic. Movimiento reducido respeta la preferencia del sistema y la del perfil.
 - **Registro `sendero.round.v1`.** Inmutable, ≤ 32 KiB, validado por la misma función en el navegador, el receptor local y el Worker. Cada reto guarda opciones, intentos, tiempo hasta la primera respuesta, tiempo activo y si la compuerta pasó. Se conservan las últimas 60 rondas por perfil.
 
@@ -27,7 +27,7 @@ Dos carencias frente a los juegos de práctica de fluidez de referencia: la juga
 - **Grupo.** La docente escribe un nombre o alias por línea («12 Ana»). Al servidor sólo viaja la cantidad: los nombres y números de lista se guardan en su dispositivo. Cada estudiante recibe una tarjeta imprimible con código corto (8 caracteres, sin 0/O ni 1/I/L) y un QR. La lista muestra quién está unido, quién pendiente y permite reimprimir o quitar.
 - **Tareas.** Lista de tareas con avance por estudiante (rondas, mejor resultado, precisión y ritmo) y el formulario de publicación existente con nombres en lugar de identificadores.
 - **Resultados.** Un solo bloque «Cómo leer estos datos» con todos los umbrales; dominio por operación; mapa alumnos × operaciones; mapa de calor por hecho (todo el grupo o un estudiante) y «Hechos para repasar primero»; exportación CSV e importación de rondas por archivo.
-- **Bandas.** Fluido (precisión ≥ 90 % y ritmo ≥ 20/min), Preciso aún pausado (≥ 90 %), En práctica (70–89 %), Revisar (< 70 %), Sin datos suficientes (< 8 retos; < 2 por hecho). Siempre con etiqueta además del color.
+- **Bandas.** Fluido (precisión ≥ 90 % y ritmo igual o mayor al de referencia), Preciso bajo el ritmo de referencia (≥ 90 %), En práctica (70–89 %), Revisar (< 70 %), Sin datos suficientes (< 8 retos; < 2 por hecho). Siempre con etiqueta además del color. El ritmo de referencia parte de 4 aciertos por minuto (línea base observada en el nivel más básico, unos 20 s por respuesta) y cada docente lo ajusta para su grupo en «Cómo leer estos datos».
 
 ## Códigos de unión (`web/join-code.js`)
 
@@ -55,7 +55,8 @@ Toda la verificación fue local: Node con el receptor en memoria, Miniflare para
 
 ## Riesgos y pendientes
 
-- Los umbrales (90 %, 70 %, 20/min) son convenciones de práctica, no normas validadas para este grupo de edad; conviene revisarlos con datos reales.
+- Los umbrales de precisión (90 %, 70 %) son convenciones de práctica. El de ritmo parte de la línea base de 4/min indicada por el responsable del proyecto; conviene revisarlos con datos reales por nivel.
+- A 4 aciertos por minuto, una ronda de 60 s produce unos 4 retos; la banda necesita 8, es decir, al menos dos rondas o una carrera a la meta.
 - El ritmo depende del dispositivo (teclado frente a toques). El mapa no corrige esa diferencia.
 - Las tarjetas impresas son credenciales de un solo uso: deben entregarse en mano. Un código perdido se resuelve quitando la plaza y creando otra.
 - La sala en vivo y «Jugar juntos» no usan todavía Río rápido.

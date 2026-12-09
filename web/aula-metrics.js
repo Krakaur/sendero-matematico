@@ -7,10 +7,14 @@ export const OPERATIONS = [
   {id: 'tablas20', name: 'Tablas ampliadas', symbol: '×'},
 ];
 // Umbrales explicados una sola vez en «Cómo leer estos datos».
-export const THRESHOLDS = Object.freeze({minItems: 8, minFact: 2, accurate: 90, practicing: 70, fluentRate: 20});
+// referenceRate: línea base del nivel más básico (sierra), unos 4 aciertos por minuto.
+// Cada docente puede ajustarla para su grupo.
+export const THRESHOLDS = Object.freeze({minItems: 8, minFact: 2, accurate: 90, practicing: 70, referenceRate: 4});
+export const REFERENCE_LIMITS = Object.freeze({min: 1, max: 60});
+export const validReferenceRate = (x) => Number.isFinite(x) && x >= REFERENCE_LIMITS.min && x <= REFERENCE_LIMITS.max;
 export const BANDS = Object.freeze({
   fluido: {name: 'Fluido', short: 'Fluido', order: 4},
-  seguro: {name: 'Preciso, aún pausado', short: 'Preciso', order: 3},
+  seguro: {name: 'Preciso, bajo el ritmo de referencia', short: 'Preciso', order: 3},
   practica: {name: 'En práctica', short: 'Práctica', order: 2},
   revisar: {name: 'Revisar', short: 'Revisar', order: 1},
   sin: {name: 'Sin datos suficientes', short: 'Sin datos', order: 0},
@@ -63,21 +67,21 @@ export function summarizeItems(items) {
   };
 }
 
-export function bandOf(summary, minItems = THRESHOLDS.minItems) {
+export function bandOf(summary, minItems = THRESHOLDS.minItems, referenceRate = THRESHOLDS.referenceRate) {
   if (!summary || summary.n < minItems || summary.accuracy === null) return 'sin';
   if (summary.accuracy < THRESHOLDS.practicing) return 'revisar';
   if (summary.accuracy < THRESHOLDS.accurate) return 'practica';
-  if (summary.rate !== null && summary.rate >= THRESHOLDS.fluentRate) return 'fluido';
+  if (summary.rate !== null && summary.rate >= referenceRate) return 'fluido';
   return 'seguro';
 }
 
 // Mapa alumnos × operaciones.
-export function operationMap(profiles, items) {
+export function operationMap(profiles, items, referenceRate = THRESHOLDS.referenceRate) {
   return profiles.map((profile) => {
     const mine = items.filter((i) => i.profile === profile);
     const cells = Object.fromEntries(OPERATIONS.map((op) => {
       const summary = summarizeItems(mine.filter((i) => i.trail === op.id));
-      return [op.id, {...summary, band: bandOf(summary)}];
+      return [op.id, {...summary, band: bandOf(summary, THRESHOLDS.minItems, referenceRate)}];
     }));
     return {profile, cells, total: mine.length};
   });
@@ -94,7 +98,7 @@ export function masteryByOperation(map) {
 }
 
 // Mapa de calor por hecho (a, b) de una operación; profile=null para todo el grupo.
-export function factGrid(items, trail, profile = null) {
+export function factGrid(items, trail, profile = null, referenceRate = THRESHOLDS.referenceRate) {
   const scoped = items.filter((i) => i.trail === trail && (profile === null || i.profile === profile));
   const facts = new Map();
   for (const item of scoped) {
@@ -107,7 +111,7 @@ export function factGrid(items, trail, profile = null) {
   const cells = {};
   for (const [key, list] of facts) {
     const summary = summarizeItems(list);
-    cells[key] = {...summary, band: bandOf(summary, THRESHOLDS.minFact)};
+    cells[key] = {...summary, band: bandOf(summary, THRESHOLDS.minFact, referenceRate)};
   }
   const ranked = Object.entries(cells).filter(([, c]) => c.n >= THRESHOLDS.minFact)
     .sort(([, x], [, y]) => x.accuracy - y.accuracy || (y.medianMs ?? 0) - (x.medianMs ?? 0));

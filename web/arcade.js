@@ -12,7 +12,11 @@ export const ROUND_KINDS = Object.freeze({
   meta: {name: 'Carrera a la meta', short: 'Primero en llegar', seconds: null, target: 12},
 });
 export const RIVAL_NAMES = ['Nube', 'Rayo', 'Chispa'];
-const DEFAULT_PACE_MS = [4500, 5500, 7000, 9000];
+// Sin historial, los rivales parten de la línea base del nivel más básico (sierra):
+// unos 4 aciertos por minuto (15 s por acierto). Con 5 respuestas propias se calibran.
+const DEFAULT_PACE_MS = [15000, 15000, 15000, 15000];
+export const PACE_LIMITS = Object.freeze({min: 1500, max: 30000});
+export const GATE_LIMITS = Object.freeze({min: 3500, max: 45000});
 const DRIFT = 0.035; // unidades por segundo: el río nunca se detiene
 const STALL_MS = 450; // pausa breve tras un error
 const MAX_QUESTIONS = 300;
@@ -50,8 +54,8 @@ export function calibratePace(trail, level, sessions = [], rounds = []) {
     .filter((q) => q.attempts?.[0] === q.answer && Number.isFinite(q.firstResponseMs) && q.firstResponseMs >= 300 && q.firstResponseMs <= 60000)
     .map((q) => q.firstResponseMs);
   const samples = [...fromSessions, ...fromRounds].slice(-30).sort((a, b) => a - b);
-  if (samples.length < 5) return {paceMs: DEFAULT_PACE_MS[level - 1] || 6000, calibrationN: 0};
-  return {paceMs: Math.max(1500, Math.min(15000, samples[Math.floor(samples.length / 2)])), calibrationN: samples.length};
+  if (samples.length < 5) return {paceMs: DEFAULT_PACE_MS[level - 1] || 15000, calibrationN: 0};
+  return {paceMs: Math.max(PACE_LIMITS.min, Math.min(PACE_LIMITS.max, samples[Math.floor(samples.length / 2)])), calibrationN: samples.length};
 }
 
 export function newRound({trail, level = 1, kind = 'tiempo', profile, content = null, assignment = null, seed = Math.floor(Math.random() * 4294967296), sessions = [], rounds = [], enrollment = null, now = Date.now()}) {
@@ -84,7 +88,8 @@ export function newRound({trail, level = 1, kind = 'tiempo', profile, content = 
     seed: Number(seed) >>> 0,
     paceMs,
     calibrationN,
-    gateMs: Math.round(Math.max(3500, Math.min(14000, paceMs * 2.3))),
+    // La compuerta da al menos 2,3 veces el ritmo propio: con 20 s por respuesta, 45 s.
+    gateMs: Math.round(Math.max(GATE_LIMITS.min, Math.min(GATE_LIMITS.max, paceMs * 2.3))),
     rivals: {names: RIVAL_NAMES.slice(), factors, waves: factors.map(() => Math.round(random() * 628) / 100)},
     elapsedMs: 0,
     questions: [],
@@ -281,7 +286,7 @@ export function validateRound(r) {
   if (!id(r.id) || !id(r.profile) || !ARCADE_TRAILS.includes(r.trail) || !int(r.level, 1, 4) || !Object.hasOwn(ROUND_KINDS, r.kind)) fail();
   if (typeof r.version !== 'string' || r.version.length > 20 || !iso(r.startedAt) || !iso(r.completedAt) || Date.parse(r.completedAt) < Date.parse(r.startedAt)) fail();
   if (r.kind === 'tiempo' ? r.seconds !== 60 || r.target !== null : r.seconds !== null || !int(r.target, 4, 40)) fail();
-  if (!Number.isFinite(r.elapsedMs) || r.elapsedMs < 0 || r.elapsedMs > 900000 || !int(r.gateMs, 3500, 14000) || !int(r.paceMs, 1500, 15000)) fail();
+  if (!Number.isFinite(r.elapsedMs) || r.elapsedMs < 0 || r.elapsedMs > 900000 || !int(r.gateMs, GATE_LIMITS.min, GATE_LIMITS.max) || !int(r.paceMs, PACE_LIMITS.min, PACE_LIMITS.max)) fail();
   if (!r.content || typeof r.content !== 'object' || !['adaptive', 'assigned'].includes(r.content.source)) fail();
   if (r.content.table !== undefined && !(int(r.content.table, 1, 20) && ['multi', 'tablas20'].includes(r.trail))) fail();
   if (!r.rivals || !Array.isArray(r.rivals.factors) || r.rivals.factors.length !== 3 || !r.rivals.factors.every((f) => Number.isFinite(f) && f > 0.5 && f < 1.5)) fail();

@@ -1,7 +1,7 @@
 // Panel docente separado del juego: Grupo, Tareas y Resultados.
 // Los nombres del grupo se quedan en este dispositivo; al servidor sólo viajan códigos y perfiles.
 import qrcode from './vendor/qrcode.mjs';
-import {OPERATIONS, BANDS, THRESHOLDS, itemEvidence, operationMap, masteryByOperation, factGrid, gameTaskRows, summarizeItems} from './aula-metrics.js';
+import {OPERATIONS, BANDS, THRESHOLDS, REFERENCE_LIMITS, validReferenceRate, itemEvidence, operationMap, masteryByOperation, factGrid, gameTaskRows, summarizeItems} from './aula-metrics.js';
 import {latestTasks, isAssignedTask, taskDescription} from './assignments.js';
 import {joinLink, formatJoinCode, JOIN_BATCH_MAX} from './join-code.js';
 import {PORTABLE_ENDPOINT} from './portable-account.js';
@@ -114,18 +114,22 @@ function tareasHTML(state) {
   return `<section class="aula-card"><h2>Tareas publicadas</h2>${list}</section><section class="aula-card aula-task-form"><h2>Nueva tarea</h2><p class="micro">Una tarea es <strong>contenido</strong> (qué hechos) más <strong>modo de juego</strong> (cómo se practican). Con tablas, sumas o restas puedes elegir Río rápido o Carrera a la meta.</p>${taskFormHTML(state)}</section>`;
 }
 
-function readingGuideHTML() {
+export const referenceRate = (state) => validReferenceRate(state.aulaSettings?.referenceRate) ? state.aulaSettings.referenceRate : THRESHOLDS.referenceRate;
+
+function readingGuideHTML(state) {
+  const ref = referenceRate(state);
   return `<details class="aula-guide" ${view.guideOpen === false ? '' : 'open'}><summary>Cómo leer estos datos</summary><div class="aula-guide-body">
   <p><strong>Qué se cuenta.</strong> Cada reto de cálculo que llegó al estudiante, ya sea en una partida (práctica guiada o carrera) o en Río rápido. Los talleres y problemas de razonamiento no entran en este mapa.</p>
   <p><strong>Precisión</strong> es el porcentaje de retos acertados en el primer intento. Un reto sin respuesta porque la compuerta pasó cuenta como no acertado.</p>
   <p><strong>Ritmo</strong> es cuántos aciertos por minuto lograría el estudiante con su tiempo típico (mediana) de respuesta en aciertos a la primera, sin pistas ni interrupciones. Depende del dispositivo y de si responde con teclado o con toques.</p>
   <ul class="aula-legend">
-   <li><span class="band band-fluido"></span><strong>${BANDS.fluido.name}</strong>: precisión de ${THRESHOLDS.accurate}% o más y ritmo de ${THRESHOLDS.fluentRate} o más por minuto (unos 3 segundos por respuesta).</li>
+   <li><span class="band band-fluido"></span><strong>${BANDS.fluido.name}</strong>: precisión de ${THRESHOLDS.accurate}% o más y ritmo igual o mayor al de referencia (${ref} por minuto, unos ${Math.round(60 / ref)} segundos por acierto).</li>
    <li><span class="band band-seguro"></span><strong>${BANDS.seguro.name}</strong>: precisión de ${THRESHOLDS.accurate}% o más con un ritmo menor. Sabe los hechos; aún los calcula.</li>
    <li><span class="band band-practica"></span><strong>${BANDS.practica.name}</strong>: precisión entre ${THRESHOLDS.practicing}% y ${THRESHOLDS.accurate - 1}%.</li>
    <li><span class="band band-revisar"></span><strong>${BANDS.revisar.name}</strong>: precisión menor a ${THRESHOLDS.practicing}%.</li>
    <li><span class="band band-sin"></span><strong>${BANDS.sin.name}</strong>: menos de ${THRESHOLDS.minItems} retos en esa operación (en el mapa por hecho, menos de ${THRESHOLDS.minFact} intentos).</li>
   </ul>
+  <form class="aula-reference" id="aula-reference"><label>Ritmo de referencia del grupo <input name="rate" type="number" min="${REFERENCE_LIMITS.min}" max="${REFERENCE_LIMITS.max}" step="0.5" value="${ref}" inputmode="decimal"> aciertos por minuto</label><button class="soft-button">Aplicar</button><span class="micro">Valor inicial: ${THRESHOLDS.referenceRate} por minuto, línea base del nivel más básico (unos 20 s por respuesta en aritmética simple). Súbalo cuando el grupo lo supere. Sólo cambia esta lectura; no cambia el juego.</span></form>
   <p><strong>Límites.</strong> Son indicadores de práctica, no calificaciones ni diagnósticos. Pocos datos pueden cambiar mucho la banda; la carrera añade presión de tiempo que algunos estudiantes resienten. Úsalos para decidir qué practicar, junto con lo que observas en clase.</p></div></details>`;
 }
 
@@ -141,11 +145,12 @@ function resultadosHTML(state) {
   const known = new Set(roster.map((s) => s.profile));
   const extra = [...new Set(items.map((i) => i.profile))].filter((p) => !known.has(p));
   const profiles = [...roster.map((s) => s.profile), ...extra];
-  const map = operationMap(profiles, items);
+  const ref = referenceRate(state);
+  const map = operationMap(profiles, items, ref);
   const mastery = masteryByOperation(map);
   const op = OPERATIONS.find((o) => o.id === view.op) || OPERATIONS[2];
   const scope = view.scope !== 'all' && profiles.includes(view.scope) ? view.scope : null;
-  const grid = factGrid(items, op.id, scope);
+  const grid = factGrid(items, op.id, scope, ref);
   const masteryHTML = `<div class="aula-mastery">${OPERATIONS.map((o) => {
     const m = mastery[o.id];
     const bar = ['fluido', 'seguro', 'practica', 'revisar', 'sin'].map((b) => m.counts[b] ? `<span class="band-${b}" style="flex:${m.counts[b]}" title="${BANDS[b].name}: ${m.counts[b]}"></span>` : '').join('');
@@ -161,7 +166,7 @@ function resultadosHTML(state) {
   }).join('')}</tr>`).join('')}</tbody></table></div><p class="micro">Cada celda muestra cuántas veces apareció el hecho; el color sigue las mismas bandas. Pasa el cursor o toca para ver el detalle.</p>` : '<p>No hay intentos de esta operación en el alcance elegido.</p>';
   const hardest = grid.hardest.length ? `<div class="aula-hardest"><h4>Hechos para repasar primero</h4>${grid.hardest.map((h) => {const [a, b] = h.key.split(','); return `<span class="band-chip band-${h.band}"><strong>${a} ${symbol} ${b}</strong><small>${h.first}/${h.n}${h.medianMs ? ' · ' + (h.medianMs / 1000).toFixed(1) + ' s' : ''}</small></span>`;}).join('')}</div>` : '';
   const totals = summarizeItems(items);
-  return `${readingGuideHTML()}
+  return `${readingGuideHTML(state)}
   <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${profiles.length} estudiantes · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${profiles.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
   <section class="aula-card"><h2>Mapa por operación</h2><p class="micro">Toca una celda para ver sus hechos abajo.</p>${table}</section>
   <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>`;
@@ -183,7 +188,7 @@ function csvCell(v) {
 export function mapCSV(state) {
   const items = itemEvidence(state.teacher || [], state.teacherRounds || []);
   const profiles = [...new Set([...students(state).filter((s) => s.profile).map((s) => s.profile), ...items.map((i) => i.profile)])];
-  const map = operationMap(profiles, items);
+  const map = operationMap(profiles, items, referenceRate(state));
   const head = ['estudiante', 'perfil', ...OPERATIONS.flatMap((o) => [o.id + '_banda', o.id + '_retos', o.id + '_precision', o.id + '_ritmo_min'])];
   const rows = map.map((r) => [displayName(state, r.profile), r.profile, ...OPERATIONS.flatMap((o) => {const c = r.cells[o.id]; return [BANDS[c.band].name, c.n, c.accuracy ?? '', c.rate ?? ''];})]);
   return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
@@ -203,6 +208,15 @@ export function bindAula(root, initial, ctx) {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {view.tab = order[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; ctx.rerender(); root.querySelector(`[data-aula-tab="${view.tab}"]`)?.focus();}
   });
   root.querySelector('#aula-sync')?.addEventListener('click', () => ctx.sync());
+  root.querySelector('#aula-reference')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rate = Number(e.currentTarget.elements.rate.value);
+    if (!validReferenceRate(rate)) {e.currentTarget.elements.rate.setCustomValidity('Entre ' + REFERENCE_LIMITS.min + ' y ' + REFERENCE_LIMITS.max); e.currentTarget.reportValidity(); return;}
+    const s = current();
+    s.aulaSettings = {...(s.aulaSettings || {}), referenceRate: rate};
+    ctx.save();
+    ctx.rerender();
+  });
   root.querySelector('.aula-guide')?.addEventListener('toggle', (e) => {view.guideOpen = e.currentTarget.open;});
 
   // Grupo

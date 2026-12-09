@@ -25,7 +25,8 @@ const play = (round, {wrongEvery = 0, missEvery = 0, thinkMs = 1500} = {}) => {
 };
 
 test('A 60-second round ends on time, counts solved items and produces a valid record', () => {
-  const round = play(newRound({trail: 'suma', level: 1, profile: 'p-1', seed: 7}), {wrongEvery: 4, missEvery: 9});
+  const quick = [{trail: 'suma', questions: Array.from({length: 8}, () => ({level: 1, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [5], answer: 5, activeMs: 2000}))}];
+  const round = play(newRound({trail: 'suma', level: 1, profile: 'p-1', seed: 7, sessions: quick}), {wrongEvery: 4, missEvery: 9});
   assert.equal(round.elapsedMs, 60000);
   const stats = roundStats(round);
   assert(stats.solved > 20, 'a child answering every 1.5 s should solve many items');
@@ -65,6 +66,19 @@ test('Rivals follow a calibrated pace and the finish order is decided by time in
   assert.equal(roundStats(round).solved, 12);
   assert.equal(playerRank(round), 1, 'a faster child than the history wins');
   assert.equal(standings(round)[0].index, 0);
+  validateRound(structuredClone(round));
+});
+
+test('A child at the 20-second baseline can reach every gate and race calibrated rivals', () => {
+  const sierra = [{trail: 'suma', questions: Array.from({length: 8}, () => ({level: 1, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [5], answer: 5, activeMs: 20000}))}];
+  assert.equal(newRound({trail: 'suma', level: 1, profile: 'p-0', seed: 1}).paceMs, 15000, 'default rivals start at 4 per minute');
+  const round = newRound({trail: 'suma', level: 1, profile: 'p-1', seed: 2, sessions: sierra});
+  assert.equal(round.paceMs, 20000);
+  assert(round.gateMs > 20000, 'the gate leaves time for a 20 s answer');
+  play(round, {thinkMs: 20000});
+  const stats = roundStats(round);
+  assert.equal(stats.missed, 0);
+  assert(stats.solved >= 2, 'about 3 answers fit in 60 s at 20 s each');
   validateRound(structuredClone(round));
 });
 

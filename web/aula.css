@@ -85,6 +85,8 @@
 .aula-guide summary { cursor: pointer; font-weight: 900; color: #1f6c67; font-size: 1.05rem; }
 .aula-guide-body { display: grid; gap: 4px; margin-top: 8px; max-width: 78ch; }
 .aula-guide-body p { margin: 4px 0; }
+.aula-reference { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid #d6e9e1; }
+.aula-reference input { width: 70px; padding: 5px 7px; border-radius: 8px; border: 1px solid #c9dbd4; font: inherit; }
 .aula-legend { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
 
 /* Tarjetas imprimibles */
