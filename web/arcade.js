@@ -15,7 +15,8 @@ export const RIVAL_NAMES = ['Nube', 'Rayo', 'Chispa'];
 // Sin historial, los rivales parten de la línea base del nivel más básico (sierra):
 // unos 4 aciertos por minuto (15 s por acierto). Con 5 respuestas propias se calibran.
 const DEFAULT_PACE_MS = [15000, 15000, 15000, 15000];
-export const PACE_LIMITS = Object.freeze({min: 1500, max: 30000});
+// Techo: respuestas casi inmediatas (unos 80 por minuto, 0,75 s). Piso: 30 s por acierto.
+export const PACE_LIMITS = Object.freeze({min: 700, max: 30000});
 export const GATE_LIMITS = Object.freeze({min: 3500, max: 45000});
 const DRIFT = 0.035; // unidades por segundo: el río nunca se detiene
 const STALL_MS = 450; // pausa breve tras un error
@@ -46,7 +47,7 @@ export function calibratePace(trail, level, sessions = [], rounds = []) {
   const fromSessions = sessions
     .filter((s) => s.trail === trail)
     .flatMap((s) => s.questions || [])
-    .filter((q) => q.level === level && q.timingProtocol === 1 && !q.hint && !q.timingInterrupted && q.attempts?.length === 1 && q.attempts[0] === q.answer && q.activeMs >= 500 && q.activeMs <= 60000)
+    .filter((q) => q.level === level && q.timingProtocol === 1 && !q.hint && !q.timingInterrupted && q.attempts?.length === 1 && q.attempts[0] === q.answer && q.activeMs >= 300 && q.activeMs <= 60000)
     .map((q) => q.activeMs);
   const fromRounds = rounds
     .filter((r) => r.trail === trail && r.level === level)

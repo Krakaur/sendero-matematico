@@ -10,7 +10,7 @@ export const OPERATIONS = [
 // referenceRate: línea base del nivel más básico (sierra), unos 4 aciertos por minuto.
 // Cada docente puede ajustarla para su grupo.
 export const THRESHOLDS = Object.freeze({minItems: 8, minFact: 2, accurate: 90, practicing: 70, referenceRate: 4});
-export const REFERENCE_LIMITS = Object.freeze({min: 1, max: 60});
+export const REFERENCE_LIMITS = Object.freeze({min: 1, max: 120});
 export const validReferenceRate = (x) => Number.isFinite(x) && x >= REFERENCE_LIMITS.min && x <= REFERENCE_LIMITS.max;
 export const BANDS = Object.freeze({
   fluido: {name: 'Fluido', short: 'Fluido', order: 4},

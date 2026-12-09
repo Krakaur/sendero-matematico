@@ -10,7 +10,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&l
 const SYMBOL = {suma: '+', resta: '−', multi: '×', tablas20: '×'};
 const BUOY_COLORS = ['#ff6b3d', '#ffc93c', '#2ec4b6', '#9b6dff'];
 const RACER_COLORS = ['#f6b94f', '#b6a0d6', '#e48a70', '#8eb98e'];
-const MAX_LOCAL_ROUNDS = 60; // ~6 KB por ronda: cabe junto a otros perfiles en localStorage
+const MAX_LOCAL_ROUNDS = 40; // 6–24 KB por ronda (24 KB a más de 120 por minuto)
 
 let live = null; // ronda en curso (solo en memoria)
 let pendingTask = null;
@@ -315,7 +315,7 @@ function choose(value) {
     if (!live || live.round.completedAt) return;
     continueRound(live.round);
     showQuestion();
-  }, reduced ? 120 : 180);
+  }, 110); // transición corta: a 80 por minuto cada respuesta dura 0,75 s
 }
 
 function onKey(e) {
@@ -334,7 +334,7 @@ function onKey(e) {
   const open = q.options.filter((o) => !q.attempts.includes(o));
   // Elige en cuanto el número escrito ya no puede ser el inicio de otra opción.
   if (open.includes(n) && !open.some((o) => o !== n && String(o).startsWith(live.typedText))) choose(n);
-  else if (open.includes(n)) live.commitTimer = setTimeout(() => {if (live && live.typedText === String(n)) choose(n);}, 550); // «1» frente a «12»: espera otra cifra
+  else if (open.includes(n)) live.commitTimer = setTimeout(() => {if (live && live.typedText === String(n)) choose(n);}, 350); // «1» frente a «12»: espera otra cifra
   else if (!open.some((o) => String(o).startsWith(live.typedText))) {
     live.typedText = '';
     setTimeout(() => {if (live) live.typed.textContent = '';}, 250);

@@ -82,6 +82,17 @@ test('A child at the 20-second baseline can reach every gate and race calibrated
   validateRound(structuredClone(round));
 });
 
+test('A child answering in 0.6 s (about 80 per minute) is recorded, calibrates fast rivals and stays under 32 KiB', () => {
+  const fast = [{trail: 'multi', questions: Array.from({length: 8}, () => ({level: 4, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [6], answer: 6, activeMs: 700}))}];
+  const round = newRound({trail: 'multi', level: 4, profile: 'p-f', seed: 8, sessions: fast});
+  assert.equal(round.paceMs, 700, 'rivals can follow a very fast child');
+  play(round, {thinkMs: 600});
+  const stats = roundStats(round);
+  assert(stats.rate >= 75, 'about 80 per minute is possible');
+  assert(new TextEncoder().encode(JSON.stringify(round)).length < 32768);
+  validateRound(structuredClone(round));
+});
+
 test('Round validation rejects tampered records', () => {
   const round = play(newRound({trail: 'resta', level: 2, profile: 'p-2', seed: 5}));
   const bad = structuredClone(round);
