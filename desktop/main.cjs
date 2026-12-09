@@ -24,7 +24,8 @@ app.whenReady().then(() => {
     },
   });
   const openDocumentation = (url) => {
-    if (/^https:\/\/github\.com\/Krakaur\/sendero-matematico(?:\/|$)/.test(url))
+    // Documentación del proyecto y el botón «Enviar por WhatsApp» del panel docente.
+    if (/^https:\/\/github\.com\/Krakaur\/sendero-matematico(?:\/|$)/.test(url) || /^https:\/\/wa\.me\/\?text=/.test(url))
       shell.openExternal(url);
   };
   window.webContents.setWindowOpenHandler(({ url }) => {
