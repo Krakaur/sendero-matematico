@@ -6,7 +6,7 @@
   "compatibility_date":"2026-10-14",
   "workers_dev":true,
   "assets":{"directory":"./admin","binding":"ASSETS","run_worker_first":["/admin-api/*"]},
-  "vars":{"ALLOWED_ORIGINS":"https://krakaur.github.io","SERVICE_ENABLED":"true","MAX_DAILY_REQUESTS":"10000","MAX_DAILY_PER_ACCESS":"1000","LIVE_ROOMS_ENABLED":"true"},
+  "vars":{"ALLOWED_ORIGINS":"https://krakaur.github.io","SERVICE_ENABLED":"true","MAX_DAILY_REQUESTS":"16000","MAX_DAILY_JOINS":"600","MAX_DAILY_PER_ACCESS":"1000","LIVE_ROOMS_ENABLED":"true"},
   "d1_databases":[{"binding":"DB","database_name":"sendero-aula-db","database_id":"02157c38-df21-4402-aef6-78d784f15aa3","migrations_dir":"migrations"}],
   "durable_objects":{"bindings":[{"name":"CLASSROOM_RACE","class_name":"ClassroomRace"}]},
   "exports":{"ClassroomRace":{"type":"durable-object","storage":"sqlite"}},

@@ -15,3 +15,13 @@ Las métricas del proveedor pueden retrasarse. Un contador sin actualización no
 El despliegue actual aplica límites internos de 10 000 solicitudes diarias globales y 1 000 por acceso, además de las cuotas de la plataforma. Permanecer en Free; ante agotamiento, limitar o suspender el servicio, sin habilitar ampliaciones automáticas de pago. No agregar facturación o nuevos productos de pago como solución a una prueba fallida.
 
 Para una futura sala con Durable Objects se deben agregar sus propias métricas: solicitudes, mensajes entrantes, duración en GB-s, almacenamiento y operaciones SQL. Su duración no equivale a CPU del Worker y debe informarse por separado.
+
+## Cuota diaria interna (desde C17)
+
+Regla del responsable del proyecto: usar como máximo el 90 % del uso mensual que permite el plan gratuito, repartido en 28 días (4 semanas).
+
+- Solicitudes de Workers: 100 000 al día ≈ 3 000 000 al mes (30 días); 90 % / 28 ≈ 96 400 por día.
+- Filas escritas de D1: mismo cálculo, ≈ 96 400 por día. Es el recurso que limita: cada solicitud del aula escribe varias filas (contadores de uso global y por acceso, el registro y sus índices); se estiman unas 6 por solicitud.
+- Por eso `MAX_DAILY_REQUESTS = 16000` (≈ 96 400 / 6). Se mantienen `MAX_DAILY_PER_ACCESS = 1000` y `MAX_DAILY_JOINS = 600`.
+- Filas leídas de D1 (5 M diarias) quedan muy por debajo con ese número de solicitudes.
+- Revisar la estimación de filas por solicitud con las métricas reales de D1 tras las primeras semanas de uso.
