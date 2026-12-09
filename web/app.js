@@ -34,7 +34,8 @@ import {createPortable,loginPortable,uploadPortable,fetchPortable,revokePortable
 import {renderFluency} from "./results.js";
 import {narrateLocally} from "./narration.js";
 import {readInvitation, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
-import {profileList, migrateLegacy, createProfile, loginProfile, updateProfile, profileKey} from "./profiles.js";
+import {profileList, migrateLegacy, createProfile, loginProfile, updateProfile, profileKey, createOpenProfile, renameOpenProfile, LAST_ACTIVE} from "./profiles.js";
+import {readGroupFragment, validGroupRequest, ROSTER_SCHEMA} from "./groups.js";
 import { fluency, interruptTiming } from "./fluency.js";
 import { rememberPractice, practiceQuestion } from "./practice.js";
 import { bankQuestion, optionText, reasoningDimensions, bankCount } from "./bank.js";
@@ -89,12 +90,20 @@ let resumeRequired = false, portableSyncTimer = null, portableBusy = false, port
 try {
   const migrated = migrateLegacy(localStorage);
   const id = sessionStorage.getItem('sendero.active') || migrated?.id;
-  activeProfile = profileList(localStorage).find(p=>p.id===id) || null;
+  const profilesHere = profileList(localStorage);
+  activeProfile = profilesHere.find(p=>p.id===id) || null;
+  // Sin pasos previos: se vuelve al último perfil abierto (sin contraseña) o se crea uno para jugar ya.
+  if(!activeProfile){
+    const last=profilesHere.find(p=>p.id===localStorage.getItem(LAST_ACTIVE)&&!p.password);
+    if(last)activeProfile=last;
+    else if(!profilesHere.length)activeProfile=createOpenProfile(localStorage,'Jugador','student',state);
+  }
   if(activeProfile) {
     KEY=profileKey(activeProfile.id);
     localBaseline=localStorage.getItem(KEY);state=JSON.parse(localBaseline);
     if(!state || state.profile!==activeProfile.id || !Array.isArray(state.sessions))throw Error();
     sessionStorage.setItem('sendero.active',activeProfile.id);
+    if(!activeProfile.password)localStorage.setItem(LAST_ACTIVE,activeProfile.id);
     portableBaseRevision=portableAuth(localStorage,activeProfile.id)?.revision??null;
   }
 } catch { activeProfile=null;KEY=null;storageOK=false; }
@@ -394,12 +403,14 @@ function profilesScreen() {
   ${profiles.length<8?`<section class="panel"><h2>Crear un perfil</h2><form id="create-profile" class="profile-form"><label>Alias<input name="alias" minlength="2" maxlength="24" autocomplete="nickname" placeholder="Por ejemplo, Colibrí" required></label><label>Usaré Sendero como<select name="role"><option value="student">Estudiante</option><option value="teacher">Docente o acompañante</option></select></label><label>Contraseña<input name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label><label>Repetir contraseña<input name="repeat" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>${enrollmentFields()}<button class="primary">Crear y entrar</button></form></section>`:''}
   <section class="panel"><h2>Copia protegida y recuperación</h2><p>Conserva aventuras, partida pendiente y adaptación. La contraseña del respaldo permite recuperar el perfil y elegir una nueva contraseña de acceso. Guarda el archivo y la clave por separado. El aula debe volver a vincularse.</p>${activeProfile?`<form id="backup-profile" class="profile-form"><label>Contraseña para el respaldo<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label><button class="primary">Descargar copia protegida</button></form>`:''}<form id="restore-profile" class="profile-form"><label>Archivo de respaldo<input name="file" type="file" accept=".json,application/json" required></label><label>Contraseña del respaldo<input name="password" type="password" minlength="10" maxlength="128" required></label><label>Nueva contraseña del perfil<input name="new-password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required></label><button class="secondary">Recuperar perfil</button></form><p class="micro">La copia está cifrada. Los datos activos del navegador no lo están. Este formato recupera perfiles web y Windows; no restaura una base Android.</p></section>${cloudProfileHTML(activeProfile,state)}<p id="profile-message" role="status"></p><p class="micro">Hasta ocho perfiles por instalación. El acceso local no cifra los datos guardados ni verifica identidad docente. No hay recuperación remota de contraseñas. Conserva una copia de tus datos.</p>`;
 }
-function enterProfile(p,s) {
+function enterProfile(p,s,navigate=true) {
   stopTimer(true);save();
   if(KEY && !storageOK)throw Error("No se pudo guardar el perfil anterior. Exporta una copia antes de cambiar.");
   activeProfile=p;KEY=profileKey(p.id);state=s;portableConflict=false;localConflict=false;localConflictArchived=false;portableNotice='';localBaseline=localStorage.getItem(KEY);portableBaseRevision=portableAuth(localStorage,p.id)?.revision??null;resumeRequired=false;
   if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state.current.index]);
   sessionStorage.setItem('sendero.active',p.id);
+  if(p.password)localStorage.removeItem(LAST_ACTIVE);else localStorage.setItem(LAST_ACTIVE,p.id);
+  if(!navigate)return;
   location.hash=p.role==='teacher'?'#docentes':'#explorar';render();syncClassroom();
   if(portableAuth(localStorage,p.id))schedulePortableSync(1000);
 }
@@ -477,7 +488,7 @@ function bindProfiles() {
     e.preventDefault();const form=e.currentTarget,b=form.querySelector('button');b.disabled=true;
     try {const f=new FormData(form),file=f.get('file');if(file.size>30*1024*1024)throw Error('El respaldo supera 30 MB.');const copy=await decryptBackup(JSON.parse(await file.text()),f.get('password'));
       if(!confirm(`¿Restaurar el perfil ${copy.profile.name}? Si ya existe, se reemplazará su estado con esta copia y cambiará su contraseña. Se conservará un registro local previo para recuperación técnica.`))return;
-      stopTimer(true);save();await restoreSnapshot(localStorage,copy,f.get('new-password'));activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');render(false);$('#profile-message').textContent='Perfil recuperado. Entra con la nueva contraseña.';
+      stopTimer(true);save();await restoreSnapshot(localStorage,copy,f.get('new-password'));activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');localStorage.removeItem(LAST_ACTIVE);render(false);$('#profile-message').textContent='Perfil recuperado. Entra con la nueva contraseña.';
     }catch(err){$('#profile-message').textContent=err.message;}finally{b.disabled=false;}
   });
   $('#logout')?.addEventListener('click',()=>{
@@ -590,12 +601,89 @@ function dimensionsHTML(sessions) {
       "",
     )}<p class="micro">Bandas de color descriptivas, sin validación como umbrales educativos. Interpreta por nivel y contenido en la tabla detallada.</p></section>`;
 }
+// ---- Grupos abiertos: crear (docente) y elegir nombre (estudiante) ----
+let groupRoster = null; // {key, status: 'loading'|'ready'|'error', data, message}
+function pendingGroup() { try { return JSON.parse(localStorage.getItem('sendero.group') || 'null'); } catch { return null; } }
+async function loadRoster(group) {
+  const key = group.endpoint + '/' + group.joinId;
+  groupRoster = {key, status: 'loading'};
+  try {
+    const r = await fetch(new URL('/groups/' + group.joinId, group.endpoint), {signal: AbortSignal.timeout(15000)});
+    if (r.status === 404) throw Error('Este enlace de grupo ya no existe. Pide a tu docente el enlace nuevo.');
+    if (!r.ok) throw Error('El servidor del grupo no respondió.');
+    const data = await r.json();
+    if (data.schema !== ROSTER_SCHEMA || !Array.isArray(data.seats)) throw Error('Respuesta del grupo no válida.');
+    groupRoster = {key, status: 'ready', data};
+  } catch (error) {
+    groupRoster = {key, status: 'error', message: error.name === 'TimeoutError' || error instanceof TypeError ? 'No hay señal para abrir tu grupo. Puedes jugar y volver a tocar el enlace cuando haya internet.' : error.message};
+  }
+  if (location.hash === '#grupo') render(false);
+}
+function groupJoinHTML() {
+  const group = pendingGroup();
+  if (!group) return home();
+  if (state.classroom?.enabled && groupRoster?.data?.classId === state.classroom.classId) { localStorage.removeItem('sendero.group'); return home(); }
+  if (!groupRoster || groupRoster.key !== group.endpoint + '/' + group.joinId) { loadRoster(group); }
+  const r = groupRoster;
+  if (!r || r.status === 'loading') return `<section class="who"><h1>Abriendo tu grupo…</h1></section>`;
+  if (r.status === 'error') return `<section class="who"><h1>No se pudo abrir tu grupo</h1><p>${esc(r.message)}</p><div class="who-actions"><button class="primary" id="group-retry">Intentar otra vez</button><a class="secondary" href="#explorar">Jugar sin grupo</a></div></section>`;
+  const seats = r.data.seats;
+  return `<section class="who"><span class="eyebrow">${esc(r.data.name)}</span><h1>¿Quién eres?</h1><p>Toca tu nombre.</p><div class="who-grid">${seats.map(x => `<button type="button" class="who-name" data-seat="${esc(x.id)}" ${x.taken ? 'disabled' : ''}>${x.list ? `<small>${x.list}</small>` : ''}<span>${esc(x.name)}</span>${x.taken ? '<em>ya entró</em>' : ''}</button>`).join('')}</div><p role="status" id="who-status"></p><a class="who-skip" href="#explorar">Jugar sin grupo</a></section>
+  <div class="who-confirm" id="who-confirm" hidden><div><p>¿Eres</p><h2 id="who-confirm-name"></h2><div class="who-actions"><button class="primary" id="who-yes">Sí, soy yo</button><button class="secondary" id="who-no">No</button></div></div></div>`;
+}
+function bindGroupJoin() {
+  $('#group-retry')?.addEventListener('click', () => { groupRoster = null; render(false); });
+  let chosen = null;
+  main.querySelectorAll('[data-seat]').forEach(b => b.addEventListener('click', () => {
+    chosen = groupRoster.data.seats.find(x => x.id === b.dataset.seat);
+    $('#who-confirm-name').textContent = chosen.name + '?';
+    $('#who-confirm').hidden = false; $('#who-yes').focus();
+  }));
+  $('#who-no')?.addEventListener('click', () => { $('#who-confirm').hidden = true; chosen = null; });
+  $('#who-yes')?.addEventListener('click', async (e) => {
+    const button = e.currentTarget, group = pendingGroup(), roster = groupRoster.data;
+    button.disabled = true;
+    try {
+      // Cada estudiante usa su propio perfil abierto; no se mezcla con el de la docente ni con otro grupo.
+      if (!activeProfile || activeProfile.role === 'teacher' || activeProfile.password || (state.classroom?.enabled && state.classroom.classId !== roster.classId)) {
+        const fresh0 = fresh(), p = createOpenProfile(localStorage, chosen.name, 'student', fresh0);
+        enterProfile(p, fresh0, false);
+      }
+      const r = await fetch(new URL('/groups/' + group.joinId + '/claim', group.endpoint), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seat: chosen.id, profile: state.profile}), signal: AbortSignal.timeout(15000)});
+      if (r.status === 409) { groupRoster = null; render(false); $('#who-status') && ($('#who-status').textContent = 'Ese nombre ya lo eligió alguien. Si es el tuyo, avisa a tu docente.'); return; }
+      if (!r.ok) throw Error('No se pudo entrar. Intenta otra vez.');
+      const inv = await r.json();
+      const link = readInvitation({schema: inv.schema, role: inv.role, classId: inv.classId, token: inv.token, endpoint: inv.endpoint || group.endpoint}, 'student');
+      state.cloudRevision = 0; state.classroom = link; save();
+      activeProfile = renameOpenProfile(localStorage, activeProfile.id, chosen.name) || activeProfile;
+      localStorage.removeItem('sendero.group'); groupRoster = null;
+      announce('¡Listo, ' + chosen.name + '!');
+      location.hash = '#explorar'; syncClassroom();
+    } catch (error) { button.disabled = false; $('#who-status').textContent = error.message || 'No se pudo entrar.'; $('#who-confirm').hidden = true; }
+  });
+}
+async function createGroup(name, studentsText, endpoint) {
+  const group = validGroupRequest({name, students: studentsText});
+  const origin = new URL(endpoint).origin;
+  if (activeProfile?.role !== 'teacher' || activeProfile.password) {
+    const existing = profileList(localStorage).find(p => p.role === 'teacher' && !p.password && !JSON.parse(localStorage.getItem(profileKey(p.id)) || '{}').classroom?.enabled);
+    if (existing) { const r = await loginProfile(localStorage, existing.id, ''); enterProfile(r.profile, r.state, false); }
+    else { const s0 = fresh(), p = createOpenProfile(localStorage, 'Docente', 'teacher', s0); enterProfile(p, s0, false); }
+  }
+  const r = await fetch(origin + '/groups', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(group), signal: AbortSignal.timeout(20000)}).catch(() => { throw Error('No hay conexión. Crea el grupo cuando haya internet.'); });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(data.message || (r.status === 429 ? 'Hoy se crearon muchos grupos. Intenta mañana.' : 'No se pudo crear el grupo.'));
+  const link = readInvitation({...data.teacher, endpoint: data.teacher.endpoint || origin}, 'teacher');
+  state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}}; save();
+  await syncClassroom();
+  location.hash = '#aula'; render(false);
+}
 function joinPanel() {
   if (activeProfile?.role !== 'student' || state.classroom?.enabled) return '';
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('sendero.join') || 'null'); } catch {}
   const endpoint = pending?.endpoint || PORTABLE_ENDPOINT;
-  return `<section class="join-panel${pending ? ' join-ready' : ''}" aria-labelledby="join-title"><div><h2 id="join-title">Unirme a mi grupo</h2><p>Escribe el código de la tarjeta que te dio tu docente${pending ? ' o confirma el que escaneaste' : ''}.</p></div><form id="join-form" class="join-form"><label>Código<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" value="${esc(pending?.code ? pending.code.slice(0,4)+'-'+pending.code.slice(4) : '')}" required></label><details${pending && new URL(endpoint).origin !== new URL(PORTABLE_ENDPOINT).origin ? ' open' : ''}><summary>Servidor del aula</summary><label>Dirección<input name="endpoint" inputmode="url" value="${esc(endpoint)}"></label></details><button class="primary">Unirme</button></form><p class="micro">Al unirte, tus partidas, rondas de Río rápido y datos escolares se compartirán con tu docente.</p><p role="status" id="join-status"></p></section>`;
+  return `<details class="join-details"${pending ? ' open' : ''}><summary>¿Tienes una tarjeta con código?</summary><section class="join-panel${pending ? ' join-ready' : ''}" aria-labelledby="join-title"><div><h2 id="join-title">Unirme a mi grupo</h2><p>Escribe el código de la tarjeta que te dio tu docente${pending ? ' o confirma el que escaneaste' : ''}.</p></div><form id="join-form" class="join-form"><label>Código<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" value="${esc(pending?.code ? pending.code.slice(0,4)+'-'+pending.code.slice(4) : '')}" required></label><details${pending && new URL(endpoint).origin !== new URL(PORTABLE_ENDPOINT).origin ? ' open' : ''}><summary>Servidor del aula</summary><label>Dirección<input name="endpoint" inputmode="url" value="${esc(endpoint)}"></label></details><button class="primary">Unirme</button></form><p class="micro">Al unirte, tus partidas, rondas de Río rápido y datos escolares se compartirán con tu docente.</p><p role="status" id="join-status"></p></section></details>`;
 }
 function bindJoin() {
   $('#join-form')?.addEventListener('submit', async (e) => {
@@ -618,7 +706,7 @@ function bindJoin() {
 }
 function home() {
   const total = state.sessions.length;
-  return `${joinPanel()}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section><section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><span class="eyebrow">NUEVO · 60 SEGUNDOS</span><h2 id="rio-entry-title">Río rápido</h2><p>La operación va en tu canoa. Las respuestas flotan hacia ti. Cada acierto te impulsa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
+  return `${joinPanel()}${activeProfile?.role !== 'teacher' && !state.classroom?.enabled ? '<p class="teacher-entry"><a href="#aula">¿Eres docente? Crea tu grupo ↗</a></p>' : ''}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section><section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><span class="eyebrow">NUEVO · 60 SEGUNDOS</span><h2 id="rio-entry-title">Río rápido</h2><p>La operación va en tu canoa. Las respuestas flotan hacia ti. Cada acierto te impulsa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
     TRAILS,
   )
     .map(
@@ -894,6 +982,11 @@ function render(persistState = true) {
     if (pending?.done && !pending.bankId && !requiresAssignedFinish(state.current)) { next(); return; }
   }
   if (persistState) save();
+  if (location.hash.startsWith('#g=')) {
+    const group = readGroupFragment(location.hash, PORTABLE_ENDPOINT);
+    if (group) try { localStorage.setItem('sendero.group', JSON.stringify(group)); } catch {}
+    history.replaceState(null, '', location.pathname + location.search + (group ? '#grupo' : '#explorar'));
+  }
   if (location.hash.startsWith('#unirse=')) {
     const join = readJoinFragment(location.hash);
     if (join) try { sessionStorage.setItem('sendero.join', JSON.stringify(join)); } catch {}
@@ -923,6 +1016,7 @@ function render(persistState = true) {
       mision: () => missionHTML(state),
       logro: finished,
       rapido: () => rioHTML(state),
+      grupo: groupJoinHTML,
       aula: () => aulaHTML(state, activeProfile?.role === 'teacher'),
     }[route] || home
   )();
@@ -945,7 +1039,8 @@ function render(persistState = true) {
     main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${r.result.solved} aciertos${r.assignment?' · tarea':''}</p></div><span class="pill">${r.result.rank}º</span></div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
     $('#export-rounds').addEventListener('click',()=>download('sendero-rondas.json',JSON.stringify({schema:ROUND_REPORT_SCHEMA,profile:state.profile,rounds:state.rounds},null,2),'application/json'));
   }
-  if(route==='aula')bindAula(main,state,{getState:()=>state,save,rerender:()=>render(false),request:(path,body)=>classroomRequest(state.classroom,path,body),sync:()=>syncClassroom(),bindTasks:()=>bindClassroom(),download});
+  if(route==='grupo')bindGroupJoin();
+  if(route==='aula')bindAula(main,state,{createGroup,getState:()=>state,save,rerender:()=>render(false),request:(path,body)=>classroomRequest(state.classroom,path,body),sync:()=>syncClassroom(),bindTasks:()=>bindClassroom(),download});
   if(route==='explorar'&&activeProfile?.role==='student')bindJoin();
   if(route==='jugar'&&state.current&&(resumeRequired||localConflict)){
     const overlay=document.createElement('section');overlay.className='resume-overlay panel';
@@ -1417,7 +1512,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-rio-rapido-c17`);
+    const cache = await caches.open(`sendero-${VERSION}-grupos-abiertos-c18`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",

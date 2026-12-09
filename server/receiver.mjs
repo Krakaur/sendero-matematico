@@ -9,6 +9,7 @@ import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
+import { validGroupRequest, newGroupId, parseNames, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const canonical = (x) => Array.isArray(x) ? x.map(canonical)
   : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canonical(x[k])])) : x;
@@ -33,6 +34,10 @@ export function openDatabase(path) {
       .some((c) => c.name === "id")
   )
     db.exec("ALTER TABLE access ADD COLUMN id TEXT");
+  const columns = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+  if (!columns("rooms").includes("join_id")) { db.exec("ALTER TABLE rooms ADD COLUMN join_id TEXT"); db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rooms_join_id ON rooms(join_id)"); }
+  if (!columns("access").includes("label")) db.exec("ALTER TABLE access ADD COLUMN label TEXT");
+  if (!columns("access").includes("list_number")) db.exec("ALTER TABLE access ADD COLUMN list_number INTEGER");
   for (const row of db
     .prepare("SELECT hash FROM access WHERE id IS NULL")
     .all())
@@ -102,6 +107,47 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
         } catch (error) { db.exec("ROLLBACK"); throw error; }
       } catch { return json(400, { error: "join_code" }); }
     }
+    const groupRoute = req.url.match(/^\/groups\/([2-9a-km-zA-HJ-NP-Z]{10})(\/claim)?$/);
+    if ((req.url === "/groups" && req.method === "POST") || (groupRoute && req.method === (groupRoute[2] ? "POST" : "GET"))) {
+      const read = async (limit) => {
+        const chunks = []; let bytes = 0;
+        for await (const chunk of req) { bytes += chunk.length; if (bytes > limit) throw Error("size"); chunks.push(chunk); }
+        return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      };
+      try {
+        if (req.url === "/groups") {
+          let group;
+          try { group = validGroupRequest(await read(8192)); } catch (error) { return json(400, { error: "group", message: error.message }); }
+          const id = randomUUID(), secret = randomBytes(32).toString("hex"), joinId = newGroupId((n) => randomBytes(n));
+          db.exec("BEGIN IMMEDIATE");
+          try {
+            db.prepare("INSERT INTO rooms(id,name,join_id) VALUES(?,?,?)").run(id, group.name, joinId);
+            db.prepare("INSERT INTO access(hash,room,role,id) VALUES(?,?,'teacher',?)").run(digest(secret), id, randomUUID());
+            for (const st of group.students) db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), id, randomUUID(), st.name, st.list);
+            db.exec("COMMIT");
+          } catch (error) { db.exec("ROLLBACK"); throw error; }
+          return json(200, { schema: GROUP_SCHEMA, classId: id, name: group.name, joinId, endpoint: publicEndpoint || undefined, teacher: { schema: "sendero.invitation.v1", role: "teacher", classId: id, token: secret, endpoint: publicEndpoint || undefined } });
+        }
+        const room = db.prepare("SELECT id,name FROM rooms WHERE join_id=?").get(groupRoute[1]);
+        if (!room) return json(404, { error: "group" });
+        if (!groupRoute[2]) {
+          const seats = db.prepare("SELECT id,label,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number,label").all(room.id);
+          return json(200, { schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((x) => ({ id: x.id, name: x.label, list: x.list_number, taken: !x.free })) });
+        }
+        const claim = await read(1024);
+        if (typeof claim?.seat !== "string" || !validProfileId(claim?.profile)) return json(400, { error: "claim" });
+        const secret = randomBytes(32).toString("hex");
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const changed = db.prepare("UPDATE access SET hash=?,profile=? WHERE id=? AND room=? AND role='student' AND label IS NOT NULL AND hash LIKE 'pending:%' AND NOT EXISTS(SELECT 1 FROM access WHERE room=? AND profile=?)").run(digest(secret), claim.profile, claim.seat, room.id, room.id, claim.profile).changes;
+          if (changed !== 1) { db.exec("ROLLBACK"); return json(409, { error: "seat_taken" }); }
+          db.prepare("DELETE FROM join_codes WHERE access_id=?").run(claim.seat);
+          db.exec("COMMIT");
+        } catch (error) { db.exec("ROLLBACK"); throw error; }
+        const seat = db.prepare("SELECT label FROM access WHERE id=?").get(claim.seat);
+        return json(200, { schema: "sendero.invitation.v1", role: "student", classId: room.id, token: secret, endpoint: publicEndpoint || undefined, name: seat.label });
+      } catch { return json(400, { error: "group" }); }
+    }
     const token = req.headers.authorization?.match(/^Bearer (.{32,200})$/)?.[1];
     const who =
       token &&
@@ -123,7 +169,7 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
       if (req.url === "/capabilities" && req.method === "GET")
         return json(200, {
           version: 2,
-          features: ["projects", "vault", "students", "enrollment", "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1", "rounds-v1", "assignments-game-round-v1", "join-codes-v1"],
+          features: ["projects", "vault", "students", "enrollment", "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1", "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1"],
         });
       if (req.url === "/vault" && req.method === "GET") {
         const v = db
@@ -220,11 +266,12 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
         who.role === "teacher"
       )
         return json(200, {
+          group: db.prepare("SELECT name,join_id AS joinId FROM rooms WHERE id=?").get(who.room),
           students: db
             .prepare(
-              "SELECT a.id,a.profile,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid",
+              "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid",
             )
-            .all(who.room).map(({id,profile,body,pending,expires_at}) => ({id,profile,enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
+            .all(who.room).map(({id,profile,label,list_number,body,pending,expires_at}) => ({id,profile,...(label ? {name:label,list:list_number} : {}),enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
         });
       if (
         req.url === "/students" &&
@@ -247,6 +294,29 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
           classId: who.room,
           token,
         });
+      }
+      if (req.url === "/students/release" && req.method === "POST" && who.role === "teacher") {
+        const { id } = await body();
+        const seat = db.prepare("SELECT id,label,list_number FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL").get(id, who.room);
+        if (!seat) return json(404, { error: "seat" });
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          db.prepare("DELETE FROM access WHERE id=? AND room=?").run(seat.id, who.room);
+          db.prepare("DELETE FROM join_codes WHERE access_id=?").run(seat.id);
+          db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), who.room, randomUUID(), seat.label, seat.list_number);
+          db.exec("COMMIT");
+        } catch (error) { db.exec("ROLLBACK"); throw error; }
+        return json(200, { released: seat.id });
+      }
+      if (req.url === "/students/seats" && req.method === "POST" && who.role === "teacher") {
+        let names;
+        try { names = parseNames((await body()).students); } catch (error) { return json(400, { error: "names", message: error.message }); }
+        if (!names.length) return json(400, { error: "names" });
+        const existing = db.prepare("SELECT lower(label) AS l FROM access WHERE room=? AND role='student'").all(who.room);
+        if (existing.length + names.length > GROUP_MAX) return json(409, { error: "class_limit" });
+        if (names.some((n) => existing.some((e) => e.l === n.name.toLowerCase()))) return json(409, { error: "names", message: "Uno de esos nombres ya está en el grupo." });
+        for (const n of names) db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), who.room, randomUUID(), n.name, n.list);
+        return json(200, { added: names.length });
       }
       if (req.url === "/students/codes" && req.method === "POST" && who.role === "teacher") {
         const { count } = await body();

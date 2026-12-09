@@ -122,3 +122,33 @@
 .join-panel .micro, .join-panel [role=status] { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 640px) { .join-panel { grid-template-columns: 1fr; } }
 .rio-history .pill { font-weight: 900; }
+
+/* Grupos abiertos: «¿Quién eres?» y enlace del grupo */
+.who { max-width: 920px; margin: 12px auto 40px; text-align: center; display: grid; gap: 10px; }
+.who h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.2rem); }
+.who > p { margin: 0; font-size: 1.15rem; }
+.who-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.who-name { position: relative; min-height: 84px; display: grid; place-items: center; gap: 2px; padding: 12px; border-radius: 20px; border: 3px solid #cfe3dc; background: #fff; font: 800 1.35rem/1.15 inherit; color: #10352e; cursor: pointer; box-shadow: 0 4px 0 #cfe3dc; }
+.who-name small { position: absolute; top: 6px; left: 10px; font-size: .8rem; color: #6b8a82; }
+.who-name:hover:not(:disabled) { border-color: #f0602f; }
+.who-name:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #cfe3dc; }
+.who-name:disabled { opacity: .45; cursor: default; }
+.who-name em { font-size: .75rem; font-style: normal; font-weight: 600; color: #6b8a82; }
+.who-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.who-skip { margin-top: 18px; color: #4e6c64; }
+.who-confirm[hidden] { display: none; }
+.who-confirm { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: #0b2f2ccc; }
+.who-confirm > div { background: #fffdf6; border-radius: 26px; padding: 26px 30px; text-align: center; min-width: min(360px, 90vw); }
+.who-confirm p { margin: 0; font-size: 1.2rem; }
+.who-confirm h2 { margin: 4px 0 18px; font-size: clamp(2rem, 8vw, 3rem); }
+.who-confirm .primary, .who-confirm .secondary { font-size: 1.2rem; padding: 14px 26px; }
+.aula-link h2 { margin-bottom: 4px; }
+.aula-link-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.aula-whatsapp { background: #1fa855 !important; border-color: #1fa855 !important; color: #fff !important; font-size: 1.1rem; padding: 12px 24px; text-decoration: none; }
+.aula-link-text { font-size: .85rem; color: #4e6c64; word-break: break-all; margin: 0; }
+.aula-more > summary { cursor: pointer; font-weight: 800; color: #1f6c67; }
+.aula-server { font-size: .8rem; color: #6b8a82; }
+.aula-server input { width: 100%; }
+.aula-create textarea { min-height: 180px; }
+.teacher-entry { margin: 6px 0 0; text-align: right; font-size: .9rem; }
+.join-details > summary { cursor: pointer; color: #4e6c64; font-size: .9rem; }

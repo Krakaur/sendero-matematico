@@ -155,7 +155,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1",
           ].includes(f),
         );
       capabilitiesAt = Date.now();
@@ -207,6 +207,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       multiplayer = [],
       multiplayerCursor = link.multiplayerCursor || 0,
       students = [];
+    let group = null;
     if (capabilities.includes("multiplayer")) {
       const response = await classroomRequest(
         link,
@@ -261,8 +262,10 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       }
     }
     if (capabilities.includes("students")) {
-      students = (await classroomRequest(link, "/students", null, fetcher))
-        .students;
+      const roster = await classroomRequest(link, "/students", null, fetcher);
+      students = roster.students;
+      group = roster.group && typeof roster.group.joinId === "string" && /^[2-9a-km-zA-HJ-NP-Z]{10}$/.test(roster.group.joinId)
+        ? { joinId: roster.group.joinId, name: String(roster.group.name || "").slice(0, 60) } : null;
       if (
         !Array.isArray(students) ||
         students.length > 60 ||
@@ -271,6 +274,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
             typeof s.id !== "string" ||
             s.id.length > 80 ||
             (s.profile !== null && typeof s.profile !== "string") ||
+            (s.name !== undefined && (typeof s.name !== "string" || s.name.length > 40)) ||
             (s.enrollment != null && !validEnrollment(s.enrollment)),
         )
       )
@@ -283,6 +287,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       sessions,
       projects,
       students,
+      group,
       multiplayer,
       multiplayerCursor,
       rounds,
@@ -472,6 +477,7 @@ export function applyExchange(state, result) {
   if (result.projects)
     state.teacherProjects = mergedProjects;
   if (result.students) state.classroom.students = result.students;
+  if (result.group) state.classroom.group = result.group;
   if (result.capabilities) {
     state.classroom.capabilities = result.capabilities;
     state.classroom.capabilitiesAt = result.capabilitiesAt || 0;

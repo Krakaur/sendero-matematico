@@ -8,6 +8,7 @@ import { validWorkshop } from "../web/workshop.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
+import { validGroupRequest, newGroupId, parseNames, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
 import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import {
   MULTIPLAYER_SCHEMA,
@@ -162,6 +163,43 @@ export default {
         require(results[0].meta.changes === 1 && results[1].meta.changes === 1, 404, "join_code");
         return respond({ schema: "sendero.invitation.v1", role: "student", classId: row.room, token: secret, endpoint: url.origin });
       }
+      const groupRoute = path.match(/^\/groups\/([2-9a-km-zA-HJ-NP-Z]{10})(\/claim)?$/);
+      if ((path === "/groups" && request.method === "POST") || (groupRoute && request.method === (groupRoute[2] ? "POST" : "GET"))) {
+        // Grupos abiertos: crear, ver la lista y elegir un nombre, sin credenciales previas.
+        const today = new Date().toISOString().slice(0, 10);
+        const scoped = path === "/groups" ? ["groups", Number(env.MAX_DAILY_GROUPS) || 150] : ["group-visits", Number(env.MAX_DAILY_GROUP_VISITS) || 6000];
+        for (const [scope, limit] of [["global", Number(env.MAX_DAILY_REQUESTS) || 10000], scoped]) {
+          const r = await all("INSERT INTO usage(day,scope,requests) VALUES(?,?,1) ON CONFLICT(day,scope) DO UPDATE SET requests=requests+1 WHERE requests<? RETURNING requests", today, scope, limit);
+          require(r.length, 429, "daily_budget");
+        }
+        if (path === "/groups") {
+          let group;
+          try { group = validGroupRequest(await readBody(request, 8192)); } catch (error) { return respond({ error: "group", message: error.message }, 400); }
+          const id = crypto.randomUUID(), secret = token(), joinId = newGroupId();
+          await batch([
+            stmt("INSERT INTO rooms(id,name,join_id) VALUES(?,?,?)", id, group.name, joinId),
+            stmt("INSERT INTO access(hash,id,room,role) VALUES(?,?,?,'teacher')", await digest(secret), crypto.randomUUID(), id),
+            ...group.students.map((s) => stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), id, s.name, s.list)),
+          ]);
+          return respond({ schema: GROUP_SCHEMA, classId: id, name: group.name, joinId, endpoint: url.origin, teacher: { schema: "sendero.invitation.v1", role: "teacher", classId: id, token: secret, endpoint: url.origin } });
+        }
+        const room = await first("SELECT id,name FROM rooms WHERE join_id=?", groupRoute[1]);
+        require(room, 404, "group");
+        if (!groupRoute[2]) {
+          const seats = await all("SELECT id,label,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number,label", room.id);
+          return respond({ schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((s) => ({ id: s.id, name: s.label, list: s.list_number, taken: !s.free })) });
+        }
+        const body = await readBody(request, 1024);
+        require(typeof body?.seat === "string" && body.seat.length <= 80 && validProfileId(body?.profile), 400, "claim");
+        const secret = token();
+        const results = await batch([
+          stmt("UPDATE access SET hash=?,profile=? WHERE id=? AND room=? AND role='student' AND label IS NOT NULL AND hash LIKE 'pending:%' AND NOT EXISTS(SELECT 1 FROM access WHERE room=? AND profile=?)", await digest(secret), body.profile, body.seat, room.id, room.id, body.profile),
+          stmt("DELETE FROM join_codes WHERE access_id=? AND EXISTS(SELECT 1 FROM access WHERE id=? AND profile=?)", body.seat, body.seat, body.profile),
+        ]);
+        require(results[0].meta.changes === 1, 409, "seat_taken");
+        const seat = await first("SELECT label FROM access WHERE id=?", body.seat);
+        return respond({ schema: "sendero.invitation.v1", role: "student", classId: room.id, token: secret, endpoint: url.origin, name: seat.label });
+      }
       const liveSocket = path === '/live/socket' && request.method === 'GET';
       let liveTicket = null;
       if (liveSocket) {
@@ -307,7 +345,7 @@ export default {
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1",
             ...(liveEnabled(env)?['classroom-live-four-v1','classroom-live-websocket-v1']:[]),
           ],
           pageSize: PAGE,
@@ -348,13 +386,15 @@ export default {
       if (is("/students")) {
         require(who.role === "teacher", 403, "role");
         const students = await all(
-          "SELECT a.id,a.profile,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid LIMIT 60",
+          "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid LIMIT 60",
           who.room,
         );
         return respond({
-          students: students.map(({ id, profile, body, pending, expires_at }) => ({
+          group: await first("SELECT name,join_id AS joinId FROM rooms WHERE id=?", who.room),
+          students: students.map(({ id, profile, label, list_number, body, pending, expires_at }) => ({
             id,
             profile,
+            ...(label ? { name: label, list: list_number } : {}),
             enrollment: body ? JSON.parse(body) : null,
             ...(pending ? { pending: true, expiresAt: expires_at ? new Date(expires_at).toISOString() : null } : {}),
           })),
@@ -402,6 +442,30 @@ export default {
           token: secret,
           endpoint: url.origin,
         });
+      }
+      if (is("/students/release", "POST")) {
+        // Libera un nombre mal elegido: la plaza vuelve a estar disponible con el mismo nombre.
+        require(who.role === "teacher", 403, "role");
+        const seat = await first("SELECT id,label,list_number FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL", data.id, who.room);
+        require(seat, 404, "seat");
+        const results = await batch([
+          stmt("DELETE FROM access WHERE id=? AND room=? AND role='student'", seat.id, who.room),
+          stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), who.room, seat.label, seat.list_number),
+        ]);
+        require(results[0].meta.changes === 1, 409, "seat");
+        return respond({ released: seat.id });
+      }
+      if (is("/students/seats", "POST")) {
+        require(who.role === "teacher", 403, "role");
+        let names;
+        try { names = parseNames(data.students); } catch (error) { return respond({ error: "names", message: error.message }, 400); }
+        require(names.length > 0);
+        const existing = await all("SELECT lower(label) AS l FROM access WHERE room=? AND role='student'", who.room);
+        require(existing.length + names.length <= GROUP_MAX, 409, "class_limit");
+        const taken = new Set(existing.map((r) => r.l));
+        if (names.some((n) => taken.has(n.name.toLowerCase()))) return respond({ error: "names", message: "Uno de esos nombres ya está en el grupo." }, 409);
+        await batch(names.map((n) => stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), who.room, n.name, n.list)));
+        return respond({ added: names.length });
       }
       if (is("/students/codes", "POST")) {
         require(who.role === "teacher", 403, "role");

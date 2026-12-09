@@ -1,10 +1,11 @@
-const VERSION = "0.21.0";
-const CACHE = `sendero-${VERSION}-rio-rapido-c17`;
+const VERSION = "0.22.0";
+const CACHE = `sendero-${VERSION}-grupos-abiertos-c18`;
 const FILES = [
   "./arcade.js",
   "./arcade-view.js",
   "./arcade.css",
   "./join-code.js",
+  "./groups.js",
   "./aula-view.js",
   "./aula-metrics.js",
   "./aula.css",

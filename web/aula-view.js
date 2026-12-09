@@ -7,6 +7,7 @@ import {joinLink, formatJoinCode, JOIN_BATCH_MAX} from './join-code.js';
 import {PORTABLE_ENDPOINT} from './portable-account.js';
 import {validateRoundReport, mergeRounds} from './arcade.js';
 import {taskFormHTML} from './assignment-view.js';
+import {groupLink, whatsappLink, GROUP_MAX} from './groups.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const PUBLIC_APP_URL = 'https://krakaur.github.io/sendero-matematico/';
@@ -16,13 +17,15 @@ export function setAulaTab(tab) {if (['grupo', 'tareas', 'resultados'].includes(
 
 function students(state) {
   return (state.classroom?.students || []).map((s, i) => {
-    const label = state.rosterLabels?.[s.id] || {};
-    return {...s, label, list: Number.isInteger(label.list) ? label.list : Number(s.enrollment?.listNumber) || null, order: i};
+    const local = state.rosterLabels?.[s.id] || {};
+    const label = s.name ? {name: s.name, list: s.list} : local;
+    return {...s, label, server: !!s.name, list: Number.isInteger(label.list) ? label.list : Number(s.enrollment?.listNumber) || null, order: i};
   }).sort((a, b) => (a.list ?? 999) - (b.list ?? 999) || a.order - b.order);
 }
 
 export function displayName(state, profile) {
   const s = (state.classroom?.students || []).find((x) => x.profile === profile);
+  if (s?.name) return (Number.isInteger(s.list) ? s.list + '. ' : '') + s.name;
   const label = s ? state.rosterLabels?.[s.id] : null;
   if (label?.name) return (Number.isInteger(label.list) ? label.list + '. ' : '') + label.name;
   if (Number.isInteger(label?.list)) return 'Nº ' + label.list;
@@ -70,7 +73,13 @@ function tabsHTML() {
 }
 
 function notLinkedHTML() {
-  return `<section class="aula-card"><h2>Conecta tu aula</h2><p>Para dar de alta al grupo, asignar tareas y ver resultados, vincula primero la invitación docente de tu aula.</p><a class="primary" href="#docentes">Vincular en Docentes ↗</a><p class="micro">Sin aula conectada puedes seguir usando los informes por archivo desde Docentes.</p></section>`;
+  return `<section class="aula-card aula-create"><h2>Crea tu grupo</h2><p>Escribe el nombre del grupo y la lista de tus estudiantes. Recibirás un enlace para mandar por WhatsApp: cada quien lo toca y elige su nombre.</p>
+  <form id="group-create" class="aula-add"><label>Nombre del grupo<input name="name" maxlength="60" placeholder="3.º A · Escuela Benito Juárez" required></label>
+  <label>Nombres de tus estudiantes, uno por línea<textarea name="students" rows="8" placeholder="Ana&#10;Beto&#10;Carla" required></textarea></label>
+  <button class="primary">Crear grupo</button>
+  <details class="aula-server"><summary>Servidor</summary><label>Dirección<input name="endpoint" value="${esc(PORTABLE_ENDPOINT)}" inputmode="url"></label></details>
+  <p class="micro">Usa nombres de pila o apodos. Los nombres se guardan en el servidor del juego para que cada estudiante pueda elegir el suyo.</p></form><p role="status" id="aula-status">${esc(view.notice)}</p></section>
+  <p class="micro">¿Ya tienes una invitación docente en archivo? <a href="#docentes">Úsala en Docentes</a>.</p>`;
 }
 
 function cardHTML(state, s, card) {
@@ -80,21 +89,37 @@ function cardHTML(state, s, card) {
   return `<article class="join-card"><header><strong>sendero.</strong><span>Mi grupo</span></header><div class="join-card-name">${esc(who)}</div><div class="join-card-body">${qrSVG(link, 'QR para unirse: ' + who)}<div><span class="join-card-label">Tu código</span><div class="join-card-code">${esc(formatJoinCode(card.code))}</div><ol><li>Abre Sendero y entra con tu perfil de estudiante.</li><li>Escanea el QR o toca «Unirme a mi grupo» y escribe el código.</li></ol></div></div><footer>Un solo uso · válido hasta ${esc(new Date(card.expiresAt).toLocaleDateString('es-MX'))}${custom ? ' · servidor ' + esc(new URL(card.endpoint || state.classroom.endpoint).host) : ''}</footer></article>`;
 }
 
+function linkCardHTML(state) {
+  const group = state.classroom.group;
+  if (!group?.joinId) return '';
+  const link = groupLink(appBase(), state.classroom.endpoint, group.joinId, PORTABLE_ENDPOINT);
+  return `<section class="aula-card aula-link"><h2>Enlace de ${esc(group.name || 'tu grupo')}</h2><p>Mándalo al chat del grupo. Cada estudiante lo toca, elige su nombre y ya puede jugar.</p>
+  <div class="aula-link-actions"><a class="primary aula-whatsapp" href="${esc(whatsappLink(link, group.name || 'mi grupo'))}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button type="button" class="secondary" id="group-copy" data-link="${esc(link)}">Copiar enlace</button></div>
+  <p class="aula-link-text"><span>${esc(link)}</span></p></section>`;
+}
+
 function grupoHTML(state) {
   const link = state.classroom;
   const list = students(state);
-  const joined = list.filter((s) => !s.pending).length, pending = list.length - joined;
+  const named = list.filter((s) => s.server);
+  const joined = list.filter((s) => !s.pending && (s.profile || s.server)).length;
   const canCodes = link.capabilities?.includes('join-codes-v1');
+  const canGroups = link.capabilities?.includes('open-groups-v1');
   const printable = list.filter((s) => s.pending && state.joinCards?.[s.id]);
   const rows = list.map((s) => {
     const card = state.joinCards?.[s.id];
-    const status = s.pending ? `<span class="aula-pill pending">Pendiente</span>${card ? '' : ' <span class="micro">código no guardado aquí</span>'}` : s.profile ? '<span class="aula-pill ok">Unido</span>' : '<span class="aula-pill">Invitación por archivo</span>';
-    return `<tr><td><input class="aula-list" type="number" min="1" max="999" value="${s.list ?? ''}" data-roster-list="${esc(s.id)}" aria-label="Número de lista"></td><td><input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias"></td><td>${status}</td><td class="aula-actions">${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button></td></tr>`;
+    const status = s.server ? (s.pending ? '<span class="aula-pill pending">Aún no entra</span>' : '<span class="aula-pill ok">Ya entró</span>')
+      : s.pending ? `<span class="aula-pill pending">Pendiente</span>${card ? '' : ' <span class="micro">código no guardado aquí</span>'}` : s.profile ? '<span class="aula-pill ok">Unido</span>' : '<span class="aula-pill">Invitación por archivo</span>';
+    const nameCell = s.server ? `<strong>${esc(s.label.name)}</strong>` : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
+    const listCell = s.server ? (s.list ?? '') : `<input class="aula-list" type="number" min="1" max="999" value="${s.list ?? ''}" data-roster-list="${esc(s.id)}" aria-label="Número de lista">`;
+    const actions = `${s.server && !s.pending ? `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar nombre</button>` : ''}${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
+    return `<tr><td>${listCell}</td><td>${nameCell}</td><td>${status}</td><td class="aula-actions">${actions}</td></tr>`;
   }).join('');
-  return `<section class="aula-card"><div class="aula-head"><div><h2>Tu grupo</h2><p>${list.length} en la lista · ${joined} unidos · ${pending} pendientes</p></div>${printable.length ? `<button type="button" class="primary" id="aula-print-all">Imprimir ${printable.length} tarjeta${printable.length === 1 ? '' : 's'}</button>` : ''}</div>
-  ${list.length ? `<div class="aula-table-wrap"><table class="aula-roster"><thead><tr><th>Nº</th><th>Nombre o alias</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div><p class="micro">Los nombres y números se guardan sólo en este dispositivo. Cambiarlos aquí no avisa al estudiante.</p>` : '<p>Aún no hay estudiantes. Crea las tarjetas de acceso abajo.</p>'}
-  </section>
-  <section class="aula-card"><h2>Dar de alta al grupo</h2>${canCodes ? `<p>Escribe un nombre o alias por línea; puedes empezar con el número de lista («12 Ana»). Cada estudiante recibirá una tarjeta con un código corto y un QR de un solo uso.</p><form id="aula-add" class="aula-add"><label>Lista del grupo<textarea name="names" rows="7" placeholder="1 Ana&#10;2 Beto&#10;3 Carla"></textarea></label><div class="aula-add-alt"><span>o sólo crea</span><label class="aula-inline"><input name="count" type="number" min="1" max="${JOIN_BATCH_MAX}" inputmode="numeric" placeholder="10"> tarjetas sin nombre</label></div><button class="primary">Crear tarjetas</button><p class="micro">Al servidor sólo viaja la cantidad: los nombres no salen de este dispositivo. Los códigos caducan en 30 días y se invalidan al usarse.</p></form>` : '<p>El servidor de esta aula todavía no admite códigos cortos. Puedes seguir creando invitaciones por archivo desde Docentes.</p>'}<p role="status" id="aula-status">${esc(view.notice)}</p></section>`;
+  return `${linkCardHTML(state)}<section class="aula-card"><div class="aula-head"><div><h2>Tu grupo</h2><p>${list.length} en la lista · ${joined} ya entraron</p></div></div>
+  ${list.length ? `<div class="aula-table-wrap"><table class="aula-roster"><thead><tr><th>Nº</th><th>Nombre</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>${named.length ? '<p class="micro">Si alguien eligió un nombre que no era el suyo, toca «Liberar nombre» y pídele que vuelva a tocar el enlace.</p>' : ''}` : '<p>Aún no hay estudiantes.</p>'}
+  ${canGroups ? `<details class="aula-more"${list.length ? '' : ' open'}><summary>Agregar nombres</summary><form id="seats-add" class="aula-add"><label>Un nombre por línea<textarea name="students" rows="4" placeholder="Daniel&#10;Elena"></textarea></label><button class="primary">Agregar</button></form></details>` : ''}
+  <p role="status" id="aula-status">${esc(view.notice)}</p></section>
+  ${canCodes ? `<details class="aula-card aula-more"><summary>Tarjetas con código (para quien no tiene WhatsApp)</summary><p>Cada tarjeta trae un código de un solo uso. Escribe un nombre por línea o sólo la cantidad.</p><form id="aula-add" class="aula-add"><label>Lista<textarea name="names" rows="4" placeholder="1 Ana&#10;2 Beto"></textarea></label><div class="aula-add-alt"><span>o sólo crea</span><label class="aula-inline"><input name="count" type="number" min="1" max="${JOIN_BATCH_MAX}" inputmode="numeric" placeholder="10"> tarjetas</label></div><button class="primary">Crear tarjetas</button></form>${printable.length ? `<button type="button" class="secondary" id="aula-print-all">Imprimir ${printable.length} tarjeta${printable.length === 1 ? '' : 's'}</button>` : ''}</details>` : ''}`;
 }
 
 function taskProgressHTML(state, t) {
@@ -173,11 +198,10 @@ function resultadosHTML(state) {
 }
 
 export function aulaHTML(state, teacher) {
-  if (!teacher) return `<section class="aula-card"><h2>Panel docente</h2><p>Este panel es para perfiles docentes. Si eres estudiante, únete a tu grupo desde Explorar.</p><a class="primary" href="#explorar">Ir a Explorar</a></section>`;
-  const linked = !!state.classroom?.enabled && state.classroom.role === 'teacher';
+  const linked = teacher && !!state.classroom?.enabled && state.classroom.role === 'teacher';
   const pane = !linked ? notLinkedHTML() : view.tab === 'tareas' ? tareasHTML(state) : view.tab === 'resultados' ? resultadosHTML(state) : grupoHTML(state);
   const sync = linked ? `<div class="aula-sync"><span>${state.classroom.lastSyncAt ? 'Actualizado ' + esc(new Date(state.classroom.lastSyncAt).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'})) : 'Sin consulta todavía'}</span><button type="button" class="soft-button" id="aula-sync">Actualizar</button></div>` : '';
-  return `<div class="aula-page"><header class="aula-header"><div><span class="eyebrow">Panel docente</span><h1>Mi grupo</h1></div>${sync}</header>${tabsHTML()}<div id="aula-pane" role="tabpanel" aria-labelledby="aula-tab-${view.tab}">${pane}</div><div class="aula-print-sheet" id="aula-print-sheet" aria-hidden="true"></div></div>`;
+  return `<div class="aula-page"><header class="aula-header"><div><span class="eyebrow">Panel docente</span><h1>Mi grupo</h1></div>${sync}</header>${linked ? tabsHTML() : ''}<div id="aula-pane" role="tabpanel" aria-labelledby="aula-tab-${view.tab}">${pane}</div><div class="aula-print-sheet" id="aula-print-sheet" aria-hidden="true"></div></div>`;
 }
 
 function csvCell(v) {
@@ -218,6 +242,38 @@ export function bindAula(root, initial, ctx) {
     ctx.rerender();
   });
   root.querySelector('.aula-guide')?.addEventListener('toggle', (e) => {view.guideOpen = e.currentTarget.open;});
+
+  root.querySelector('#group-create')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget, button = form.querySelector('button.primary');
+    button.disabled = true; setNotice('Creando el grupo…');
+    try {
+      await ctx.createGroup(form.elements.name.value, form.elements.students.value, form.elements.endpoint.value.trim() || PORTABLE_ENDPOINT);
+      view.tab = 'grupo'; view.notice = '';
+    } catch (error) {setNotice(error.message); button.disabled = false;}
+  });
+  root.querySelector('#group-copy')?.addEventListener('click', async (e) => {
+    const link = e.currentTarget.dataset.link;
+    try {await navigator.clipboard.writeText(link); setNotice('Enlace copiado.');}
+    catch {setNotice('Mantén presionado el enlace para copiarlo.');}
+  });
+  root.querySelectorAll('[data-seat-release]').forEach((b) => b.addEventListener('click', async () => {
+    const s = students(current()).find((x) => x.id === b.dataset.seatRelease);
+    if (!confirm(`¿Liberar el nombre «${s?.label?.name}»? Quien lo eligió dejará de enviar resultados con ese nombre y podrá volver a elegir.`)) return;
+    try {await ctx.request('/students/release', {id: b.dataset.seatRelease}); await ctx.sync(); ctx.rerender();}
+    catch (error) {setNotice(error.message);}
+  }));
+  root.querySelector('#seats-add')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const used = Math.max(0, ...students(current()).map((s) => s.list || 0));
+    try {
+      const names = parseRosterNames(e.currentTarget.elements.students.value, used + 1);
+      if (!names.length) throw Error('Escribe al menos un nombre.');
+      await ctx.request('/students/seats', {students: names});
+      view.notice = `Se agregaron ${names.length}.`;
+      await ctx.sync(); ctx.rerender();
+    } catch (error) {setNotice(error.message);}
+  });
 
   // Grupo
   state.rosterLabels ??= {};

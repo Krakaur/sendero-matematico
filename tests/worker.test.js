@@ -58,9 +58,10 @@ test("Workers/D1: isolation, pagination, atomic copies, concurrent writers, encr
     (await readFile(
       new URL("../cloudflare/migrations/0005_rounds_join_codes.sql", import.meta.url),
       "utf8",
-    ));
+    )) +
+    (await readFile(new URL("../cloudflare/migrations/0006_open_groups.sql", import.meta.url), "utf8"));
   const statements = sql.match(
-    /CREATE TRIGGER[\s\S]*?END;|CREATE (?:TABLE|INDEX)[\s\S]*?;/g,
+    /CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g,
   );
   for (const s of statements) await db.prepare(s).run();
   const raw = (path, body, key = admin, headers = {}) =>

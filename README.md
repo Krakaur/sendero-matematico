@@ -1,8 +1,10 @@
-# Sendero Matemático · Web 0.21.0 (candidata)
+# Sendero Matemático · Web 0.22.0
 
 [Jugar la versión web vigente](https://krakaur.github.io/sendero-matematico/) · [Android 14–16](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-Nativo-0.4.0.apk) · [Windows x64](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-0.4.0-Windows-x64.exe) · [Para docentes](https://krakaur.github.io/sendero-matematico/docentes.html)
 
-La web 0.21.0 (rama de trabajo, sin publicar) añade **Río rápido**: rondas de 60 segundos o hasta 12 aciertos con la operación sobre la canoa, las respuestas como boyas que se acercan y tres rivales a la vista; y el panel docente **Mi grupo**, con alta por tarjetas imprimibles (código corto y QR), tareas que combinan contenido y modo de juego, y un mapa por operación que cruza precisión y ritmo. [Ciclo C17](docs/C17-RIO-RAPIDO-Y-AULA.md).
+La web 0.22.0 abre directo a jugar, sin perfil ni contraseña. La docente crea su grupo con una lista de nombres y manda un solo enlace por WhatsApp; cada estudiante lo toca y elige su nombre. [Ciclo C18](docs/C18-GRUPOS-ABIERTOS.md).
+
+La web 0.21.0 añade **Río rápido**: rondas de 60 segundos o hasta 12 aciertos con la operación sobre la canoa, las respuestas como boyas que se acercan y tres rivales a la vista; y el panel docente **Mi grupo**, con alta por tarjetas imprimibles (código corto y QR), tareas que combinan contenido y modo de juego, y un mapa por operación que cruza precisión y ritmo. [Ciclo C17](docs/C17-RIO-RAPIDO-Y-AULA.md).
 
 La web 0.20.0 añade la misión «Preparar paquetes para compartir»: paquetes iguales con resto, donde la misma cantidad tiene respuestas distintas según la pregunta. El docente recibe cada misión por archivo y la lee por tipo de pregunta hasta la acción concreta. [Ciclo C15](docs/C15-MISION-PAQUETES.md).
 

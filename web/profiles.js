@@ -42,6 +42,28 @@ export async function createProfile(storage, name, password, role, state, enroll
   storage.setItem(PROFILE_INDEX, JSON.stringify([...profiles,p]));
   return p;
 }
+// Perfil abierto: sin contraseña, para entrar a jugar sin pasos previos.
+export const LAST_ACTIVE = 'sendero.lastActive';
+export function createOpenProfile(storage, name, role, state) {
+  if(!['student','teacher'].includes(role))throw Error('Tipo de perfil no válido.');
+  const profiles=profileList(storage);
+  if(profiles.length>=8)throw Error('Este dispositivo admite hasta ocho perfiles.');
+  const base=String(name).trim().slice(0,20)||'Jugador';
+  let unique=base,n=2;
+  while(profiles.some(p=>p.name.toLocaleLowerCase()===unique.toLocaleLowerCase()))unique=`${base} ${n++}`;
+  if(role==='student')state.enrollment=normalizeEnrollment({});
+  const p={id:state.profile,name:unique,role,password:null};
+  storage.setItem(profileKey(p.id), JSON.stringify(state));
+  storage.setItem(PROFILE_INDEX, JSON.stringify([...profiles,p]));
+  return p;
+}
+export function renameOpenProfile(storage,id,name){
+  const list=profileList(storage),p=list.find(x=>x.id===id);
+  if(!p||p.password)return p;
+  const clean=String(name).trim().slice(0,24);
+  if(clean.length<2||list.some(x=>x.id!==id&&x.name.toLocaleLowerCase()===clean.toLocaleLowerCase()))return p;
+  p.name=clean;storage.setItem(PROFILE_INDEX,JSON.stringify(list));return p;
+}
 export async function loginProfile(storage,id,password) {
   const p=profileList(storage).find(p=>p.id===id);
   if(!p)throw Error('No se encontró ese perfil.');
