@@ -1,7 +1,7 @@
 // Vista de Río rápido: pantalla completa, operación sobre la canoa de Luma,
 // compuerta de boyas que se acerca y cuatro carriles siempre visibles.
 import {canoeSVG} from './race-art.js';
-import {newRound, advance, answerRound, continueRound, currentQuestion, finishRound, roundStats, playerDistance, rivalDistance, gateProgress, playerRank, isFinished, ROUND_KINDS, ARCADE_TRAILS, RIVAL_NAMES} from './arcade.js';
+import {newRound, advance, answerRound, continueRound, currentQuestion, finishRound, roundStats, playerDistance, rivalDistance, playerRank, isFinished, ROUND_KINDS, ARCADE_TRAILS, RIVAL_NAMES} from './arcade.js';
 import {TRAILS} from './core.js';
 import {isGameRoundTask, assignmentSnapshot} from './assignments.js';
 import {normalizeEnrollment} from './enrollment.js';
@@ -46,7 +46,7 @@ function trailTile(trail, selected) {
 export function rioHTML(state) {
   const prefs = state.rio || {};
   const trail = ARCADE_TRAILS.includes(prefs.trail) ? prefs.trail : 'suma';
-  const kind = Object.hasOwn(ROUND_KINDS, prefs.kind) ? prefs.kind : 'tiempo';
+  const kind = Object.hasOwn(ROUND_KINDS, prefs.kind) ? prefs.kind : 'meta';
   const level = state.rio?.level ?? state.adaptive?.[trail]?.level ?? 1;
   const task = pendingTask;
   if (task) {
@@ -85,6 +85,7 @@ function stageHTML(round, alias) {
       <button type="button" class="rio-exit" id="rio-exit" aria-label="Salir de la ronda">✕</button>
       <div class="rio-clock" id="rio-clock" role="timer" aria-label="Tiempo"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rio-clock-track"/><circle cx="22" cy="22" r="19" class="rio-clock-fill" id="rio-clock-fill"/></svg><strong id="rio-clock-text">60</strong></div>
       <div class="rio-streak" id="rio-streak" aria-hidden="true"></div>
+      <div class="rio-track" aria-hidden="true"><div class="rio-track-line"></div><span class="rio-track-flag">🏁</span>${[3, 2, 1, 0].map((i) => `<span class="rio-track-dot ${i === 0 ? 'me' : ''}" data-dot="${i}" style="--racer:${RACER_COLORS[i]}"></span>`).join('')}</div>
       <div class="rio-rank" id="rio-rank" aria-live="polite"><strong>–</strong></div>
     </div>
     <div class="rio-countdown" id="rio-countdown" aria-live="assertive"></div>
@@ -173,7 +174,7 @@ function buildRound(state, ctx) {
   const prefs = state.rio || {};
   const trail = ARCADE_TRAILS.includes(prefs.trail) ? prefs.trail : 'suma';
   const level = [1, 2, 3, 4].includes(prefs.level) ? prefs.level : state.adaptive?.[trail]?.level ?? 1;
-  return {round: newRound({...common, trail, level, kind: Object.hasOwn(ROUND_KINDS, prefs.kind) ? prefs.kind : 'tiempo'}), task: null};
+  return {round: newRound({...common, trail, level, kind: Object.hasOwn(ROUND_KINDS, prefs.kind) ? prefs.kind : 'meta'}), task: null};
 }
 
 function start(root, state, ctx, rebuilt = null) {
@@ -192,7 +193,8 @@ function start(root, state, ctx, rebuilt = null) {
     clock: $('#rio-clock-fill'), clockText: $('#rio-clock-text'), rank: $('#rio-rank'), streakEl: $('#rio-streak'),
     finishEl: $('#rio-finish'), fx: $('#rio-fx'), say: $('#rio-say'), countdownEl: $('#rio-countdown'),
     frame: 0, last: 0, running: false, revealing: false, typedText: '', shownId: null,
-    shown: 0, velocity: 0, scale: 90, lastRank: 4, streak: 0, stallUntil: 0,
+    shown: [0, 0, 0, 0], vel: [0, 0, 0, 0], scale: 90, lastRank: 4, streak: 0, stallUntil: 0, flow: 0,
+    dots: [...root.querySelectorAll('[data-dot]')],
   };
   measure();
   live.onResize = () => measure();
@@ -223,7 +225,7 @@ function measure() {
   live.boatW = live.boats[0].offsetWidth || 100;
   live.base = Math.max(64, Math.min(150, live.W / (live.portrait ? 5 : 8)));
   live.buoySize = live.buoys[0].offsetWidth || 70;
-  if (live.plate) {const plate = live.plate.getBoundingClientRect(); live.gateEndX = plate.right - r.left + live.buoySize / 2 + 10;}
+  placeGate();
 }
 
 function countdown() {
@@ -273,8 +275,7 @@ function showQuestion() {
   live.gate.classList.remove('leaving', 'entering');
   void live.gate.offsetWidth;
   live.gate.classList.add('entering');
-  const plate = live.plate.getBoundingClientRect(), stage = live.stage.getBoundingClientRect();
-  live.gateEndX = plate.right - stage.left + live.buoySize / 2 + 10;
+  placeGate();
   if (live.running) live.say.textContent = equationText(q);
 }
 
@@ -306,7 +307,7 @@ function choose(value) {
   live.plate.classList.add('good');
   emit(live.fx, bx, by, getComputedStyle(buoy).getPropertyValue("--buoy-color"), reduced);
   floatText(live.fx, bx, by - 30, '+1', 'rio-plus');
-  live.velocity += reduced ? 0 : 7.5;
+  live.vel[0] += reduced ? 0 : 3;
   live.streak = result.type === 'correct' ? live.streak + 1 : 0;
   live.ctx.sound(result.type);
   live.gate.classList.add('leaving');
@@ -339,23 +340,6 @@ function onKey(e) {
     live.typedText = '';
     setTimeout(() => {if (live) live.typed.textContent = '';}, 250);
   }
-}
-
-function reveal(q) {
-  live.revealing = true;
-  live.streak = 0;
-  live.equation.textContent = `${equationText(q)} = ${q.answer}`;
-  live.plate.classList.add('reveal');
-  live.buoys.forEach((b) => {b.disabled = true; if (Number(b.dataset.value) === q.answer) b.classList.add('hint-glow'); else b.classList.add('faded');});
-  live.ctx.sound('error');
-  live.say.textContent = `Era ${q.answer}.`;
-  live.revealTimer = setTimeout(() => {
-    if (!live) return;
-    live.revealing = false;
-    if (isFinished(live.round)) return end();
-    continueRound(live.round);
-    showQuestion();
-  }, 800);
 }
 
 function end() {
@@ -398,7 +382,8 @@ function draw(now) {
       const step = Math.min(50, remaining);
       remaining -= step;
       for (const event of advance(L.round, step)) {
-        if (event.type === 'missed' && !L.revealing) reveal(event.question);
+        if (event.type === 'rivalHit') surge(event.index + 1);
+        if (event.type === 'rivalFinish') L.boats.find((b) => b.dataset.boat === String(event.index + 1))?.classList.add('finished');
         if (event.type === 'time') {end(); break;}
       }
     }
@@ -407,62 +392,75 @@ function draw(now) {
   L.frame = requestAnimationFrame(draw);
 }
 
+// La compuerta de respuestas espera junto a Luma: la prisa la ponen los rivales, no las boyas.
+function placeGate() {
+  if (!live?.plate) return;
+  const plate = live.plate.getBoundingClientRect(), stage = live.stage.getBoundingClientRect();
+  const x = Math.min(live.W - live.buoySize * 0.75, plate.right - stage.left + live.buoySize / 2 + 28);
+  live.gate.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+}
+
+function surge(racer) {
+  const boat = live?.boats.find((b) => b.dataset.boat === String(racer));
+  if (!boat || live.ctx.reducedMotion()) return;
+  live.vel[racer] += 2.2;
+  boat.classList.remove('surge');
+  void boat.offsetWidth;
+  boat.classList.add('surge');
+}
+
 function render(dt) {
   const L = live, round = L.round, reduced = L.ctx.reducedMotion();
-  const target = playerDistance(round);
   const seconds = dt / 1000;
-  // Impulso inmediato: velocidad que decae rápido y un resorte que alcanza la distancia ganada.
-  if (reduced) L.shown = target;
-  else {
-    const stalled = performance.now() < L.stallUntil;
-    const spring = (target - L.shown) * 26;
-    L.velocity = (L.velocity + spring * seconds) * Math.exp(-9 * seconds);
-    if (stalled) L.velocity *= Math.exp(-20 * seconds);
-    L.shown = Math.min(target + 0.25, L.shown + Math.max(0, L.velocity) * seconds);
+  const targets = [playerDistance(round), ...[0, 1, 2].map((i) => rivalDistance(round, i))];
+  // Cada canoa persigue su distancia con un resorte amortiguado: impulso al acertar, deslizamiento suave.
+  for (let i = 0; i < 4; i++) {
+    if (reduced) {L.shown[i] = targets[i]; continue;}
+    const stalled = i === 0 && performance.now() < L.stallUntil;
+    L.vel[i] = (L.vel[i] + (targets[i] - L.shown[i]) * 18 * seconds) * Math.exp(-6 * seconds);
+    if (stalled) L.vel[i] *= Math.exp(-20 * seconds);
+    L.shown[i] += L.vel[i] * seconds;
   }
-  const rivals = [0, 1, 2].map((i) => rivalDistance(round, i));
-  const ahead = Math.max(0, ...rivals.map((d) => d - L.shown));
-  const behind = Math.max(0, ...rivals.map((d) => L.shown - d));
+  // La cámara sigue al grupo: Luma queda en su sitio y los demás se acomodan por la diferencia.
+  const me = L.shown[0];
+  const diffs = L.shown.slice(1).map((d) => d - me);
+  const ahead = Math.max(0, ...diffs), behind = Math.max(0, ...diffs.map((d) => -d));
   const right = L.W - L.boatW * 0.6 - L.lumaX, left = L.lumaX - L.boatW * 0.6;
-  const wanted = Math.max(22, Math.min(L.base, right / Math.max(0.001, ahead), left / Math.max(0.001, behind)));
+  const wanted = Math.max(26, Math.min(L.base, right / Math.max(0.001, ahead), left / Math.max(0.001, behind)));
   L.scale += (wanted - L.scale) * Math.min(1, seconds * 3);
-  const xOf = (d) => L.lumaX + (d - L.shown) * L.scale;
-  const speed = Math.max(0, Math.min(1, L.velocity / 6));
+  const xOf = (d) => L.lumaX + (d - me) * L.scale;
   L.boats.forEach((boat) => {
     const i = Number(boat.dataset.boat);
-    const raw = i === 0 ? L.lumaX : xOf(rivals[i - 1]);
+    const raw = i === 0 ? L.lumaX : xOf(L.shown[i]);
     const x = Math.max(L.boatW * 0.55, Math.min(L.W - L.boatW * 0.55, raw));
     boat.classList.toggle('pinned', x !== raw);
     boat.classList.toggle('ahead', raw > x);
     boat.style.transform = `translate3d(${(x - L.boatW / 2).toFixed(1)}px,0,0)`;
-    if (i === 0) boat.style.setProperty('--speed', speed.toFixed(3));
+    boat.style.setProperty('--speed', Math.max(0, Math.min(1, 0.35 + L.vel[i] / 4)).toFixed(3));
   });
-  // Marcas del río ancladas al mundo: dan la sensación de avance.
-  const offset = -((L.shown * L.scale) % (L.scale || 1));
-  L.marks.forEach((m) => {m.style.backgroundPositionX = offset.toFixed(1) + 'px'; m.style.backgroundSize = `${L.scale.toFixed(1)}px 100%`;});
+  // El río nunca se detiene: todos reman y el agua corre; corre más cuando el grupo acierta.
+  const total = targets.reduce((a, b) => a + b, 0);
+  L.flow += (reduced ? 0 : (60 + 4 * total + 40 * Math.max(0, L.vel[0]))) * seconds;
+  L.marks.forEach((m) => {m.style.backgroundPositionX = (-L.flow).toFixed(1) + 'px'; m.style.backgroundSize = '90px 100%';});
   if (round.kind === 'meta') {
     const fx = xOf(round.target);
     L.finishEl.hidden = fx > L.W + 40;
     L.finishEl.style.transform = `translate3d(${fx.toFixed(1)}px,0,0)`;
   }
-  // La compuerta avanza desde la orilla derecha hasta la proa de Luma.
-  const q = currentQuestion(round);
-  if (q && !q.done) {
-    const p = Math.pow(gateProgress(round), 1.1);
-    const startX = L.W - L.buoySize * 0.72, endX = Math.min(L.W - L.buoySize, L.gateEndX || L.lumaX + L.boatW);
-    L.gate.style.transform = `translate3d(${(startX + (endX - startX) * p).toFixed(1)}px,0,0)`;
-    L.gate.classList.toggle('near', p > 0.72);
-  }
-  // Reloj, posición y racha.
+  // Pista superior: quién va adelante, siempre a la vista.
+  const goal = round.kind === 'meta' ? round.target : Math.max(10, ...targets) * 1.15;
+  L.dots.forEach((dot) => {
+    const i = Number(dot.dataset.dot);
+    dot.style.left = (100 * Math.max(0, Math.min(1, L.shown[i] / goal))).toFixed(2) + '%';
+  });
   if (round.kind === 'tiempo') {
-    const left = Math.max(0, round.seconds * 1000 - round.elapsedMs);
-    L.clockText.textContent = String(Math.ceil(left / 1000));
-    L.clock.style.strokeDashoffset = String(119.4 * (1 - left / (round.seconds * 1000)));
-    L.clock.parentElement.parentElement.classList.toggle('hurry', left < 10000 && L.running);
+    const remaining = Math.max(0, round.seconds * 1000 - round.elapsedMs);
+    L.clockText.textContent = String(Math.ceil(remaining / 1000));
+    L.clock.style.strokeDashoffset = String(119.4 * (1 - remaining / (round.seconds * 1000)));
+    L.clock.parentElement.parentElement.classList.toggle('hurry', remaining < 10000 && L.running);
   } else {
-    const solved = round.questions.filter((x) => x.done).length;
-    L.clockText.textContent = `${solved}/${round.target}`;
-    L.clock.style.strokeDashoffset = String(119.4 * (1 - solved / round.target));
+    L.clockText.textContent = `${round.score}/${round.target}`;
+    L.clock.style.strokeDashoffset = String(119.4 * (1 - round.score / round.target));
   }
   const rank = playerRank(round);
   if (rank !== L.lastRank) {

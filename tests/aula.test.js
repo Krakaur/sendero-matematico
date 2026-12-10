@@ -45,12 +45,13 @@ test('The fact heatmap groups attempts by fact and lists the hardest ones', () =
   assert.equal(factGrid(itemEvidence([s1]), 'multi', 'other').rows.length, 0);
 });
 
-test('Rounds feed the same evidence, including gates that passed unanswered', () => {
+test('Rounds feed the same evidence, including answers corrected after an error', () => {
   const round = newRound({trail: 'multi', level: 2, profile: 'p-9', seed: 4});
   for (let i = 0; i < 6; i++) {
     const q = currentQuestion(round);
     advance(round, 200); advance(round, 200); advance(round, 200);
-    if (i === 2) {for (let t = 0; t <= round.gateMs; t += 200) advance(round, 200);} else answerRound(round, q.answer);
+    if (i === 2) answerRound(round, q.options.find((o) => o !== q.answer));
+    answerRound(round, q.answer);
     continueRound(round);
   }
   finishRound(round);

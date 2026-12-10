@@ -178,3 +178,15 @@ body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; 
   .rio-ripples, .rio-boat .boat-bob, .rio-boat .racer-paddle, .rio-buoy, .rio-entry-buoy, .rio-buoy.hint-glow, .rio-clock.hurry strong { animation: none !important; }
 }
 body.reduced-motion .rio-ripples, body.reduced-motion .rio-boat .boat-bob, body.reduced-motion .rio-boat .racer-paddle, body.reduced-motion .rio-buoy, body.reduced-motion .rio-entry-buoy, body.reduced-motion .rio-clock.hurry strong { animation: none !important; }
+
+/* Carrera competitiva: pista superior, impulso de rivales y meta */
+.rio-track { position: relative; flex: 1; max-width: 520px; height: 34px; margin: 0 6px; }
+.rio-track-line { position: absolute; left: 0; right: 22px; top: 15px; height: 6px; border-radius: 6px; background: #ffffffb3; box-shadow: inset 0 1px 2px #0002; }
+.rio-track-flag { position: absolute; right: 0; top: 2px; font-size: 1.2rem; }
+.rio-track-dot { position: absolute; top: 9px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--racer); border: 2px solid #fff; box-shadow: 0 1px 3px #0004; transition: left .15s linear; }
+.rio-track-dot.me { width: 24px; height: 24px; top: 6px; margin-left: -12px; border-width: 3px; z-index: 2; }
+.rio-track { --track-span: calc(100% - 22px); }
+.rio-boat.surge .rio-wake { animation: rio-surge .5s ease-out; }
+@keyframes rio-surge { 30% { width: 120%; opacity: 1; } }
+.rio-boat.finished .rio-name::after { content: " 🏁"; }
+@media (max-width: 560px) { .rio-track { max-width: none; } }

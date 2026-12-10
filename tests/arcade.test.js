@@ -1,96 +1,87 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newRound, advance, answerRound, continueRound, currentQuestion, finishRound, roundStats, validateRound, validateRoundReport, mergeRounds, playerRank, rivalFinishMs, calibratePace, standings, ROUND_SCHEMA} from '../web/arcade.js';
+import {newRound, advance, answerRound, continueRound, currentQuestion, finishRound, roundStats, validateRound, validateRoundReport, mergeRounds, playerRank, calibratePace, standings, liveRate, ROUND_SCHEMA, ROUND_PROTOCOL} from '../web/arcade.js';
 import {validateTasks, validGameRoundTask, TASK_SCHEMA} from '../web/assignments.js';
 
-const play = (round, {wrongEvery = 0, missEvery = 0, thinkMs = 1500} = {}) => {
+const history = (ms, trail = 'suma', level = 1) => [{trail, questions: Array.from({length: 10}, () => ({level, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [5], answer: 5, activeMs: ms}))}];
+
+const play = (round, {wrongEvery = 0, thinkMs = 1500} = {}) => {
   let n = 0;
   while (!round.completedAt) {
     const q = currentQuestion(round);
     n++;
-    const missing = missEvery && n % missEvery === 0;
-    let waited = 0;
-    while (!q.missed && waited < (missing ? round.gateMs + 50 : thinkMs)) {
-      const events = advance(round, 50);
-      waited += 50;
-      if (events.some((e) => e.type === 'time')) {finishRound(round); return round;}
+    for (let waited = 0; waited < thinkMs; waited += 50) {
+      if (advance(round, 50).some((e) => e.type === 'time')) {finishRound(round); return round;}
     }
-    if (!q.missed) {
-      if (wrongEvery && n % wrongEvery === 0) answerRound(round, q.options.find((o) => o !== q.answer));
-      answerRound(round, q.answer);
-    }
+    if (wrongEvery && n % wrongEvery === 0) answerRound(round, q.options.find((o) => o !== q.answer));
+    answerRound(round, q.answer);
     if (!continueRound(round)) {finishRound(round); return round;}
   }
   return round;
 };
 
-test('A 60-second round ends on time, counts solved items and produces a valid record', () => {
-  const quick = [{trail: 'suma', questions: Array.from({length: 8}, () => ({level: 1, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [5], answer: 5, activeMs: 2000}))}];
-  const round = play(newRound({trail: 'suma', level: 1, profile: 'p-1', seed: 7, sessions: quick}), {wrongEvery: 4, missEvery: 9});
-  assert.equal(round.elapsedMs, 60000);
-  const stats = roundStats(round);
-  assert(stats.solved > 20, 'a child answering every 1.5 s should solve many items');
-  assert(stats.corrected > 0 && stats.missed > 0);
-  assert.equal(round.result.solved, stats.solved);
-  assert(stats.accuracy < 100 && stats.accuracy > 50);
-  assert.equal(validateRound(structuredClone(round)).id, round.id);
+test('The default race is to the goal: 12 correct answers end it and the record is valid', () => {
+  const round = play(newRound({trail: 'suma', level: 1, profile: 'p-1', seed: 7, sessions: history(3000)}), {thinkMs: 3000, wrongEvery: 5});
+  assert.equal(round.kind, 'meta');
+  assert.equal(round.roundProtocol, ROUND_PROTOCOL);
+  assert.equal(round.score, 12);
+  assert(roundStats(round).errors > 0);
+  assert(round.questions.every((q) => !q.missed), 'no gate ever passes the child by');
+  validateRound(structuredClone(round));
   assert.equal(round.schema, ROUND_SCHEMA);
 });
 
-test('Correct answers move the player immediately; errors cost time; missed gates are recorded', () => {
+test('Everyone keeps moving: rivals score continuously around the child\'s own pace', () => {
+  const round = newRound({trail: 'suma', level: 1, kind: 'tiempo', profile: 'p-1', seed: 3, sessions: history(6000)});
+  assert.deepEqual([...round.rivals.rates].sort((a, b) => a - b), [8.5, 11, 14], 'slower, even and faster than 10 per minute');
+  for (let t = 0; t < 30000; t += 100) advance(round, 100);
+  assert(round.rivals.scores.every((x) => x > 0), 'no rival stays still');
+});
+
+test('Rivals follow the child halfway: a faster child pulls ahead, a slower one is overtaken', () => {
+  const outcome = (thinkMs) => {
+    const ranks = [];
+    for (let seed = 1; seed <= 40; seed++) ranks.push(play(newRound({trail: 'suma', level: 1, profile: 'p', seed, sessions: history(15000)}), {thinkMs}).result.rank);
+    return ranks.filter((r) => r === 1).length;
+  };
+  const faster = outcome(10500), own = outcome(15000), slower = outcome(19500);
+  assert(faster > own && own > slower, `wins: faster ${faster}, own ${own}, slower ${slower}`);
+  assert(faster >= 28, 'improving 30% usually wins');
+  assert(slower <= 6, 'slowing down 30% rarely wins');
+});
+
+test('An error steps the canoe back one stretch and accuracy matters', () => {
   const round = newRound({trail: 'multi', level: 2, profile: 'p-1', seed: 3});
   const q = currentQuestion(round);
-  advance(round, 200);
-  advance(round, 200);
-  const wrong = q.options.find((o) => o !== q.answer);
-  assert.equal(answerRound(round, wrong).type, 'error');
-  assert.equal(answerRound(round, wrong), null, 'the same wrong option cannot be repeated');
-  assert.equal(answerRound(round, q.answer).type, 'recover');
-  assert.equal(q.firstResponseMs, 400);
+  advance(round, 200); advance(round, 200);
+  answerRound(round, q.answer);
   continueRound(round);
-  const second = currentQuestion(round);
-  assert.notEqual(second, q);
-  for (let t = 0; t <= round.gateMs; t += 100) advance(round, 100);
-  assert.equal(second.missed, true);
-  assert.equal(answerRound(round, second.answer), null, 'a passed gate cannot be answered');
+  const q2 = currentQuestion(round);
+  assert.equal(round.score, 1);
+  assert.equal(answerRound(round, q2.options.find((o) => o !== q2.answer)).type, 'error');
+  assert.equal(round.score, 0);
+  assert.equal(answerRound(round, q2.answer).type, 'recover');
+  assert.equal(round.score, 1);
+  assert.equal(q.firstResponseMs, 400);
+  assert.equal(liveRate(round, 4000), null, 'the live rate waits for evidence');
 });
 
-test('Rivals follow a calibrated pace and the finish order is decided by time in the goal race', () => {
-  const slowHistory = [{trail: 'suma', questions: Array.from({length: 8}, () => ({level: 1, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [5], answer: 5, activeMs: 9000}))}];
-  assert(calibratePace('suma', 1, slowHistory).paceMs === 9000);
-  const round = newRound({trail: 'suma', level: 1, kind: 'meta', profile: 'p-1', seed: 11, sessions: slowHistory});
-  assert.equal(round.target, 12);
-  const finishes = [0, 1, 2].map((i) => rivalFinishMs(round, i));
-  assert(finishes.every((f) => f > 60000 && f < 200000), 'slow history makes rivals reachable');
-  play(round, {thinkMs: 2000});
-  assert.equal(roundStats(round).solved, 12);
-  assert.equal(playerRank(round), 1, 'a faster child than the history wins');
-  assert.equal(standings(round)[0].index, 0);
-  validateRound(structuredClone(round));
-});
-
-test('A child at the 20-second baseline can reach every gate and race calibrated rivals', () => {
-  const sierra = [{trail: 'suma', questions: Array.from({length: 8}, () => ({level: 1, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [5], answer: 5, activeMs: 20000}))}];
-  assert.equal(newRound({trail: 'suma', level: 1, profile: 'p-0', seed: 1}).paceMs, 15000, 'default rivals start at 4 per minute');
-  const round = newRound({trail: 'suma', level: 1, profile: 'p-1', seed: 2, sessions: sierra});
-  assert.equal(round.paceMs, 20000);
-  assert(round.gateMs > 20000, 'the gate leaves time for a 20 s answer');
-  play(round, {thinkMs: 20000});
-  const stats = roundStats(round);
-  assert.equal(stats.missed, 0);
-  assert(stats.solved >= 2, 'about 3 answers fit in 60 s at 20 s each');
-  validateRound(structuredClone(round));
-});
-
-test('A child answering in 0.6 s (about 80 per minute) is recorded, calibrates fast rivals and stays under 32 KiB', () => {
-  const fast = [{trail: 'multi', questions: Array.from({length: 8}, () => ({level: 4, timingProtocol: 1, hint: false, timingInterrupted: false, attempts: [6], answer: 6, activeMs: 700}))}];
-  const round = newRound({trail: 'multi', level: 4, profile: 'p-f', seed: 8, sessions: fast});
-  assert.equal(round.paceMs, 700, 'rivals can follow a very fast child');
-  play(round, {thinkMs: 600});
-  const stats = roundStats(round);
-  assert(stats.rate >= 75, 'about 80 per minute is possible');
-  assert(new TextEncoder().encode(JSON.stringify(round)).length < 32768);
-  validateRound(structuredClone(round));
+test('Baseline 20 s and ceiling 80 per minute both produce close, valid races', () => {
+  const sierra = newRound({trail: 'suma', level: 1, profile: 'p-s', seed: 2, sessions: history(20000)});
+  assert.equal(sierra.paceMs, 20000);
+  assert.equal(newRound({trail: 'suma', level: 1, profile: 'p-0', seed: 1}).paceMs, 20000, 'without history rivals start at the slowest baseline');
+  play(sierra, {thinkMs: 20000});
+  assert([1, 2, 3].includes(sierra.result.rank));
+  validateRound(structuredClone(sierra));
+  const fast = newRound({trail: 'multi', level: 4, kind: 'tiempo', profile: 'p-f', seed: 8, sessions: history(700, 'multi', 4)});
+  assert.equal(fast.paceMs, 700);
+  play(fast, {thinkMs: 600});
+  assert(roundStats(fast).rate >= 75, 'about 80 per minute is possible');
+  assert(new TextEncoder().encode(JSON.stringify(fast)).length < 32768);
+  validateRound(structuredClone(fast));
+  assert.equal(standings(fast)[0].distance >= standings(fast)[3].distance, true);
+  assert(calibratePace('multi', 4, history(700, 'multi', 4)).paceMs === 700);
+  assert([1, 2, 3, 4].includes(playerRank(fast)));
 });
 
 test('Round validation rejects tampered records', () => {
@@ -118,7 +109,7 @@ test('Game-round tasks: fixed table or level, 60 s or 12 correct, and assigned r
   assert(!validGameRoundTask({...base, completionRule: {kind: 'answered_items', count: 8}}));
   assert(validGameRoundTask({...base, trail: 'suma', parameters: {mode: 'meta', level: 2}, completionRule: {kind: 'correct_items', count: 12}}));
   const {recipientProfileIds, ...snapshot} = base;
-  const round = play(newRound({trail: 'multi', level: 3, profile: 'p-1', seed: 9, content: {source: 'assigned', table: 7}, assignment: snapshot}));
+  const round = play(newRound({trail: 'multi', level: 3, kind: 'tiempo', profile: 'p-1', seed: 9, content: {source: 'assigned', table: 7}, assignment: snapshot}));
   assert(round.questions.every((q) => q.a === 7), 'the fixed table is respected');
   validateRound(structuredClone(round));
   const wrongTable = structuredClone(round);

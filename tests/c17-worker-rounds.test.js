@@ -46,7 +46,7 @@ test('C17 Worker/D1: one-time join codes, game-round tasks and immutable rounds'
     const visible = (await req('/tasks', null, student)).data.tasks;
     assert.equal(visible.length, 0, 'an unbound seat sees no assigned tasks yet');
     const {recipientProfileIds, ...snapshot} = task;
-    const round = newRound({trail: 'multi', level: 3, profile: 'p-ana', seed: 17, content: {source: 'assigned', table: 7}, assignment: snapshot});
+    const round = newRound({trail: 'multi', level: 3, kind: 'tiempo', profile: 'p-ana', seed: 17, content: {source: 'assigned', table: 7}, assignment: snapshot});
     for (let i = 0; i < 5; i++) {advance(round, 200); advance(round, 200); answerRound(round, currentQuestion(round).answer); continueRound(round);}
     finishRound(round);
     const sent = await req('/rounds', {schema: 'sendero.round-report.v1', profile: 'p-ana', rounds: [round]}, student);
