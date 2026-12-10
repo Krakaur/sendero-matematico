@@ -1,0 +1,92 @@
+/* C22: workshops and missions on one screen, with little reading.
+   Same rules as the races: the task, the model and «Comprobar» stay in view;
+   notes for adults leave the child's screen. Logic and evidence are unchanged. */
+body.project-active .profile-bar,
+body.project-active .topbar .brand,
+body.project-active .topbar .together-link,
+body.project-active .topbar #offline-badge,
+body.project-active .project-game > .micro { display: none; }
+body.project-active .topbar {
+  position: fixed; z-index: 20; top: 8px; width: auto; max-width: none; margin: 0;
+  right: max(24px, calc((100vw - 1200px) / 2 + 24px)); padding: 0; background: none; box-shadow: none; border: 0;
+}
+body.project-active #main { padding-top: 8px; padding-bottom: 12px; }
+body.project-active .project-top { padding-right: 58px; gap: 10px; }
+body.project-active .project-top .eyebrow { display: none; }
+body.project-active .project-top h1 { font-size: clamp(1.1rem, 2.4vw, 1.5rem); margin: 4px 0; }
+body.project-active .project-top a { min-height: 40px; padding: 6px 14px; }
+body.project-active .project-map { margin: 2px 0 8px; padding: 2px 0; justify-content: flex-start; gap: 6px; }
+body.project-active .project-map li { width: 32px; height: 32px; }
+body.project-active .project-map .sendero-icon { width: 22px; height: 22px; }
+body.project-active .project-task { padding: 14px 18px; border-radius: 20px; }
+body.project-active .project-phase { padding: 4px 11px; font-size: .78rem; }
+body.project-active .project-ask { display: flex; align-items: flex-start; gap: 10px; }
+body.project-active .project-ask h2,
+body.project-active .project-ask h3 { flex: 1; margin: 6px 0 10px; font-size: clamp(1.05rem, 2.2vw, 1.35rem); line-height: 1.4; }
+body.project-active .project-listen { min-width: 48px; min-height: 48px; padding: 0; font-size: 1.3rem; flex-shrink: 0; }
+body.project-active .project-model { padding: 12px; border-radius: 16px; }
+body.project-active .project-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+body.project-active .project-controls .primary { flex: 1 1 160px; min-height: 52px; font-size: 1.05rem; }
+body.project-active .project-controls .soft-button { min-height: 52px; }
+body.project-active .project-feedback { min-height: 1.4em; margin: 6px 0 0; font-weight: 700; }
+body.project-active .project-feedback:empty { min-height: 0; margin: 0; }
+body.project-active .project-explain [data-project-reason] b { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: #235d46; color: #fff; margin-right: .4em; }
+/* Large models (gardens) shrink to the height available instead of pushing «Comprobar» down. */
+/* Each square has its own size (18–38 px); a 1 × 1 garden no longer fills the panel. */
+body.project-active .project-garden { --cell: clamp(18px, calc((100vh - 420px) / var(--rows, 1)), 38px); width: min(100%, calc(var(--cols) * var(--cell) + 28px)); margin: 6px auto; }
+body.project-active .project-stepper { margin: 6px auto; gap: 4px; }
+body.project-active .project-steppers { gap: 18px; }
+body.project-active .project-stepper > div { gap: 8px; }
+body.project-active .project-stepper output { font-size: 1.4rem; }
+body.project-active .project-baskets { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+body.project-active .project-baskets section { min-width: 0; padding: 8px; }
+body.project-active .project-baskets section > div:last-child { margin-top: 4px; gap: 8px; }
+body.project-active .project-fruits { min-height: 24px; margin: 4px auto; }
+body.project-active .project-fruits i { width: 14px; height: 14px; }
+body.project-active .project-balance { gap: 12px; }
+body.project-active .project-balance > div { padding: 10px; }
+body.project-active .project-balance strong { font-size: 1.9rem; }
+body.project-active .project-balance > b { font-size: 2.2rem; }
+body.project-active .project-stock { margin: 0 0 6px; }
+body.project-active .project-garden i { font-size: clamp(.6rem, 1.6vw, 1.2rem); }
+
+/* Wide screens: instruction and controls on the left, the model on the right. */
+@media (min-width: 900px) {
+  body.project-active .project-task { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.2fr); column-gap: 22px; align-items: start; }
+  body.project-active .project-task > * { grid-column: 1; }
+  body.project-active .project-task > .project-model { grid-column: 2; grid-row: 1 / span 8; }
+  body.project-active .project-controls { flex-direction: column; align-items: stretch; }
+  body.project-active .project-controls .primary { flex: 0 0 auto; }
+  body.project-active .project-controls { display: grid; grid-template-columns: 1fr 1fr; }
+  body.project-active .project-controls .primary { grid-column: 1 / -1; }
+  body.project-active .project-garden { --cell: clamp(18px, calc((100vh - 330px) / var(--rows, 1)), 40px); }
+}
+/* Phones: no floating bar (it covered the model's own buttons); instead each
+   counter takes a single row so the model and «Comprobar» fit. */
+@media (max-width: 899px) {
+  body.project-active .project-steppers { flex-direction: column; gap: 4px; }
+  body.project-active .project-stepper { grid-template-columns: 1fr auto; justify-items: start; align-items: center; width: 100%; margin: 2px 0; text-align: left; }
+  body.project-active .project-stepper > div:nth-of-type(2) { grid-column: 2; }
+  body.project-active .project-model-caption { margin: 2px 0; font-size: .85rem; }
+  body.project-active .project-top a { padding: 6px 12px; }
+  body.project-active .project-map { overflow-x: auto; }
+}
+
+/* Hub of the workshops on phones: the start button before the long text. */
+@media (max-width: 650px) {
+  body.project-playing .project-hub .project-hero p,
+  body.project-playing .project-hub .project-start > p { display: none; }
+  body.project-playing .project-hub .project-hero h1 { font-size: 1.6rem; margin: 6px 0; }
+}
+
+/* Mission on wide screens: story, question and answer on the left; the table on the right. */
+@media (min-width: 900px) {
+  body.project-active .packets-task > .packets-table,
+  body.project-active .packets-task > .packets-table-wrap,
+  body.project-active .packets-task > .packets-open { grid-column: 2; grid-row: 1 / span 8; }
+}
+body.project-active .packets-solution { padding: 8px 12px; margin: 6px 0; }
+body.project-active .packets-solution strong { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+body.project-active .packets-solution p { margin: 2px 0; }
+body.project-active .packets-story { margin: 4px 0; }
+body.project-active .packets-feedback { margin: 6px 0; }

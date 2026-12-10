@@ -91,6 +91,10 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - Encargo de una revisión «crítica, profunda, minuciosa» del resto de los juegos con ese criterio.
 - **Estrategia de distribución:** el objetivo son niños de escasos recursos; la APK ya pesa demasiado para teléfonos de gama baja y crecerá con más juegos. Mientras se optimiza, se mantiene abierta la vía web (GitHub Pages); con una versión 1.0 se explorarán ambos enfoques.
 
+### 10 de diciembre de 2026 · Talleres y misión (C22) [C]
+
+- Autorización para publicar C20 y C21 («Si, fusiona, publica») y encargo de rediseñar talleres y misión con el criterio de mínimos pasos y poca lectura («Adelante»).
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

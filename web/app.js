@@ -1036,6 +1036,7 @@ function render(persistState = true) {
     }
   } else {disposeMotion();main.innerHTML = content;}
   if(route==='jugar'){fitRaceStage();scheduleRaceFit();}
+  document.body.classList.toggle('project-active',!!main.querySelector('.project-game'));
   if(route==='rapido')bindRio(main,state,rioContext());
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
@@ -1516,7 +1517,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-carrera-c21`);
+    const cache = await caches.open(`sendero-${VERSION}-talleres-c22`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
@@ -1529,7 +1530,7 @@ async function offline() {
       "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js",
       "./race-finish.js",
       "./race-start.js", "./race-start.css",
-      "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./learning-review.js",
+      "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./project-fit.css", "./learning-review.js",
       "./juntos.html", "./together.css", "./together.js", "./room.js", "./room-link.js", "./vendor/peerjs-1.5.5.min.js",
       "./art.js", "./art.css", "./assets/luma-forest-c8.webp", "./assets/workshops-atlas-c8.webp",
       "./assets/forest-river-v1.png", "./assets/river-racers-v1.png",

@@ -1,5 +1,6 @@
 import {artIcon} from './art.js';
 import {normalizeEnrollment} from './enrollment.js';
+import {narrate} from './narration.js';
 import {
   CONTEXTS,
   ROLES,
@@ -299,13 +300,21 @@ export function missionHTML(state) {
         : `<section class="project-discovery packets-discovery packets-reward ${fresh === 'done' ? 'packets-cheer' : ''}" tabindex="-1" role="status"><h3><span aria-hidden="true">★</span> ${firstTry ? '¡Lo lograste!' : '¡Ahora sí!'}</h3><p>${esc(explain(round))}</p>${record.checks.length === 2 && !record.checks[1].correct ? '<p class="micro">La mesa muestra el arreglo que coincide con la historia.</p>' : ''}</section>`
     }${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="next">${s.index === ROUND_COUNT - 1 ? 'Terminar la misión' : 'Siguiente reto'} <span aria-hidden="true">→</span></button></div>`;
   }
-  return `<section class="project-game packets-game"><header class="project-top"><div><span class="eyebrow">MISIÓN · RETO ${s.index + 1} DE ${ROUND_COUNT}</span><h1>Preparar paquetes para compartir</h1></div><a class="soft-button packets-pause" href="#explorar" aria-label="Pausar y guardar la misión">Pausar y guardar</a></header><ol class="packets-steps" aria-label="Retos de la misión">${steps}</ol><div class="project-task packets-task"><span class="project-phase">${phaseLabel(record)}</span><p class="packets-story">${esc(c.story(round.total, round.size))}</p><h2 tabindex="-1" id="packets-question">${esc(question(round))}</h2>${body}</div><p class="micro">Tu ritmo no se puntúa. Abrir la mesa no resta: sirve para pensar con las manos.</p></section>`;
+  return `<section class="project-game packets-game"><header class="project-top"><div><span class="eyebrow">MISIÓN · RETO ${s.index + 1} DE ${ROUND_COUNT}</span><h1>Preparar paquetes para compartir</h1></div><a class="soft-button packets-pause" href="#explorar" aria-label="Pausar y guardar la misión">Pausar</a></header><ol class="packets-steps" aria-label="Retos de la misión">${steps}</ol><div class="project-task packets-task"><span class="project-phase">${phaseLabel(record)}</span><div class="project-ask packets-ask"><div><p class="packets-story">${esc(c.story(round.total, round.size))}</p><h2 tabindex="-1" id="packets-question">${esc(question(round))}</h2></div><button type="button" class="soft-button project-listen" data-listen="mission" aria-label="Escuchar la historia y la pregunta">🔊</button></div>${body}</div><p class="micro">Tu ritmo no se puntúa. Abrir la mesa no resta: sirve para pensar con las manos.</p></section>`;
 }
 
 export function missionReport(state) {
   return JSON.stringify({schema: MISSION_REPORT_SCHEMA, profile: state.profile, missions: state.missionHistory || []}, null, 2);
 }
 export function bindMission(root, state, {save, render, download, sound = () => {}}) {
+  // C22: the story and the question can be heard.
+  root.querySelector('[data-listen="mission"]')?.addEventListener('click', () => {
+    const text = [root.querySelector('.packets-story')?.textContent, root.querySelector('#packets-question')?.textContent].filter(Boolean).join(' ');
+    if (!narrate(text)) {
+      const status = root.querySelector('#packets-status, .packets-feedback');
+      if (status) status.textContent = 'Este dispositivo no tiene voz en español. Pide a alguien que te lo lea.';
+    }
+  });
   // Focus goes to the first usable control in the list, else to the question. A reward is
   // scrolled into view so that it is seen, not only announced.
   const rerender = (...focus) => {
@@ -313,7 +322,10 @@ export function bindMission(root, state, {save, render, download, sound = () => 
     fresh = null;
     notice = '';
     const target = focus.map((f) => root.querySelector(f)).find((el) => el && !el.disabled);
-    (target || root.querySelector('#packets-question'))?.focus({preventScroll: true});
+    const goal = target || root.querySelector('#packets-question');
+    goal?.focus({preventScroll: true});
+    // C22: what the child must touch next is brought into view (the table opened below the fold).
+    if (target) target.scrollIntoView({block: 'nearest'});
     const reward = root.querySelector('.packets-reward, .packets-solution');
     if (reward && target === reward) reward.scrollIntoView?.({block: 'nearest'});
   };
