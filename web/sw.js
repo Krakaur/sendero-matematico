@@ -1,5 +1,5 @@
-const VERSION = "0.24.0";
-const CACHE = `sendero-${VERSION}-carrera-c20`;
+const VERSION = "0.25.0";
+const CACHE = `sendero-${VERSION}-carrera-c21`;
 const FILES = [
   "./arcade.js",
   "./arcade-view.js",

@@ -193,7 +193,7 @@ function start(root, state, ctx, rebuilt = null) {
     clock: $('#rio-clock-fill'), clockText: $('#rio-clock-text'), rank: $('#rio-rank'), streakEl: $('#rio-streak'),
     finishEl: $('#rio-finish'), fx: $('#rio-fx'), say: $('#rio-say'), countdownEl: $('#rio-countdown'),
     frame: 0, last: 0, running: false, revealing: false, typedText: '', shownId: null,
-    shown: [0, 0, 0, 0], vel: [0, 0, 0, 0], scale: 90, lastRank: 4, streak: 0, stallUntil: 0, flow: 0,
+    shown: [0, 0, 0, 0], vel: [0, 0, 0, 0], stroke: [0, 0, 0], scale: 90, lastRank: 4, streak: 0, stallUntil: 0, flow: 0,
     dots: [...root.querySelectorAll('[data-dot]')],
   };
   measure();
@@ -221,7 +221,8 @@ function measure() {
   live.W = r.width;
   live.H = r.height;
   live.portrait = r.height > r.width * 1.1;
-  live.lumaX = live.W * (live.portrait ? 0.2 : 0.24);
+  live.lumaBase = live.W * (live.portrait ? 0.2 : 0.24);
+  live.lumaX = live.lumaBase;
   live.boatW = live.boats[0].offsetWidth || 100;
   live.base = Math.max(64, Math.min(150, live.W / (live.portrait ? 5 : 8)));
   live.buoySize = live.buoys[0].offsetWidth || 70;
@@ -382,6 +383,7 @@ function draw(now) {
       const step = Math.min(50, remaining);
       remaining -= step;
       for (const event of advance(L.round, step)) {
+        if (event.type === 'rivalHit') L.stroke[event.index] = event.at;
         if (event.type === 'rivalHit') surge(event.index + 1);
         if (event.type === 'rivalFinish') L.boats.find((b) => b.dataset.boat === String(event.index + 1))?.classList.add('finished');
         if (event.type === 'time') {end(); break;}
@@ -393,10 +395,14 @@ function draw(now) {
 }
 
 // La compuerta de respuestas espera junto a Luma: la prisa la ponen los rivales, no las boyas.
+// C21: the gate goes after the plate's layout box. The on-screen box is smaller
+// while the plate pops in (scale animation), which used to put the fourth buoy
+// under the plate on the first question.
 function placeGate() {
   if (!live?.plate) return;
-  const plate = live.plate.getBoundingClientRect(), stage = live.stage.getBoundingClientRect();
-  const x = Math.min(live.W - live.buoySize * 0.75, plate.right - stage.left + live.buoySize / 2 + 28);
+  const plateRight = live.lumaX - live.boatW / 2 + live.plate.offsetLeft + live.plate.offsetWidth;
+  const x = Math.min(live.W - live.buoySize * 0.75, plateRight + live.buoySize / 2 + 28);
+  live.plateW = live.plate.offsetWidth;
   live.gate.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
 }
 
@@ -412,7 +418,16 @@ function surge(racer) {
 function render(dt) {
   const L = live, round = L.round, reduced = L.ctx.reducedMotion();
   const seconds = dt / 1000;
-  const targets = [playerDistance(round), ...[0, 1, 2].map((i) => rivalDistance(round, i))];
+  // C21: between strokes a rival keeps paddling towards its next attempt (presentation
+  // only; the score is unchanged). At a 20 s pace they used to sit still for ~15 s.
+  const glide = (i) => {
+    const rv = round.rivals;
+    if (!L.running || rv.finishMs[i] !== null || !rv.nextMs) return 0;
+    const from = L.stroke[i] ?? 0, to = rv.nextMs[i];
+    return 0.7 * Math.max(0, Math.min(1, (round.elapsedMs - from) / Math.max(1, to - from)));
+  };
+  const targets = [playerDistance(round), ...[0, 1, 2].map((i) => rivalDistance(round, i) + glide(i))];
+  if (L.plate && L.plate.offsetWidth !== L.plateW) placeGate();
   // Cada canoa persigue su distancia con un resorte amortiguado: impulso al acertar, deslizamiento suave.
   for (let i = 0; i < 4; i++) {
     if (reduced) {L.shown[i] = targets[i]; continue;}
@@ -425,9 +440,17 @@ function render(dt) {
   const me = L.shown[0];
   const diffs = L.shown.slice(1).map((d) => d - me);
   const ahead = Math.max(0, ...diffs), behind = Math.max(0, ...diffs.map((d) => -d));
+  // C21: when rivals fall behind, Luma slides right (as far as the plate and the
+  // buoys still fit) so they stay on the water instead of piling up at the edge.
+  const plateOffset = L.plate ? L.plate.offsetLeft + L.plate.offsetWidth - L.boatW / 2 : L.boatW;
+  const maxLuma = Math.max(L.lumaBase, L.W - L.buoySize * 1.25 - 28 - plateOffset);
+  const wantLuma = Math.min(maxLuma, Math.max(L.lumaBase, L.boatW * 0.6 + behind * L.scale));
+  const lumaBefore = L.lumaX;
+  L.lumaX += reduced ? wantLuma - L.lumaX : (wantLuma - L.lumaX) * Math.min(1, seconds * 2);
   const right = L.W - L.boatW * 0.6 - L.lumaX, left = L.lumaX - L.boatW * 0.6;
-  const wanted = Math.max(26, Math.min(L.base, right / Math.max(0.001, ahead), left / Math.max(0.001, behind)));
+  const wanted = Math.max(14, Math.min(L.base, right / Math.max(0.001, ahead), left / Math.max(0.001, behind)));
   L.scale += (wanted - L.scale) * Math.min(1, seconds * 3);
+  if (Math.abs(L.lumaX - lumaBefore) > 0.3) placeGate();
   const xOf = (d) => L.lumaX + (d - me) * L.scale;
   L.boats.forEach((boat) => {
     const i = Number(boat.dataset.boat);

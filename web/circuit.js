@@ -326,7 +326,9 @@ export class CircuitView {
       fitH = (height - mt - mb) / Math.max(1, maxY - minY),
       goalScale = Math.max(0.02, Math.min(maxScale, fitW, fitH));
     const prev = this.packState, dt = clamp(pack.dt ?? 0, 0, 0.25),
-      same = prev && prev.width === width && prev.height === height && prev.id === this.course.id;
+      // A size change (window resize, river refit after an error) eases like any
+      // other change instead of snapping: boats must never jump.
+      same = prev && prev.id === this.course.id;
     // Zooming out follows the pack exactly (its spread changes continuously);
     // zooming back in eases, so the river does not pump with every answer.
     const scale = same && goalScale > prev.scale

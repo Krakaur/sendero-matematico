@@ -1,4 +1,4 @@
-import {scheduleRaceFit} from './play-fit.js';
+import {fitRaceStage,scheduleRaceFit} from './play-fit.js';
 import {refreshTeacherReading} from './teacher-reading-state.js';
 import {bindBufferedReflection} from './buffered-reflection.js';
 import {teachingInsights,teachingInsightsHTML,teachingEvidenceCSV} from './teaching-insights.js';
@@ -1005,6 +1005,7 @@ function render(persistState = true) {
   document.body.classList.toggle('rio-playing', route === 'rapido');
   document.body.classList.toggle('regatta-results',route==='logro' && !!state.sessions.at(-1)?.race);
   document.body.classList.toggle('race-preparing',route==='jugar' && needsRaceStart(state.current));
+  document.body.classList.toggle('calm-playing',route==='jugar' && !!state.current && !state.current.race && state.current.trail!=='razonar' && state.current.taskProtocol!==5);
   document.body.classList.toggle('regatta-playing',route==='jugar' && !!state.current?.race && !needsRaceStart(state.current) && state.current.trail!=='razonar');
   const content = (
     {
@@ -1034,7 +1035,7 @@ function render(persistState = true) {
       main.querySelector(selector).replaceWith(updated.content.querySelector(selector));
     }
   } else {disposeMotion();main.innerHTML = content;}
-  if(route==='jugar')scheduleRaceFit();
+  if(route==='jugar'){fitRaceStage();scheduleRaceFit();}
   if(route==='rapido')bindRio(main,state,rioContext());
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
@@ -1515,7 +1516,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-carrera-c20`);
+    const cache = await caches.open(`sendero-${VERSION}-carrera-c21`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",

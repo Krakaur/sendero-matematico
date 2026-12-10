@@ -58,3 +58,55 @@ body.regatta-playing .regatta-game .competition { align-self: start; }
   body.regatta-playing .regatta-game .feedback { grid-column: 1; grid-row: 4; }
   body.regatta-playing .regatta-game .game-controls { grid-row: 5; }
 }
+
+/* C21: «A mi ritmo» shares the race's rules for small screens: the question and
+   the answer controls come first; adult figures stay in «Mi progreso». */
+body.calm-playing .game-shell > .race-hud,
+body.calm-playing .game-shell > .game-note,
+body.calm-playing .profile-bar,
+body.calm-playing .topbar .brand,
+body.calm-playing .topbar .together-link,
+body.calm-playing .topbar #offline-badge { display: none; }
+body.calm-playing .topbar {
+  position: fixed; z-index: 20; top: 8px; width: auto; max-width: none; margin: 0;
+  right: max(24px, calc((100vw - 1200px) / 2 + 24px)); padding: 0; background: none; box-shadow: none; border: 0;
+}
+body.calm-playing .game-shell > .game-top { padding-right: 58px; }
+body.calm-playing #main { padding-top: 8px; }
+@media (max-width: 650px) {
+  body.calm-playing .topbar { right: 12px; }
+  body.calm-playing .game-shell { display: flex; flex-direction: column; gap: 10px; }
+  body.calm-playing .game-shell > .question-card { order: 2; }
+  body.calm-playing .game-shell > .calm-scene { order: 3; }
+  body.calm-playing .game-shell > #assigned-next { order: 4; }
+  body.calm-playing .calm-scene p { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body.calm-playing .game-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px 12px; align-items: start; }
+  body.calm-playing .game-shell > .game-top { grid-column: 1 / -1; }
+  body.calm-playing .game-shell > .question-card { grid-column: 2; grid-row: 2 / span 3; }
+  body.calm-playing .game-shell > .calm-scene { grid-column: 1; grid-row: 2; }
+  body.calm-playing .calm-scene p { display: none; }
+}
+
+/* C21: the main action of a setup or results screen never hides below the fold
+   (Río rápido «¡Al agua!» was off-screen on 360×740 phones and on Windows at 125 %). */
+#rio-start, #rio-again, .launch-controls, .finish-actions, .button-row:has(> #play-again) {
+  position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 12;
+}
+.launch-controls, .finish-actions, .button-row:has(> #play-again) { background: #fbf8eced; padding-block: 6px; border-radius: 14px; }
+body.regatta-playing .regatta-game .race-stage { transition: height .3s ease; }
+#rio-start, #race-ready, #play-again { box-shadow: 0 6px 18px #0b3b3640, 0 4px 0 #0003; }
+.race-launch { overflow: clip; }
+body.rio-playing .profile-bar { display: none; }
+@media (max-height: 800px) {
+  .rio-setup { min-height: 0; padding-top: 14px; padding-bottom: 18px; margin: 6px; }
+  .rio-setup-card { padding: 18px 16px 14px; gap: 12px; }
+}
+.regatta-result { overflow: clip; }
+@media (max-height: 460px) {
+  body .rio-results { padding-block: 8px; gap: 4px; overflow-y: auto; place-content: safe center; }
+  body .rio-results .rio-medal { transform: scale(.6); margin-block: -18px; }
+  body .rio-results .rio-footnote { display: none; }
+  body .rio-results h2 { font-size: 1.5rem; margin: 0; }
+}

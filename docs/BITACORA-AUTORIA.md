@@ -85,6 +85,12 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Requisito de plataformas:** toda mejora, anterior o posterior, debe valer en Android, en Windows y en la versión web.
 - **Requisito de conectividad:** el enfoque sin conexión no es exclusivo; según las condiciones del entorno, el juego ofrece jugar en línea o sin conexión.
 
+### 10 de diciembre de 2026 · Revisión integral con condiciones variadas (C21) [C]
+
+- Crítica metodológica del autor: los defectos graves corregidos en C20 escaparon a las revisiones anteriores; las pruebas deben ejecutarse bajo condiciones distintas (identidad del navegador, memoria, restricciones del entorno) para encontrar fallos que de otro modo no aparecen.
+- Encargo de una revisión «crítica, profunda, minuciosa» del resto de los juegos con ese criterio.
+- **Estrategia de distribución:** el objetivo son niños de escasos recursos; la APK ya pesa demasiado para teléfonos de gama baja y crecerá con más juegos. Mientras se optimiza, se mantiene abierta la vía web (GitHub Pages); con una versión 1.0 se explorarán ambos enfoques.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
