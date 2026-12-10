@@ -308,7 +308,47 @@ export class CircuitView {
       ctx.restore();
     }
   }
-  camera(progress, width, height, reduced = false, followSeat = 0) {
+  // C20: the solo race frames the whole pack, as in the reference arcade: every
+  // rival stays on screen and the zoom eases out only as far as the spread needs.
+  packCamera(pack, width, height) {
+    const maxScale = clamp(height / 500, 0.42, 0.9),
+      H = this.course.height,
+      boat = clamp(pack.boatWidth || 80, 40, 140),
+      positions = pack.positions,
+      points = positions.map((p, i) => coursePoint(this.course.id, p, i));
+    // Look-ahead keeps some water in front of the leader.
+    points.push(coursePoint(this.course.id, Math.min(1, Math.max(...positions) + 0.03), 0));
+    // Screen margins match project(): 40 px above, 35 px below, half a boat at the sides.
+    const mx = boat * 0.55 + 10, mt = 44 + boat * 0.25, mb = 40,
+      xs = points.map((p) => p.x), ys = points.map((p) => p.y),
+      minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys),
+      fitW = (width - 2 * mx) / Math.max(1, maxX - minX),
+      fitH = (height - mt - mb) / Math.max(1, maxY - minY),
+      goalScale = Math.max(0.02, Math.min(maxScale, fitW, fitH));
+    const prev = this.packState, dt = clamp(pack.dt ?? 0, 0, 0.25),
+      same = prev && prev.width === width && prev.height === height && prev.id === this.course.id;
+    // Zooming out follows the pack exactly (its spread changes continuously);
+    // zooming back in eases, so the river does not pump with every answer.
+    const scale = same && goalScale > prev.scale
+      ? prev.scale + (goalScale - prev.scale) * (1 - Math.exp(-dt * 1.2))
+      : goalScale;
+    const viewW = width / scale, viewH = height / scale,
+      wantX = (minX + maxX) / 2 - viewW / 2,
+      wantY = (minY + maxY) / 2 - (mt + (height - mt - mb) / 2) / scale,
+      k = same ? 1 - Math.exp(-dt * 3.2) : 1;
+    let x = same ? prev.x + (wantX - prev.x) * k : wantX,
+      y = same ? prev.y + (wantY - prev.y) * k : wantY;
+    // Prefer staying inside the painted world, but never at the cost of a boat.
+    x = viewW >= 3200 ? (3200 - viewW) / 2 : clamp(x, 0, 3200 - viewW);
+    y = viewH >= H ? (H - viewH) / 2 : clamp(y, 0, H - viewH);
+    x = clamp(x, maxX - (width - mx) / scale, minX - mx / scale);
+    y = clamp(y, maxY - (height - mb) / scale, minY - mt / scale);
+    this.packState = { scale, x, y, width, height, id: this.course.id };
+    return { scale, x, y, follow: positions[0], followSeat: 0, pack: true };
+  }
+  camera(progress, width, height, reduced = false, followSeat = 0, pack = null) {
+    if (pack && !reduced && followSeat !== null && pack.positions?.length)
+      return this.packCamera(pack, width, height);
     const scale = clamp(height / 500, 0.42, 0.9),
       seat = Number.isInteger(followSeat) && followSeat >= 0 && followSeat < 4 ? followSeat : 0,
       point = coursePoint(this.course.id, progress, seat);
@@ -358,7 +398,7 @@ export class CircuitView {
       followSeat: seat,
     };
   }
-  draw(progress, width, height, reduced = false, followSeat = 0) {
+  draw(progress, width, height, reduced = false, followSeat = 0, pack = null) {
     const dpr = Math.min(1.5, devicePixelRatio || 1),
       cw = Math.round(width * dpr),
       ch = Math.round(height * dpr);
@@ -368,7 +408,7 @@ export class CircuitView {
     }
     // No stale positions from a preceding frame or a different participant order.
     this.projectedMarkers = [];
-    const cam = this.camera(progress, width, height, reduced, followSeat),
+    const cam = this.camera(progress, width, height, reduced, followSeat, pack),
       ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#194d40";
@@ -461,10 +501,9 @@ export class CircuitView {
         y < 40 ||
         y > height - 35,
       edge = outside ? (progress > cam.follow ? "ahead" : "behind") : "";
-    if (outside) {
-      x = edge === "ahead" ? width - boatWidth * 0.55 : boatWidth * 0.55;
-      y = 48 + ((height - 98) * [3, 0, 1, 2][lane]) / 3;
-    }
+    // C20: an off-frame boat stays at the nearest edge at its own height. The old
+    // fixed lane slots made rivals jump into the top corner without warning.
+    if (outside) x = edge === "ahead" ? width - boatWidth * 0.55 : boatWidth * 0.55;
     const projected = {
       x: clamp(x, boatWidth * 0.5, width - boatWidth * 0.5),
       y: clamp(y, 40, height - 35),

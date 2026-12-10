@@ -1,3 +1,4 @@
+import {scheduleRaceFit} from './play-fit.js';
 import {refreshTeacherReading} from './teacher-reading-state.js';
 import {bindBufferedReflection} from './buffered-reflection.js';
 import {teachingInsights,teachingInsightsHTML,teachingEvidenceCSV} from './teaching-insights.js';
@@ -128,7 +129,7 @@ function resetLaunch(){
   if(!cancelLaunch())return;
   render(false);
   $('#race-ready')?.focus({preventScroll:true});
-  announce('Salida en pausa. Cuando quieras, vuelve a pulsar A la salida.');
+  announce('Salida en pausa. Cuando quieras, vuelve a pulsar Empezar.');
 }
 function launchRace(){
   if(!needsRaceStart(state.current)||launchCountdown||document.hidden)return;
@@ -1004,6 +1005,7 @@ function render(persistState = true) {
   document.body.classList.toggle('rio-playing', route === 'rapido');
   document.body.classList.toggle('regatta-results',route==='logro' && !!state.sessions.at(-1)?.race);
   document.body.classList.toggle('race-preparing',route==='jugar' && needsRaceStart(state.current));
+  document.body.classList.toggle('regatta-playing',route==='jugar' && !!state.current?.race && !needsRaceStart(state.current) && state.current.trail!=='razonar');
   const content = (
     {
       perfiles: profilesScreen,
@@ -1032,6 +1034,7 @@ function render(persistState = true) {
       main.querySelector(selector).replaceWith(updated.content.querySelector(selector));
     }
   } else {disposeMotion();main.innerHTML = content;}
+  if(route==='jugar')scheduleRaceFit();
   if(route==='rapido')bindRio(main,state,rioContext());
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
@@ -1512,7 +1515,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-carrera-c19`);
+    const cache = await caches.open(`sendero-${VERSION}-carrera-c20`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
@@ -1525,7 +1528,7 @@ async function offline() {
       "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js",
       "./race-finish.js",
       "./race-start.js", "./race-start.css",
-      "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./learning-review.js",
+      "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./learning-review.js",
       "./juntos.html", "./together.css", "./together.js", "./room.js", "./room-link.js", "./vendor/peerjs-1.5.5.min.js",
       "./art.js", "./art.css", "./assets/luma-forest-c8.webp", "./assets/workshops-atlas-c8.webp",
       "./assets/forest-river-v1.png", "./assets/river-racers-v1.png",

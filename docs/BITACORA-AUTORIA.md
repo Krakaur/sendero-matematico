@@ -1,0 +1,90 @@
+# Bitácora de autoría y decisiones humanas
+
+Autor y responsable del proyecto: Dr. Dirk Hans Krakaur Floranes.
+
+## Propósito
+
+Este registro documenta, con fecha y fuente, las decisiones de diseño que tomó el autor en el desarrollo de Sendero. Distingue esas decisiones de la ejecución técnica que realizaron herramientas de inteligencia artificial bajo su dirección. Sirve a tres fines:
+
+1. **Acreditar intervención humana significativa** en una obra desarrollada con asistencia de IA. Es la condición que la jurisprudencia mexicana reciente asocia a la protección autoral; el expediente de registro ante el INDAUTOR debe acompañarse de este documento.
+2. **Sustentar el informe técnico** del desarrollo tecnológico ante la Secihti (SNII), que pide distinguir la contribución propia y la validación realizada.
+3. **Conservar la trazabilidad del diseño**: por qué el juego es como es y quién lo decidió.
+
+## Criterio de registro
+
+Se registra como decisión del autor lo que él definió, eligió, aprobó, rechazó o corrigió: población destinataria, requisitos, prioridades, umbrales, criterios pedagógicos y de juego, publicación y alcance. Se registra como ejecución asistida lo que la herramienta propuso o realizó por indicación suya: código, pruebas, mediciones y redacción técnica. Una propuesta de la herramienta solo cuenta como decisión del autor cuando él la adoptó expresamente; se anota entonces la adopción, no la propuesta.
+
+Herramientas empleadas: un agente de programación de OpenAI (Codex) entre septiembre y octubre de 2026, que operó con la cuenta del autor (los commits llevan su nombre), y Claude (Anthropic) desde el 29 de noviembre de 2026 (commits con autor «Claude» y la línea `Co-Authored-By`). La revisión, aprobación y publicación de cada versión correspondieron al autor.
+
+Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando se citan; **[D]** documento del repositorio; **[G]** historial de Git. Las entradas de septiembre y octubre son una **reconstrucción** a partir de documentos e historial; el autor debe revisarlas y completarlas.
+
+## Registro
+
+### 15 de septiembre de 2026 · Fundación (0.1.0 – 0.4.0) — reconstrucción [G][D]
+
+- Concepción de Sendero como juego de práctica aritmética propio, tomando a Arcademics como referente competitivo, para funcionar sin conexión.
+- Exigencia de que la edición Android fuese independiente del navegador; ante la edición híbrida con WebView, se documentó como requisito una edición nativa (`ANDROID-ARQUITECTURA.md`, `ANDROID-NATIVO.md`).
+- Requisito de perfiles separados por estudiante y de entrega de resultados al docente; la auditoría de alcance registra que la separación de perfiles en web y Windows «es un requisito previamente solicitado» (`AUDITORIA-DE-ALCANCE.md`).
+- *Pendiente de completar por el autor:* origen de la idea, población inicial prevista y criterios con que aceptó cada versión.
+
+### 13 y 14 de octubre de 2026 · Regata web (0.5.0 – 0.9.0) — reconstrucción [D][G]
+
+- Decisión de desarrollar el ciclo exclusivamente por la vía web (`PLAN-MEJORA-PROGRESIVA.md`).
+- Elección del bosque ilustrado con cuatro personajes como identidad visual (`HANDOFF.md`).
+- Encargo de desarrollar a fondo la carrera «con el referente competitivo de Arcademics» y autorización para sustituir la web pública tras respaldarla (`SEGUIMIENTO-MEJORA-PROGRESIVA.md`).
+- Rúbrica de valoración de cada criterio, aplicada por el autor (0 a 3) (`PLAN-MEJORA-PROGRESIVA.md`).
+- Traslado del servicio del aula a Cloudflare Workers y D1 con plan gratuito, y regla de consultar las cuotas antes y después de cada prueba (`AGENTS.md`, `CONTROL-CUOTAS-PRUEBAS.md`).
+
+### 21 y 22 de octubre de 2026 · Aula y evidencia docente (C3 – C14) — reconstrucción [G]
+
+- Tareas versionadas asignadas por el docente, evidencia de apoyos y lectura docente, salas de cuatro asientos y cuentas portátiles. *Pendiente:* precisar qué requisitos formuló el autor en cada ciclo.
+
+### 29 de noviembre de 2026 · Razonamiento y entrada (C15, C16) [D]
+
+- El autor señaló que las mejoras se habían concentrado en la carrera y habían dejado atrás el razonamiento; de ahí la misión «Preparar paquetes para compartir» (`C15-MISION-PAQUETES.md`).
+- La entrada debía abrir siempre una versión completa, sin botón «Actualizar» ni pérdida de progreso (`C16-ENTRADA.md`).
+
+### 9 de diciembre de 2026 · Río rápido y panel docente (C17) [C]
+
+- Encargo de implementar las mejoras derivadas de la comparación con Arcademics, sobre la base 0.20.0, con «Río rápido» como modo nuevo y en una rama separada.
+- **Línea base de la población:** «en el nivel más básico, en la sierra, un niño tarda 20 segundos en contestar aritmética simple. 4 aciertos por minuto es el baseline».
+- **Techo:** el juego debe admitir respuestas casi inmediatas, del orden de 80 por minuto, sin consecuencias técnicas.
+- **Conectividad:** «todo está diseñado para operarse por internet, en compliance con la era digital, pero offline para que pueda funcionar sin conectividad».
+- **Cuotas:** consultar siempre las cuotas de Cloudflare, aunque no se usen, y protegerlas con una cuota diaria igual al 90 % del uso mensual gratuito dividido entre 28 días.
+- Autorización de publicar el servicio para uso público y de fusionar la versión («Si, fusiona»).
+
+### 9 de diciembre de 2026 · Grupos abiertos (C18) [C]
+
+- **Consigna rectora:** «Lo más importante es que, la instalación y el diseño del juego tenga los mínimos pasos necesarios, esta consigna supera todo lo anterior».
+- Rechazo de credenciales de un solo uso y de códigos QR: el profesorado de la población tiene analfabetismo digital y los niños no pueden leer un QR con el mismo teléfono; «Este tipo de razonamiento "bueno, pero pueden hacerlo de otra manera" no es válido en estos entornos».
+- Aceptación expresa del intercambio que hace Arcademics: sacrificar aspectos de privacidad y seguridad para lograr un acceso abierto, sin registro, con pocos pasos obvios y orientados a niños.
+- Los niños reconocen y tocan un enlace de WhatsApp; creación abierta de grupos sin autorización previa; publicación inmediata.
+- Solicitud de una versión de escritorio para Windows, para observar el avance.
+
+### 10 de diciembre de 2026 · Carrera competitiva (C19) [C]
+
+- Diagnóstico del autor: los rivales estaban estáticos, no había sentido de competencia y las compuertas que se acercaban «como si fuesen space invaders» no correspondían a la lógica del juego, que es llegar primero a la meta.
+- Criterio de competencia: los compañeros virtuales compiten de verdad, dejan que el niño apenas aventaje y toman su propio ritmo como estándar. Encargo de estudiar el código de Arcademics, valorar su utilidad pedagógica y aplicarla.
+- Aprobación de la fusión. Indicación de no enviar más ejecutables hasta que el juego esté más avanzado.
+- Encargo de valorar Sendero como producción tecnocientífica según los criterios de la Secihti 2026.
+
+### 10 de diciembre de 2026 · Valoración académica [C]
+
+- El autor considera el software «en una etapa muy joven de diseño», con defectos y pocos juegos, y fija un plan de trabajo diario durante meses.
+- Descarta el CEIT de Totonacapán como sede de piloto (nivel doctoral, a distancia).
+- Propone, para el futuro, un piloto con una maestra contratada en línea con remuneración.
+- Aprueba documentar a fondo la autoría (este documento).
+- Pide que la carta de transferencia se plantee «de manera que fuera políticamente conveniente, de manera estratégica».
+- Cuestiona generar un DOI por versión y propone asignarlo solo ante avances sustanciales o al producto terminado.
+
+### 10 de diciembre de 2026 · Copa del río visible y completa (C20) [C]
+
+- Retiro del bloque «Conoce a tus rivales»: algunos niños tienen dificultades para leer, ocupa espacio, no existe en Arcademics y «está orientado a la aplicación, no al niño».
+- El botón de salida dice «Empezar» en lugar de «¡A la salida!».
+- La pantalla de juego debe verse completa, y los rivales no deben aparecer de pronto en la parte superior.
+- **Requisito de plataformas:** toda mejora, anterior o posterior, debe valer en Android, en Windows y en la versión web.
+- **Requisito de conectividad:** el enfoque sin conexión no es exclusivo; según las condiciones del entorno, el juego ofrece jugar en línea o sin conexión.
+
+## Mantenimiento
+
+Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

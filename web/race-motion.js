@@ -44,7 +44,8 @@ export class RiverMotion {
     else Object.assign(this,advanceBoat(this.position,this.velocity,stats.progress,dt,arriving?10:1.05));
     const positions=[this.position,...stats.bots],w=this.width;
     if(!w)return;
-    const cam=this.circuit.draw(this.position,w,this.stage.clientHeight,reduced);
+    // C20: frame the whole pack (all four boats) instead of following only the learner.
+    const cam=this.circuit.draw(this.position,w,this.stage.clientHeight,reduced,0,{positions,dt,boatWidth:this.boatWidth});
     this.boats.forEach((boat,i)=>{
       const projected=this.circuit.project(positions[i],i,cam,w,this.stage.clientHeight,this.boatWidth);
       boat.style.transform=`translate3d(${projected.x.toFixed(2)}px,${projected.y.toFixed(2)}px,0)`;

@@ -1,5 +1,5 @@
-const VERSION = "0.23.0";
-const CACHE = `sendero-${VERSION}-carrera-c19`;
+const VERSION = "0.24.0";
+const CACHE = `sendero-${VERSION}-carrera-c20`;
 const FILES = [
   "./arcade.js",
   "./arcade-view.js",
@@ -20,7 +20,7 @@ const FILES = [
   "./regatta.css", "./race-art.js", "./race-audio.js",
   "./race-finish.js",
   "./race-start.js", "./race-start.css",
-  "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./learning-review.js",
+  "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./learning-review.js",
       "./juntos.html", "./together.css", "./together.js", "./room.js", "./room-link.js", "./vendor/peerjs-1.5.5.min.js",
   "./art.js", "./art.css", "./assets/luma-forest-c8.webp", "./assets/workshops-atlas-c8.webp",
   "./assets/forest-river-v1.png", "./assets/river-racers-v1.png",

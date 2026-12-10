@@ -1,6 +1,10 @@
-# Sendero Matemático · Web 0.22.0
+# Sendero Matemático · Web 0.24.0
 
 [Jugar la versión web vigente](https://krakaur.github.io/sendero-matematico/) · [Android 14–16](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-Nativo-0.4.0.apk) · [Windows x64](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-0.4.0-Windows-x64.exe) · [Para docentes](https://krakaur.github.io/sendero-matematico/docentes.html)
+
+La web 0.24.0 ajusta la copa del río: los cuatro participantes quedan siempre a la vista, la pantalla de juego cabe completa en Windows, Android y navegador, la salida dice «Empezar» y desaparecen los textos dirigidos al adulto. [Ciclo C20](docs/C20-COPA-VISIBLE.md). Las decisiones del autor se registran en la [bitácora de autoría](docs/BITACORA-AUTORIA.md).
+
+La web 0.23.0 hace competitiva la carrera de Río rápido: rivales que reman continuamente a un ritmo derivado del del niño. [Ciclo C19](docs/C19-CARRERA-COMPETITIVA.md).
 
 La web 0.22.0 abre directo a jugar, sin perfil ni contraseña. La docente crea su grupo con una lista de nombres y manda un solo enlace por WhatsApp; cada estudiante lo toca y elige su nombre. [Ciclo C18](docs/C18-GRUPOS-ABIERTOS.md).
 

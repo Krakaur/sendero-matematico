@@ -1,0 +1,60 @@
+/* C20: the race screen fits the window (Windows, Android and web).
+   The river height is set by play-fit.js; these rules only remove what the
+   child does not need while racing and keep the chrome compact. */
+body.regatta-playing #main { padding-bottom: 8px; }
+/* Fluency figures for adults stay recorded and visible in «Mi progreso». */
+body.regatta-playing .regatta-game > .race-hud,
+body.regatta-playing .regatta-game > .game-note { display: none; }
+body.regatta-playing .arcade.regatta-game { gap: 8px; }
+body.regatta-playing .regatta-game > .game-top { min-height: 0; }
+body.regatta-playing .regatta-game > .game-top .soft-button { min-height: 40px; padding: 6px 14px; }
+/* As in the reference arcade, the race screen is only the race: «Pausar» leaves
+   it, and sound stays under «Sonido y movimiento». */
+body.regatta-playing .profile-bar,
+body.regatta-playing .topbar .brand,
+body.regatta-playing .topbar .together-link,
+body.regatta-playing .topbar #offline-badge { display: none; }
+body.regatta-playing .topbar {
+  position: fixed; z-index: 20; top: 8px; width: auto; max-width: none; margin: 0;
+  right: max(24px, calc((100vw - 1200px) / 2 + 24px)); padding: 0; background: none; box-shadow: none; border: 0;
+}
+body.regatta-playing .regatta-game > .game-top { padding-right: 58px; }
+body.regatta-playing #main { padding-top: 8px; }
+body.regatta-playing .regatta-game .competition { align-self: start; }
+@media (max-width: 650px) {
+  body.regatta-playing .topbar { right: 12px; }
+  body.regatta-playing .regatta-game > .game-top strong { font-size: 1rem; }
+  body.regatta-playing .regatta-game > .game-top small { font-size: .62rem; }
+  body.regatta-playing .regatta-game > .game-top .soft-button { min-height: 40px; padding: 4px 12px; font-size: .8rem; }
+  body.regatta-playing .regatta-game .game-controls { flex-wrap: nowrap; gap: 6px; }
+  body.regatta-playing .regatta-game .game-controls > span { flex: 1 1 auto; min-width: 0; }
+  body.regatta-playing .regatta-game .game-controls .soft-button { min-height: 44px; padding: 4px 10px; white-space: nowrap; }
+}
+
+/* Landscape phones and short windows: river and challenge side by side. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.regatta-playing #main { padding-top: 4px; }
+  body.regatta-playing .arcade.regatta-game {
+    grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr);
+    grid-template-areas: 'top top' 'scene question';
+    align-items: start;
+    gap: 6px 10px;
+  }
+  body.regatta-playing .regatta-game > .game-top strong { font-size: .9rem; }
+  body.regatta-playing .regatta-game > .game-top small { font-size: .6rem; }
+  body.regatta-playing .regatta-game > .game-top .soft-button { min-height: 36px; padding: 4px 12px; }
+  body.regatta-playing .regatta .race-banner { min-height: 30px; padding-block: 3px; }
+  body.regatta-playing .regatta .regatta-kicker { display: none; }
+  body.regatta-playing .regatta-game .question-card { grid-template-columns: 1fr; gap: 3px; padding: 8px 10px; }
+  body.regatta-playing .regatta-game .question-meta { grid-column: 1; grid-row: 1; }
+  body.regatta-playing .regatta-game .equation { grid-column: 1; grid-row: 2; text-align: center; font-size: 2rem; margin: 0 0 4px; }
+  body.regatta-playing .regatta-game .solution-callout { grid-column: 1; grid-row: 2; text-align: center; }
+  body.regatta-playing .regatta-game .answers { grid-column: 1; grid-row: 3; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  body.regatta-playing .regatta-game .answer { min-height: 48px; font-size: 1.4rem; padding-inline: 2px; }
+  body.regatta-playing .regatta-game .equation { font-size: 1.8rem; }
+  body.regatta-playing .regatta-game .race-settings,
+  body.regatta-playing .regatta-game .game-controls > span { display: none; }
+  body.regatta-playing .regatta-game .game-controls .soft-button { min-height: 40px; padding: 4px 10px; }
+  body.regatta-playing .regatta-game .feedback { grid-column: 1; grid-row: 4; }
+  body.regatta-playing .regatta-game .game-controls { grid-row: 5; }
+}
