@@ -25,7 +25,8 @@ Límites conocidos del inventario: no se recuperaron las imágenes de cuatro tur
 - **Servidor del aula:** Worker `sendero-aula`, versión activa `a2745aed`; `/health` responde `{"service":"sendero-aula","version":4,"enabled":true}`. D1 `sendero-aula-db` con migraciones 0001 a 0007. En producción había 0 plazas de grupo, así que la 0007 no borró ningún nombre.
 - **Pruebas:** 380 pruebas Node (379 aprobadas, 1 omitida por diseño).
 - **Cuotas de Cloudflare:** plan Workers Free. Lecturas antes y después de cada corrida en `qa-private/c25-2026-12-11/cuotas.md` (carpeta privada de la sesión en la nube; no está en el repositorio).
-- **Ramas vivas:** `main`; `claude/c26-plan` (`7c650c2` más este handover): sólo documentos y `tools/fase2/`, sin fusionar.
+- **Ramas vivas:** `main` (0.28.0); `claude/c26-bases-y-vinculos` (web 0.29.0, C26 completo, **sin fusionar**: espera la autorización del autor; incluye los documentos de `claude/c26-plan`).
+- **C26 en la rama:** 391 pruebas Node (390 aprobadas, 1 omitida). Detalle en `docs/C26-BASES-Y-VINCULOS.md`.
 - **Checkout local de la laptop:** según el expediente de Codex, está en `4565c51` (0.19.0). **Antes de trabajar: `git fetch --all` y `git pull`.**
 - **Repositorio:** público, licencia MIT, 0 estrellas, 0 forks, 0 observadores. Autores de commits: «Hans Krakaur» (82, etapa Codex) y «Claude» (27). Sin patrones de secretos en el historial.
 
@@ -48,7 +49,9 @@ Planes en la rama `claude/c26-plan`: `PLAN-INTEGRADO-C26-C29.md`, `FASE2-PLAN-BE
 
 ## 4. Lo que falta
 
-**Siguiente trabajo acordado: `PLAN-INTEGRADO-C26-C29.md`.** El autor pidió llevar en paralelo el seguimiento longitudinal y la divulgación. No ha dicho todavía «arranca C26».
+**Trabajo acordado: `PLAN-INTEGRADO-C26-C29.md`.** El autor pidió llevar en paralelo el seguimiento longitudinal y la divulgación. El 11 de diciembre dijo «arranca C26» y aprobó el orden: bases de primer grado primero.
+
+**C26 quedó hecho en la rama `claude/c26-bases-y-vinculos` y falta fusionarlo** (la fusión aplica la migración 0008 en producción; pedir autorización expresa). Contiene el historial de vínculos, el camino «El nido de los números», las hojas para imprimir y la guía docente. Las partidas abandonadas y el contexto técnico pasaron a C27; las tarjetas personales impresas también, porque dependen de la tarjeta como enlace.
 
 | Ciclo | Seguimiento | Divulgación |
 |---|---|---|
@@ -186,8 +189,15 @@ Reglas propuestas, por validar con docentes: en la semana 0, cada niño hace una
 
 **Mensaje incompleto.** El último mensaje del autor terminó en «Tomando en consideración todo lo anterior,» sin concluir la instrucción. Preguntarle qué seguía.
 
+## 11 bis. Decisiones del 11 de diciembre, 14:44 y 14:53
+
+- **«arranca C26»**, con bases de primer grado primero y segundo grado por separado.
+- **DOI (decisión delegada por el autor y tomada por el asistente; pendiente de que el autor la confirme):** citar siempre el DOI de concepto de Zenodo, que apunta a la versión más reciente; no crear publicaciones (*releases*) de GitHub entre hitos, porque Zenodo está activo y cada una genera un DOI. Primer DOI del programa: la publicación que cierre C29 y lleve la APK actualizada, ya probada en un teléfono. Siguiente DOI del programa: sólo cuando el piloto permita elevar el TRL. Las hojas para imprimir y la guía docente pueden tener antes su propio registro en Zenodo (CC BY-SA 4.0), que construye historial sin gastar versiones del programa.
+- **Teléfono:** las pruebas por adb se harán al terminar C27 y probablemente C28 o C29, después de actualizar la APK.
+- **Esfuerzo del modelo:** el asistente recomendó el nivel alto para el trabajo ya especificado y reservar niveles mayores para el diseño pedagógico o estadístico; es un criterio, no una medición.
+
 ## 12. Primer paso sugerido
 
-1. `git fetch --all && git checkout main && git pull`; leer `docs/PLAN-INTEGRADO-C26-C29.md` en la rama `claude/c26-plan`.
-2. Confirmar con el autor que arranca C26, qué versión llevará el primer DOI y cómo terminaba su último mensaje (sección 11).
-3. Empezar C26 por el historial de vínculos: es lo único que hoy se pierde sin remedio.
+1. `git fetch --all`; revisar si `claude/c26-bases-y-vinculos` ya se fusionó a `main`. Si no, preguntar al autor antes de fusionar (migración 0008).
+2. Leer `docs/C26-BASES-Y-VINCULOS.md` y `docs/PLAN-INTEGRADO-C26-C29.md`.
+3. Seguir con C27: tarjeta personal como enlace de un solo uso con QR, canal de investigación, sonda semanal por niveles (empezando por el nivel de primer grado), partidas abandonadas y contexto técnico.
