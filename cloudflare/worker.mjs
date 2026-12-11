@@ -8,7 +8,7 @@ import { validWorkshop } from "../web/workshop.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
-import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
+import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, releaseReason, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
 import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import {
   MULTIPLAYER_SCHEMA,
@@ -391,12 +391,15 @@ export default {
           "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid LIMIT 60",
           who.room,
         );
+        // Historial de vínculos: perfiles que tuvo antes cada código, con el motivo de la liberación.
+        const links = await all("SELECT code,profile,released_at,reason FROM seat_links WHERE room=? ORDER BY seq LIMIT 400", who.room);
+        const previous = (code) => links.filter((l) => l.code === code).map((l) => ({ profile: l.profile, releasedAt: l.released_at, reason: l.reason }));
         return respond({
           group: await first("SELECT name,join_id AS joinId FROM rooms WHERE id=?", who.room),
           students: students.map(({ id, profile, label, list_number, body, pending, expires_at }) => ({
             id,
             profile,
-            ...(label ? { code: label, list: list_number, name: seatLabel(list_number) } : {}),
+            ...(label ? { code: label, list: list_number, name: seatLabel(list_number), previous: previous(label) } : {}),
             enrollment: body ? JSON.parse(body) : null,
             ...(pending ? { pending: true, expiresAt: expires_at ? new Date(expires_at).toISOString() : null } : {}),
           })),
@@ -451,10 +454,12 @@ export default {
         const seat = await first("SELECT id,label,list_number FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL", data.id, who.room);
         require(seat, 404, "seat");
         const results = await batch([
+          // El vínculo anterior se conserva con su motivo antes de liberar la plaza.
+          stmt("INSERT INTO seat_links(room,code,list_number,profile,released_at,reason) SELECT room,label,list_number,profile,?,? FROM access WHERE id=? AND room=? AND role='student' AND profile IS NOT NULL", new Date().toISOString(), releaseReason(data.reason), seat.id, who.room),
           stmt("DELETE FROM access WHERE id=? AND room=? AND role='student'", seat.id, who.room),
           stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), who.room, seat.label, seat.list_number),
         ]);
-        require(results[0].meta.changes === 1, 409, "seat");
+        require(results[1].meta.changes === 1, 409, "seat");
         return respond({ released: seat.id });
       }
       if (is("/students/seats", "POST")) {

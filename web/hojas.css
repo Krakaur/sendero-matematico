@@ -1,0 +1,48 @@
+/* C26 · Hojas de práctica: pensadas para imprimir en blanco y negro, carta o A4. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; background: #e9ece4; }
+.controls { max-width: 780px; margin: 0 auto; padding: 16px; }
+.controls h1 { margin: 10px 0 4px; font-size: 1.5rem; }
+.controls form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 10px 0; }
+.controls select, .controls input[type="number"], .controls button { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #7d8b78; background: #fff; }
+.controls button#print { background: #204f3e; color: #fff; border-color: #204f3e; font-weight: 700; }
+.controls .note { font-size: .9rem; color: #444; }
+.sheet { width: 8.5in; max-width: 100%; min-height: 10.6in; margin: 0 auto 18px; padding: .5in .55in .45in; background: #fff; display: flex; flex-direction: column; }
+.sheet header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 20px; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+.sheet h2 { margin: 0; font-size: 1.25rem; }
+.sheet h2 small { font-weight: 400; font-size: .85rem; margin-left: 8px; }
+.sheet .who { margin: 0; font-size: .95rem; }
+.sheet .who span { display: inline-block; width: 2.6in; border-bottom: 1px solid #111; margin: 0 10px 0 4px; }
+.sheet .who span.short { width: 1.1in; }
+.sheet ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; flex: 1; align-content: start; }
+.sheet ol > li { break-inside: avoid; border: 1px solid #999; border-radius: 10px; padding: 8px 10px; min-height: 1.3in; display: flex; flex-direction: column; gap: 6px; }
+.sheet li p { margin: 0; font-size: .95rem; }
+.sheet footer { margin-top: 10px; padding-top: 6px; border-top: 1px solid #999; font-size: .68rem; color: #333; }
+.bases-stage { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; }
+.seed-frame, .seed-loose { display: grid; grid-template-columns: repeat(5, 13px); gap: 3px; padding: 3px; border-radius: 6px; }
+.framed .seed-frame { border: 1.5px solid #111; }
+.seed-frame i, .seed-loose i { width: 13px; height: 13px; border-radius: 50%; background: #111; }
+.seed-frame i.hole { background: #fff; border: 1.2px dashed #111; }
+.ten-bar { width: 10px; height: 60px; border: 1.5px solid #111; border-radius: 2px; background: repeating-linear-gradient(to bottom, #777 0 calc(10% - 1.5px), #111 calc(10% - 1.5px) 10%); }
+.bases-stage.strip { align-items: center; }
+.bases-stage.strip b { min-width: 46px; height: 38px; display: grid; place-items: center; border: 1.5px solid #111; border-radius: 6px; font-size: 1.25rem; }
+.bases-stage.strip b.gap { border-style: dashed; }
+.choices { display: flex; gap: 14px; flex-wrap: wrap; }
+.choices span { min-width: 48px; text-align: center; font-size: 1.5rem; font-weight: 700; padding: 6px 4px; }
+.work { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.write { margin-left: auto; }
+.write span { display: block; width: 62px; height: 40px; border: 1.5px solid #111; border-radius: 6px; }
+.guide h3 { margin: 10px 0 3px; font-size: 1rem; }
+.guide p, .guide ul { margin: 0 0 4px; font-size: .9rem; line-height: 1.35; }
+.guide ul { padding-left: 18px; }
+.sheet ol.key { grid-template-columns: repeat(4, 1fr); gap: 4px 12px; flex: none; counter-reset: k; }
+.sheet ol.key > li { counter-increment: k; min-height: 0; border: 0; padding: 0; display: block; font-size: .9rem; }
+.sheet ol.key > li::before { content: counter(k) ". "; }
+.sheet ol.key small { color: #333; }
+@media print {
+  @page { size: letter; margin: 0; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .controls { display: none; }
+  .sheet { margin: 0; width: 100%; min-height: 0; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+}

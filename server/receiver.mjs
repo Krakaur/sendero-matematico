@@ -9,7 +9,7 @@ import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
-import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
+import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, releaseReason, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const canonical = (x) => Array.isArray(x) ? x.map(canonical)
   : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canonical(x[k])])) : x;
@@ -35,6 +35,8 @@ export function openDatabase(path) {
   )
     db.exec("ALTER TABLE access ADD COLUMN id TEXT");
   const columns = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+  // C26 · historial de vínculos entre código seudónimo y perfil (equivale a la migración 0008).
+  db.exec("CREATE TABLE IF NOT EXISTS seat_links(seq INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, code TEXT NOT NULL, list_number INTEGER, profile TEXT NOT NULL, released_at TEXT NOT NULL, reason TEXT NOT NULL CHECK(reason IN ('same_child','other_child','unspecified')))");
   if (!columns("rooms").includes("join_id")) { db.exec("ALTER TABLE rooms ADD COLUMN join_id TEXT"); db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rooms_join_id ON rooms(join_id)"); }
   if (!columns("access").includes("label")) db.exec("ALTER TABLE access ADD COLUMN label TEXT");
   if (!columns("access").includes("list_number")) db.exec("ALTER TABLE access ADD COLUMN list_number INTEGER");
@@ -270,14 +272,18 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
         req.method === "GET" &&
         who.role === "teacher"
       )
+      {
+        const links = db.prepare("SELECT code,profile,released_at,reason FROM seat_links WHERE room=? ORDER BY seq").all(who.room);
+        const previous = (code) => links.filter((l) => l.code === code).map((l) => ({profile:l.profile,releasedAt:l.released_at,reason:l.reason}));
         return json(200, {
           group: db.prepare("SELECT name,join_id AS joinId FROM rooms WHERE id=?").get(who.room),
           students: db
             .prepare(
               "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid",
             )
-            .all(who.room).map(({id,profile,label,list_number,body,pending,expires_at}) => ({id,profile,...(label ? {code:label,list:list_number,name:seatLabel(list_number)} : {}),enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
+            .all(who.room).map(({id,profile,label,list_number,body,pending,expires_at}) => ({id,profile,...(label ? {code:label,list:list_number,name:seatLabel(list_number),previous:previous(label)} : {}),enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
         });
+      }
       if (
         req.url === "/students" &&
         req.method === "POST" &&
@@ -301,11 +307,12 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
         });
       }
       if (req.url === "/students/release" && req.method === "POST" && who.role === "teacher") {
-        const { id } = await body();
-        const seat = db.prepare("SELECT id,label,list_number FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL").get(id, who.room);
+        const { id, reason } = await body();
+        const seat = db.prepare("SELECT id,label,list_number,profile FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL").get(id, who.room);
         if (!seat) return json(404, { error: "seat" });
         db.exec("BEGIN IMMEDIATE");
         try {
+          if (seat.profile) db.prepare("INSERT INTO seat_links(room,code,list_number,profile,released_at,reason) VALUES(?,?,?,?,?,?)").run(who.room, seat.label, seat.list_number, seat.profile, new Date().toISOString(), releaseReason(reason));
           db.prepare("DELETE FROM access WHERE id=? AND room=?").run(seat.id, who.room);
           db.prepare("DELETE FROM join_codes WHERE access_id=?").run(seat.id);
           db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), who.room, randomUUID(), seat.label, seat.list_number);

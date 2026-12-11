@@ -1385,3 +1385,95 @@ main[data-resume-pending] > :not(.resume-overlay) { pointer-events:none;filter:b
   .hero-copy h1 { font-size: 1.85rem; }
   .hero-copy > p { display: none; }
 }
+
+/* C26 · «Bases de primero»: dibujos para contar, ordenar y formar números. */
+.equation.bases-prompt {
+  font-size: clamp(1.45rem, 5.2vw, 2.1rem);
+  letter-spacing: -0.02em;
+  margin: 10px 0 8px;
+}
+.bases-stage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin: 4px auto 16px;
+  max-width: 560px;
+}
+.bases-stage .seed-frame,
+.bases-stage .seed-loose {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding: 6px;
+  border-radius: 12px;
+}
+.bases-stage.framed .seed-frame {
+  background: #f1ecdc;
+  border: 2px solid #c9bf9f;
+}
+.bases-stage .seed-frame i,
+.bases-stage .seed-loose i {
+  width: clamp(17px, 5vw, 25px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #2f7d5b;
+  box-shadow: inset -2px -3px 0 #1d5a40;
+}
+.bases-stage .seed-frame i.hole {
+  box-sizing: border-box;
+  background: #fffdf8;
+  box-shadow: none;
+  border: 2px dashed #b9ae8b;
+}
+.bases-stage .seed-loose { padding: 0 0 0 4px; }
+.bases-stage.tens { gap: 6px; }
+.bases-stage .ten-bar {
+  width: clamp(15px, 4.2vw, 22px);
+  height: clamp(118px, 34vw, 168px);
+  border-radius: 6px;
+  border: 2px solid #1d5a40;
+  background: repeating-linear-gradient(to bottom, #2f7d5b 0 calc(10% - 2px), #1d5a40 calc(10% - 2px) 10%);
+}
+.bases-stage.strip { gap: 8px; align-items: center; }
+.bases-stage.strip b {
+  min-width: clamp(52px, 17vw, 82px);
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: #eef3e6;
+  border: 2px solid #c8d4bb;
+  font-size: clamp(1.7rem, 7vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.bases-stage.strip b.gap {
+  background: #fff4dc;
+  border: 2px dashed #a36d39;
+  color: #a36d39;
+}
+.bases-stage.compare { align-items: center; gap: 12px; margin-bottom: 10px; }
+.bases-stage.compare i { border-radius: 50%; background: #dfe6d6; border: 2px solid #c8d4bb; }
+.bases-stage.compare i.small { width: 14px; height: 14px; }
+.bases-stage.compare i.big { width: 34px; height: 34px; }
+.bases-stage.compare.mayor i.big,
+.bases-stage.compare.menor i.small { background: #a36d39; border-color: #7d4f24; }
+.bases-support h3 { margin: 0 0 4px; }
+@media (max-height: 640px) {
+  .bases-stage { margin-bottom: 8px; gap: 6px 10px; }
+  .bases-stage .ten-bar { height: clamp(92px, 26vw, 120px); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .equation.bases-prompt { font-size: 1.15rem; margin: 2px 0 4px; }
+  .bases-stage { margin-bottom: 6px; gap: 4px 8px; }
+  .bases-stage .seed-frame,
+  .bases-stage .seed-loose { gap: 3px; padding: 3px; }
+  .bases-stage .seed-frame i,
+  .bases-stage .seed-loose i { width: 13px; }
+  .bases-stage .ten-bar { width: 12px; height: 84px; }
+  .bases-stage.strip b { min-width: 44px; padding: 4px; font-size: 1.3rem; }
+  .bases-stage.compare i.big { width: 22px; height: 22px; }
+  .bases-stage.compare i.small { width: 10px; height: 10px; }
+  .bases-prompt ~ .answers { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .bases-prompt ~ .answers .answer { min-height: 48px; padding: 6px; font-size: 1.35rem; }
+}

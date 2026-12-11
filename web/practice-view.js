@@ -1,6 +1,11 @@
 const safe = (n) => (Number.isInteger(n) && n >= 0 && n <= 50 ? n : 0);
 export function calmSceneHTML(trail, index, count=8) {
   const names = {
+      bases: [
+        "El nido de los números",
+        "Cada número encuentra su lugar.",
+        "❋",
+      ],
       suma: [
         "El sendero de las semillas",
         "Cada reto hace crecer el bosque.",

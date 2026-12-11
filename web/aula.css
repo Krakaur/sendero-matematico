@@ -156,3 +156,4 @@
 .who-numbers .who-name { font-size: 2rem; min-height: 76px; }
 .aula-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; line-height: 1.35; }
 .aula-check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.aula-release { display: grid; gap: 6px; }

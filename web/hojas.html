@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"><title>Hojas para imprimir · Sendero Matemático</title><link rel="stylesheet" href="./hojas.css"></head>
+<body>
+<header class="controls"><a href="./index.html#explorar">← Volver a Sendero</a><h1>Hojas para imprimir</h1><p>Práctica en papel de «El nido de los números»: contar, ordenar y formar números. Cada folio produce siempre la misma hoja, con su clave de respuestas.</p>
+<form id="sheet-form"><label>Nivel <select name="level"><option value="1">1 · hasta 10</option><option value="2">2 · hasta 20</option><option value="3">3 · hasta 50</option><option value="4">4 · hasta 100</option></select></label><label>Folio <input name="folio" type="number" min="1" max="9999" value="1" inputmode="numeric"></label><label><input name="guide" type="checkbox" checked> Incluir clave y guía docente</label><button type="submit">Actualizar</button><button type="button" id="print">Imprimir o guardar como PDF</button></form>
+<p class="note">En la hoja no se anota ningún dato en línea: el nombre queda sólo en el papel.</p></header>
+<main id="sheets"></main>
+<script type="module" src="./hojas.js"></script>
+</body></html>

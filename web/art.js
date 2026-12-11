@@ -13,6 +13,7 @@ const shapes = {
  resta:'<path fill="#a5cfcd" d="M15 54h28v25H15zm38-25h28v25H53z"/><path stroke="#fff7df" stroke-width="5" d="M20 29h23"/><path stroke="#327d89" d="M66 62v15H52"/>',
  multi:'<path fill="#e9bd70" d="M20 20h22v22H20zm34 0h22v22H54zM20 54h22v22H20zm34 0h22v22H54z"/><path stroke="#327d69" stroke-width="5" d="m39 39 18 18m0-18L39 57"/>',
  division:'<path fill="#d8d0ea" d="M14 74h68v8H14z"/><circle fill="#b5acd2" cx="24" cy="62" r="6"/><circle fill="#b5acd2" cx="48" cy="62" r="6"/><circle fill="#b5acd2" cx="72" cy="62" r="6"/><circle fill="#b5acd2" cx="24" cy="48" r="6"/><circle fill="#b5acd2" cx="48" cy="48" r="6"/><circle fill="#b5acd2" cx="72" cy="48" r="6"/><path stroke="#fff7df" stroke-width="5" d="M30 22h36"/><circle fill="#fff7df" cx="48" cy="12" r="3.5"/><circle fill="#fff7df" cx="48" cy="32" r="3.5"/>',
+ bases:'<path fill="#e4bf79" d="M12 52q36 16 72 0-4 30-36 30T12 52z"/><path d="M18 60q30 12 60 0M24 70q24 8 48 0"/><ellipse fill="#fff7df" cx="34" cy="42" rx="9" ry="12"/><ellipse fill="#a6caa6" cx="50" cy="38" rx="9" ry="12"/><ellipse fill="#fff7df" cx="65" cy="43" rx="9" ry="12"/>',
  tablas20:'<path fill="#d8d0ea" d="m48 11 31 18v36L48 84 17 65V29z"/><path d="m17 29 31 19 31-19M48 48v36"/><path stroke="#fff7df" stroke-width="5" d="m32 24 12 12m0-12L32 36"/>',
  razonar:'<path fill="#e4bf79" d="M20 76h56v7H20z"/><path fill="#a6caa6" d="M48 14C15 14 17 48 34 58l3 13h22l3-13C79 48 81 14 48 14z"/><path d="M37 71h22M48 58V39"/><path fill="#579c7a" d="M48 47Q25 46 31 31q15 1 17 16 1-22 17-22 5 15-17 22z"/>'
 };

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sendero.fase2.hallazgos.v1",
+  "title": "Hallazgos de una corrida de beta testing de Sendero",
+  "type": "object",
+  "required": ["corrida", "modelo", "persona", "dispositivo", "version", "hallazgos"],
+  "properties": {
+    "corrida": {"type": "string"},
+    "modelo": {"type": "string"},
+    "persona": {"type": "string"},
+    "dispositivo": {"type": "string"},
+    "version": {"type": "string"},
+    "inicio": {"type": "string", "format": "date-time"},
+    "fin": {"type": "string", "format": "date-time"},
+    "hallazgos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tipo", "severidad", "juego", "pasos", "esperado", "observado", "reproducible"],
+        "properties": {
+          "id": {"type": "string"},
+          "tipo": {"enum": ["fallo", "observacion"]},
+          "severidad": {"enum": ["bloqueante", "alta", "media", "baja"]},
+          "juego": {"type": "string"},
+          "pantalla": {"type": "string"},
+          "pasos": {"type": "array", "items": {"type": "string"}},
+          "esperado": {"type": "string"},
+          "observado": {"type": "string"},
+          "evidencia": {"type": "array", "items": {"type": "string"}},
+          "reproducible": {"enum": ["si", "no", "intermitente"]},
+          "repeticiones": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "no_probado": {"type": "array", "items": {"type": "string"}}
+  }
+}

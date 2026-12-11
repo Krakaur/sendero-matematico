@@ -4,6 +4,7 @@
 // lista tienen ambas. Sólo esos números se exportan, identificados por su código seudónimo; los
 // nombres, los perfiles y las notas libres no salen del dispositivo de la docente.
 import {itemEvidence} from './aula-metrics.js';
+import {profilesOfSeat} from './groups.js';
 
 export const RESEARCH_VERSION = 'research-1';
 export const RESEARCH_SCHEMA = 'sendero.research-csv.v1';
@@ -45,8 +46,10 @@ export function researchRows(state) {
   const r = state.research;
   if (!validResearch(r)) return [];
   const allowed = new Set(r.lists);
-  const seats = (state.classroom?.students || []).filter((s) => s.code && s.profile && allowed.has(s.list));
-  const code = new Map(seats.map((s) => [s.profile, s.code]));
+  // Cada código reúne el perfil actual y los anteriores del mismo niño (cambio de dispositivo).
+  // Los perfiles de otro niño que tomó el número por error no entran.
+  const seats = (state.classroom?.students || []).filter((s) => s.code && allowed.has(s.list));
+  const code = new Map(seats.flatMap((s) => profilesOfSeat(s).map((profile) => [profile, s.code])));
   return itemEvidence(state.teacher || [], state.teacherRounds || [])
     .filter((i) => code.has(i.profile))
     .map((i) => ({codigo: code.get(i.profile), fecha: day(i.at), fuente: i.source, operacion: i.trail, a: i.a, b: i.b, correcto_primer_intento: i.first ? 1 : 0, ayuda: i.hint ? 1 : 0, tiempo_ms: i.ms ?? ''}));
