@@ -72,4 +72,8 @@ Fuera de este calendario, por decisión del autor: la fase 2 de beta testing (co
 - **Primer estudio:** un dispositivo por niño y material en PDF, en una escuela semiurbana o periférica de La Paz. El contexto difiere del destino del juego (Chiapas), y así debe declararse.
 - **Instrucciones de la etapa ChatGPT/Codex:** están en el expediente local `qa-private/bitacora-autoral-20261211`.
 - **Fase 2:** el brazo de Gemini usará Antigravity con Gemini 4 Neon.
-- **Siguen pendientes:** canal de investigación, licencia de contenidos, Zenodo y primer hito con DOI.
+- **Canal de investigación (14:38):** confirmado; el autor descarga las series de los códigos autorizados.
+- **Licencia de contenidos (14:38):** CC BY-SA 4.0. El código sigue con MIT.
+- **Zenodo (14:38):** el repositorio ya está habilitado; cada release nuevo genera un DOI permanente.
+- **Sonda (14:38):** por niveles de dificultad y no por grado, porque tres cifras con límite de tiempo puede ser demasiado para 3.º en escuelas de periferia. La escalera de seis niveles está en `HANDOVER-ASTRA-20261211.md`, sección 11.
+- **Sigue pendiente:** qué versión lleva el primer DOI.

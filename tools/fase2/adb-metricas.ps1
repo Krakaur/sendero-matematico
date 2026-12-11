@@ -6,7 +6,8 @@ param(
   [Parameter(Mandatory=$true)][string]$Etiqueta,
   [string]$Paquete = 'com.android.chrome',
   [string]$Salida = (Join-Path $PWD 'metricas'),
-  [string]$Adb = 'adb.exe',
+  # adb no está en el PATH de Laptop-DHK: se usa la ruta completa del SDK si existe.
+  [string]$Adb = $(if (Test-Path "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe") { "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" } else { 'adb.exe' }),
   [int]$VideoSegundos = 0
 )
 $ErrorActionPreference = 'Continue'

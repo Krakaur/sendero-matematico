@@ -1,6 +1,6 @@
 # Sendero Matemático · Handover para Astra 6.2
 
-**Corte: 11 de diciembre de 2026, 14:00 (America/Mazatlan). Autor del proyecto: Dr. Dirk Hans Krakaur Floranes (ORCID 0000-0002-6465-034X).** Lo redactó Claude al cierre de la etapa C15–C25. Complementa el expediente de la etapa ChatGPT/Codex (`qa-private/bitacora-autoral-20261211` en el checkout local de la laptop), que cubre del 15 de septiembre al 29 de noviembre.
+**Corte: 11 de diciembre de 2026, 14:45 (America/Mazatlan). Autor del proyecto: Dr. Dirk Hans Krakaur Floranes (ORCID 0000-0002-6465-034X).** Lo redactó Claude al cierre de la etapa C15–C25. Complementa el expediente de la etapa ChatGPT/Codex (`qa-private/bitacora-autoral-20261211` en el checkout local de la laptop), que cubre del 15 de septiembre al 29 de noviembre.
 
 Las instrucciones citadas aquí son registros históricos. Las autorizaciones que contienen (fusionar, publicar, borrar) valieron para su momento y no se trasladan a tareas nuevas.
 
@@ -144,19 +144,43 @@ Horas en America/Mazatlan. Citas textuales, con su ortografía.
 
 ## 10. Entorno
 
-- **Laptop-DHK** (en línea): Codex CLI, Claude Code y Node instalados. Faltan `adb`, `scrcpy` y Gemini CLI. `C:\OpenClaw` no existe ahí.
+- **Laptop-DHK** (en línea): Codex CLI, Claude Code y Node instalados. `adb` 37.0.3 funciona en `C:\Users\Usuario\AppData\Local\Android\Sdk\platform-tools\adb.exe`; no está en el PATH, así que se llama por ruta completa. Al probarlo no había ningún dispositivo conectado. Faltan `scrcpy` y Gemini CLI. `C:\OpenClaw` no existe ahí.
 - **DESKTOP-1145PHU:** apagada desde hace unos 18 días; ahí estaban `C:\OpenClaw` y el consejo de OCR.
 - **Servicios:** GitHub (`Krakaur/sendero-matematico`), GitHub Pages para el juego, Cloudflare Workers y D1 sólo para el aula.
 
-## 11. Decisiones del 11 de diciembre que afectan a C27
+## 11. Decisiones del autor al corte (11 de diciembre, 13:53 y 14:38)
 
-- **Sonda semanal, 3.º de primaria.** El Programa Sintético de la Fase 4 pide en tercer grado: sumas y restas de hasta tres cifras con algoritmo y cálculo mental; productos con factores de una cifra en cálculo mental y repertorio multiplicativo; división como reparto y agrupamiento, sin residuo. Propuesta: dos formas de sonda para 3.º, una de suma y resta hasta tres cifras y otra de multiplicación con factores de una cifra. El residuo aparece en cuarto.
-- **Tarjeta personal.** Generada de forma aleatoria y automática; se entrega como enlace con QR y código escrito.
-- **Piloto.** Escuela semiurbana o periférica de La Paz, un dispositivo por niño, material en PDF.
-- **Pendiente de respuesta del autor:** confirmar el canal de investigación; elegir CC BY o CC BY-SA; vincular GitHub con Zenodo y fijar el primer hito con DOI.
+**Canal de investigación: confirmado.** «Si, yo descargaría los códigos.» El autor descarga directamente las series de los códigos autorizados. Sugirió, como posibilidad, un servidor privado cifrado o su propia máquina siempre encendida. Diseño recomendado: el servidor del aula sólo guarda datos seudónimos; el autor los descarga a una carpeta cifrada de su equipo. Un servidor propio siempre encendido agrega mantenimiento y superficie de ataque sin mejorar la privacidad, porque los datos ya no llevan nombres. Hay que actualizar el aviso de privacidad.
+
+**Licencia de los contenidos: CC BY-SA 4.0.** «creo que es más afín a la función social de la ciencia». El código sigue con MIT. Antes de declararla falta el inventario de materiales de terceros.
+
+**Zenodo: vinculado y activo.** Verificado en la cuenta de Zenodo del autor: `Krakaur/sendero-matematico` aparece entre los repositorios habilitados. **Consecuencia: cualquier release nuevo de GitHub genera un DOI permanente de forma automática.** No crear releases por otros motivos. Existen seis releases de septiembre (v0.1.0 a v0.4.0), anteriores al vínculo; Zenodo no los archivó. No hay `.zenodo.json`; si se agrega, Zenodo lo usa en lugar de `CITATION.cff`.
+
+**Primer DOI: por aclarar.** El autor escribió: «Supongo que está bien Si el Doi lo hacemos con la versión .27». La recomendación era esperar al cierre del **ciclo C27**, no usar la **versión 0.27.0**, que ya fue sustituida por la 0.28.0 y guardaba nombres en el servidor. Confirmar con el autor antes de crear el release.
+
+**Lado docente.** El autor confirmó que se fortalece en los ciclos siguientes (C28 y C29).
+
+**Sonda semanal por niveles, no por grado.** El autor advirtió: «El perfomance en primaria de escasos recurso y periferia es bajo. Operaciones con 3 cifras probablemente sea mucho pedir para 3ero de primaria, en un entorno con límite de tiempo.» Pidió investigar 1.º y 2.º y configurar niveles de dificultad. Escalera propuesta, según los Programas Sintéticos de las Fases 3 y 4 de la SEP:
+
+| Nivel | Contenido | Grado de referencia |
+|---|---|---|
+| 1 | Sumas y restas de una cifra | 1.º |
+| 2 | Sumas y restas con dos cifras | 2.º |
+| 3 | Multiplicaciones con factores menores que 10 | 2.º y 3.º |
+| 4 | Repartos exactos: dividendo de dos cifras entre una cifra | 2.º y 3.º |
+| 5 | Sumas y restas de hasta tres cifras | 3.º |
+| 6 | Sumas y restas de cuatro cifras; división con residuo | 4.º |
+
+Reglas propuestas, por validar con docentes: en la semana 0, cada niño hace una colocación breve y queda en el nivel más alto donde alcanza la línea base del proyecto (4 aciertos por minuto). Ese nivel se mantiene fijo durante toda la serie, para que su pendiente sea interpretable. Al inicio y al final, todos hacen además la sonda de su grado, como referencia común. Duración sugerida: 2 minutos, con resultado en aciertos por minuto. Faltan por investigar 5.º y 6.º (Fase 5).
+
+**Tarjeta personal.** Generada de forma aleatoria y automática; se entrega como enlace de un solo uso, con QR y código escrito.
+
+**Piloto.** Escuela semiurbana o periférica de La Paz, un dispositivo por niño, material en PDF. El contexto difiere del destino del juego (Chiapas) y así debe declararse.
+
+**Mensaje incompleto.** El último mensaje del autor terminó en «Tomando en consideración todo lo anterior,» sin concluir la instrucción. Preguntarle qué seguía.
 
 ## 12. Primer paso sugerido
 
 1. `git fetch --all && git checkout main && git pull`; leer `docs/PLAN-INTEGRADO-C26-C29.md` en la rama `claude/c26-plan`.
-2. Confirmar con el autor que arranca C26 y preguntarle las decisiones pendientes de la sección 11.
+2. Confirmar con el autor que arranca C26, qué versión llevará el primer DOI y cómo terminaba su último mensaje (sección 11).
 3. Empezar C26 por el historial de vínculos: es lo único que hoy se pierde sin remedio.
