@@ -120,6 +120,18 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Estrategia de evaluación:** diseñar Sendero para que sirva a la vez de base de un artículo sobre didáctica de la NEM asistida por TIC y de desarrollo tecnológico, «evaluado a fondo, desde el diseño», con orientación a la transferencia tecnológica o a la propiedad intelectual.
 - **Evaluación externa:** propone un nuevo estudio comparativo con Arcademics, primero con varios agentes y después con varios modelos, y sugiere Antigravity para evaluar movimiento, jugabilidad, capturas y niños simulados de varias edades.
 
+### 11 de diciembre de 2026 · Datos de menores, red e investigación (C25) [C]
+
+- **Minimización:** «Los nombres de pila no tienen porque viajar, ni me parece que sean de utilidad. Mucho más lo sería un identificador que permitiera seguir el desarrollo del niño.» Los identificadores «deben de ser personalizados, pero pueden ser anónimos». Resultado: sólo los números de lista viajan, con un código seudónimo persistente por plaza (C25, capa 2).
+- **Marco normativo:** el autor descarta la guía de la UACJ y establece que aplica la normativa federal; lo que importa es «el uso estadístico, de investigación, y de procesamiento de datos», posiblemente con una N pequeña, siguiendo «la normatividad ética establecida, tradicional, en la práctica».
+- **Revisión ética y custodia:** propone como vías la mesa de padres de familia, la dirección de la escuela o el comité de ética de The-Sci, y pregunta si la responsabilidad del consentimiento puede recaer en el aplicador, el docente o la escuela, probablemente coautores.
+- **Beta testing:** los niños simulados se usan «con la finalidad exclusiva de perfeccionamiento técnico y detección de errores», de manera complementaria y no sustitutiva.
+- **Red:** «Va siendo tiempo de que probemos la red», empezando por la sala del aula en un servidor local.
+- **Historia:** pide revisar el proyecto «desde donde nació» (etapa ChatGPT/Codex, versiones 0.1.0–0.19.0) e incluir todos los cambios; si falta información, pedírsela a Astra (`HISTORIA-DEL-PROYECTO.md`).
+- **Crítica metodológica:** cuestiona si el acuerdo entre modelos ya es práctica común y propone técnicas creativas, pensamiento complejo, roles independientes, round robin, triple ciego, itinerancia y corridas separadas.
+- **Intención del producto:** «ofrecer una herramienta integral, que sea de verdadera utilidad para la NEM, gratuita, de fácil implementación».
+- Aprobación: «¿Empiezo por las tres capas…? Sí. Suena bien, y, después, lo que te comento arriba.»
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
