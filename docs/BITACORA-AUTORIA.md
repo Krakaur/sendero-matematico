@@ -16,7 +16,7 @@ Se registra como decisión del autor lo que él definió, eligió, aprobó, rech
 
 Herramientas empleadas: un agente de programación de OpenAI (Codex) entre septiembre y octubre de 2026, que operó con la cuenta del autor (los commits llevan su nombre), y Claude (Anthropic) desde el 29 de noviembre de 2026 (commits con autor «Claude» y la línea `Co-Authored-By`). La revisión, aprobación y publicación de cada versión correspondieron al autor.
 
-Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando se citan; **[D]** documento del repositorio; **[G]** historial de Git. Las entradas de septiembre y octubre son una **reconstrucción** a partir de documentos e historial; el autor debe revisarlas y completarlas.
+Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando se citan (inventario completo en `EXPEDIENTE-AUTORIA.md`); **[D]** documento del repositorio; **[G]** historial de Git. Las entradas de septiembre y octubre son una **reconstrucción** a partir de documentos e historial; el autor debe revisarlas y completarlas.
 
 ## Registro
 
@@ -106,6 +106,19 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 
 - Decisión de secuencia del autor: «Puedes considerar ambos, en secuencia? El camino de división, y, ya que termines, todas las correcciones que señalas al banco de razonamiento?».
 - Preferencia musical del autor: la música de King of Math (Oddrobo) «suena muy bien»; pide algo con «el tono, ritmo y melodía adecuadas para un proceso de concentración, motivación y alerta», y pregunta si basta un MIDI o se necesita otro formato, o si conviene un banco público.
+- Autorización de la fusión y publicación de la web 0.27.0 («Si, fusiona», 11 de diciembre).
+
+### 11 de diciembre de 2026 · Control del servicio, privacidad, autoría y estrategia [C]
+
+- **Control del servicio:** el autor pide verificar el tamaño del Worker antes y después, el historial de cambios y la cronología del uso de Cloudflare, y explicar por qué el panel muestra tan pocas consultas.
+- **Validación docente:** la revisión del banco por al menos dos docentes de primaria se deja «para el final».
+- **Cobertura:** pregunta si todos los juegos tienen modo individual y multijugador y si las pruebas cubren ambos modos.
+- **Ampliación curricular:** pregunta qué dice la NEM de geografía y ortografía.
+- **Privacidad y consentimiento:** plantea incluir los términos de servicio y el aviso de privacidad «de la manera tradicional, mediante un cuadrito y un link a un archivo txt local», y pide una propuesta para los datos de menores.
+- **Prioridad:** «hay que darle, de momento, prioridad al contenido como "Divulgación: materiales gratuitos y comprensibles."»
+- **Autoría:** encarga una inspección profunda de todos sus mensajes para justificar su autoría frente a la IA (`EXPEDIENTE-AUTORIA.md`).
+- **Estrategia de evaluación:** diseñar Sendero para que sirva a la vez de base de un artículo sobre didáctica de la NEM asistida por TIC y de desarrollo tecnológico, «evaluado a fondo, desde el diseño», con orientación a la transferencia tecnológica o a la propiedad intelectual.
+- **Evaluación externa:** propone un nuevo estudio comparativo con Arcademics, primero con varios agentes y después con varios modelos, y sugiere Antigravity para evaluar movimiento, jugabilidad, capturas y niños simulados de varias edades.
 
 ## Mantenimiento
 
