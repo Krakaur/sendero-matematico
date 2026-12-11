@@ -131,6 +131,17 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Crítica metodológica:** cuestiona si el acuerdo entre modelos ya es práctica común y propone técnicas creativas, pensamiento complejo, roles independientes, round robin, triple ciego, itinerancia y corridas separadas.
 - **Intención del producto:** «ofrecer una herramienta integral, que sea de verdadera utilidad para la NEM, gratuita, de fácil implementación».
 - Aprobación: «¿Empiezo por las tres capas…? Sí. Suena bien, y, después, lo que te comento arriba.»
+- Autorización de la fusión y publicación de la web 0.28.0, con la migración 0007 que borra los nombres guardados en producción («Si, autorizo. Fusiona.», 11 de diciembre). El autor proporciona el domicilio del responsable para el aviso de privacidad.
+
+### 11 de diciembre de 2026 · Orientación tras C25 [C]
+
+- **Identificación:** pregunta qué ocurre si dos estudiantes usan el mismo número de lista, y si Sendero podría usar cookies «con el mismo tratamiento» que Arcademics, al menos en la versión web.
+- **Validación en ambiente real:** el piloto con una maestra y el informe técnico se dejan «también al final, ya que el desarrollo se considere lo suficientemente maduro, y puesto a punto».
+- **Propiedad intelectual:** «el IMPI regula la propiedad industrial, técnicamente, software cae más en eso que una obra literaria. No se protege el código (aunque se podría proteger) sino el programa.» Pide considerar ambas vías (INDAUTOR e IMPI) y explorar la del IMPI con una búsqueda a profundidad.
+- **Fase 2:** las pruebas con varios modelos y dispositivos reales merecen «su propio plan, harness, prompt maestro y conversación, con entrega de resultados directamente aquí». Ofrece conectar por USB un teléfono, incluido uno de gama baja, con permisos ADB, y usar ChatGPT de escritorio y Antigravity.
+- **Panel docente:** simplificar «no implica quitar opciones, ventajas o beneficios»; toma a Arcademics como equilibrio entre amplitud de configuración y uso intuitivo.
+- **Divulgación:** plantea liberar materiales en repositorios públicos con licencia adecuada (Zenodo, GitHub, ResearchGate) y versiones bilingües u orientadas a poblaciones específicas: comunidad latina en Estados Unidos, Chile, portugués, niños andinos y lenguas indígenas de México (totonaco, maya, náhuatl, zapoteco, tsotsil). Pide valorar impacto, costo, dificultad y compatibilidad con la NEM.
+- **Herramientas:** pide revisar si OpenClaw persiste en su equipo y valorar su utilidad actual.
 
 ## Mantenimiento
 
