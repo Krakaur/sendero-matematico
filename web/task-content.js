@@ -23,6 +23,8 @@ const representDescription=t=>t.contentId==='represent-fixed-pack'?`Representar 
 // arithmetic-fixed-pack@1: frozen operands, response order and feedback condition.
 const ARITHMETIC_V1={
  suma:[[[2,3],[5,4],[1,6],[7,2],[4,4],[8,1],[3,5],[6,3]],[[8,7],[9,6],[12,5],[14,3],[7,8],[11,7],[13,6],[15,4]],[[18,7],[26,8],[32,9],[17,14],[25,16],[38,7],[29,12],[36,8]],[[27,18],[39,26],[47,19],[36,28],[48,37],[29,46],[38,45],[49,34]]],
+ // División (C24): dividendos exactos; cociente y divisor acotados por nivel como en el juego.
+ division:[[[2,1],[6,2],[9,3],[4,2],[3,3],[6,3],[3,1],[2,2]],[[10,2],[15,3],[20,4],[25,5],[12,4],[8,2],[15,5],[16,4]],[[24,3],[35,5],[48,6],[56,7],[42,6],[64,8],[30,5],[49,7]],[[72,9],[63,7],[80,8],[90,10],[54,9],[70,7],[81,9],[100,10]]],
  resta:[[[5,2],[8,3],[7,1],[9,4],[6,3],[4,2],[8,5],[7,4]],[[12,5],[16,7],[15,8],[18,9],[14,6],[17,8],[13,4],[19,7]],[[23,8],[31,6],[42,7],[35,18],[46,29],[27,9],[38,16],[41,25]],[[42,27],[50,36],[43,28],[32,17],[41,23],[45,29],[34,18],[46,27]]]
 };
 export function validContentTask(t){
@@ -31,7 +33,7 @@ export function validContentTask(t){
  if(t?.contentId==='reasoning-fixed-pack')return t.contentVersion===2?validReasoningC9Task(t):validReasoningC8Task(t);
  if(t?.contentId!=='arithmetic-fixed-pack')return validRepresentationTask(t);
  const p=t.parameters,c=t.completionRule;
- return t.contentVersion===1&&['suma','resta','tablas20'].includes(t.trail)&&p&&c&&Object.keys(c).sort().join()==='count,kind'&&c.kind==='answered_items'&&[4,6,8].includes(c.count)&&(t.trail==='tablas20'?Object.keys(p).join()==='table'&&Number.isInteger(p.table)&&p.table>=1&&p.table<=20:Object.keys(p).join()==='level'&&[1,2,3,4].includes(p.level));
+ return t.contentVersion===1&&['suma','resta','division','tablas20'].includes(t.trail)&&p&&c&&Object.keys(c).sort().join()==='count,kind'&&c.kind==='answered_items'&&[4,6,8].includes(c.count)&&(t.trail==='tablas20'?Object.keys(p).join()==='table'&&Number.isInteger(p.table)&&p.table>=1&&p.table<=20:Object.keys(p).join()==='level'&&[1,2,3,4].includes(p.level));
 }
 export function assignedItems(t){
  if(t?.contentId==='reasoning-supported-pack')return reasoningSupportedItems(t);
@@ -42,12 +44,12 @@ export function assignedItems(t){
  const level=t.trail==='tablas20'?(t.parameters.table<=3?1:t.parameters.table<=5?2:t.parameters.table<=8?3:4):t.parameters.level;
  const pairs=t.trail==='tablas20'?Array.from({length:8},(_,i)=>[t.parameters.table,i+1]):ARITHMETIC_V1[t.trail][level-1];
  return pairs.slice(0,t.completionRule.count).map(([a,b],i)=>{
-  const answer=t.trail==='suma'?a+b:t.trail==='resta'?a-b:a*b;
+  const answer=t.trail==='suma'?a+b:t.trail==='resta'?a-b:t.trail==='division'?a/b:a*b;
   const wrong=[...new Set([answer+1,Math.max(0,answer-1),answer+2])].filter(x=>x!==answer);while(wrong.length<3)wrong.push(answer+3+wrong.length);
   const options=wrong.slice(0,3);options.splice([1,3,0,2,2,0,3,1][i],0,answer);
   return {a,b,answer,level,options,itemId:`item-${i+1}`};
  });
 }
-const GAME_TRAILS={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
+const GAME_TRAILS={suma:'Sumas',resta:'Restas',multi:'Multiplicación',division:'División',tablas20:'Tablas ampliadas'};
 const gameRoundDescription=t=>`${t.parameters.mode==='tiempo'?'Río rápido · ronda de 60 s':'Carrera a la meta · 12 aciertos'} · ${GAME_TRAILS[t.trail]||t.trail} · ${t.parameters.table?'tabla del '+t.parameters.table:'nivel '+t.parameters.level}`;
 export const taskDescription=t=>t.contentId==='game-round'?gameRoundDescription(t):t.contentId==='reasoning-supported-pack'?reasoningSupportedDescription(t):t.contentId==='workshop-fixed-project'?workshopTaskDescription(t):t.contentId==='reasoning-fixed-pack'?(t.contentVersion===2?reasoningC9Description(t):reasoningC8Description(t)):t.contentId==='arithmetic-fixed-pack'?t.trail==='tablas20'?`Tabla ampliada del ${t.parameters.table} · factores 1–${t.completionRule.count}`:`${t.trail==='suma'?'Sumas':'Restas'} · nivel ${t.parameters.level} · paquete v${t.contentVersion}`:representDescription(t);

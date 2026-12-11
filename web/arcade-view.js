@@ -7,7 +7,7 @@ import {isGameRoundTask, assignmentSnapshot} from './assignments.js';
 import {normalizeEnrollment} from './enrollment.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
-const SYMBOL = {suma: '+', resta: '−', multi: '×', tablas20: '×'};
+const SYMBOL = {suma: '+', resta: '−', multi: '×', division: '÷', tablas20: '×'};
 const BUOY_COLORS = ['#ff6b3d', '#ffc93c', '#2ec4b6', '#9b6dff'];
 const RACER_COLORS = ['#f6b94f', '#b6a0d6', '#e48a70', '#8eb98e'];
 const MAX_LOCAL_ROUNDS = 40; // 6–24 KB por ronda (24 KB a más de 120 por minuto)

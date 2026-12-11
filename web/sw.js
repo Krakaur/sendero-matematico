@@ -1,5 +1,5 @@
-const VERSION = "0.26.1";
-const CACHE = `sendero-${VERSION}-razonamiento-c23`;
+const VERSION = "0.27.0";
+const CACHE = `sendero-${VERSION}-division-banco-c24`;
 const FILES = [
   "./arcade.js",
   "./arcade-view.js",
@@ -17,7 +17,7 @@ const FILES = [
   "./",
   "./index.html", "./docentes.html",
   "./style.css", "./research-notice.js", "./research-notice.css", "./terminos.html",
-  "./regatta.css", "./race-art.js", "./race-audio.js",
+  "./regatta.css", "./race-art.js", "./race-audio.js", "./music.js",
   "./race-finish.js",
   "./race-start.js", "./race-start.css",
   "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./project-fit.css", "./learning-review.js",
@@ -36,6 +36,7 @@ const FILES = [
   "./narration.js",
   "./practice.js",
   "./bank-data.js",
+  "./bank-v05.js",
   "./icon.svg",
   "./landscape.svg",
   "./icon-192.png",

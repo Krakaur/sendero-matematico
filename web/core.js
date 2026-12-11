@@ -4,7 +4,7 @@ import {assignedItems} from './task-content.js';
 import {assignmentSnapshot,validateAssignedSession,equivalent,sessionKey} from './assignments.js';
 import {validEnrollment} from './enrollment.js';
 import { validBankQuestion } from "./bank.js";
-export const VERSION = "0.26.1";
+export const VERSION = "0.27.0";
 export const SCHEMA = "sendero.report.v3";
 export const TRAILS = {
   suma: {
@@ -31,10 +31,38 @@ export const TRAILS = {
     description: "Descubre cuánto crece en cada grupo.",
     skill: "Grupos iguales",
   },
+  // C24: hechos de división inversos de las tablas, sin residuo (el residuo vive
+  // en la misión de paquetes, donde se razona; aquí se practica con fluidez).
+  division: {
+    name: "El arroyo de los repartos",
+    short: "División",
+    symbol: "÷",
+    color: "purple",
+    description: "Reparte en partes iguales y descubre cuánto toca.",
+    skill: "Reparto y agrupamiento",
+  },
 };
+// C24: una sola tabla de operaciones para todos los juegos aritméticos.
+export const OPERATIONS = {
+  suma: { symbol: "+", word: "más" },
+  resta: { symbol: "−", word: "menos" },
+  multi: { symbol: "×", word: "por" },
+  tablas20: { symbol: "×", word: "por" },
+  division: { symbol: "÷", word: "entre" },
+};
+export function operate(trail, a, b) {
+  if (trail === "suma") return a + b;
+  if (trail === "resta") return a - b;
+  if (trail === "division") return b > 0 && a % b === 0 ? a / b : NaN;
+  return a * b;
+}
+// Mayor operando aceptado al validar informes y rondas (el dividendo llega a 100).
+// En razonamiento, cada dato se compara además con el contenido publicado (validBankQuestion);
+// el banco 0.5.0 usa medidas como minutos del día o totales de hasta tres cifras.
+export const operandLimit = (trail) => (trail === "division" ? 100 : trail === "razonar" ? 2500 : 50);
 Object.assign(TRAILS, {
   tablas20: {name:"Tablas hasta el 20",short:"Tablas ampliadas",symbol:"×",color:"orange",description:"Practica y repasa productos del 1 al 20. Ampliación opcional.",skill:"Fluidez de cálculo"},
-  razonar: {name:"El taller de las ideas",short:"Razonamiento",symbol:"?",color:"blue",description:"Interpreta situaciones, compara y encuentra lo que falta.",skill:"Problemas y representaciones"}
+  razonar: {name:"Problemas para pensar",short:"Razonamiento",symbol:"?",color:"blue",description:"Lee la situación, piensa qué te pide y elige. Sin reloj y con música.",skill:"Problemas y representaciones"}
 });
 export function uid() {
   return crypto.randomUUID();
@@ -130,6 +158,15 @@ export function adapt(state, question) {
   return next;
 }
 export function arithmeticOptions(trail,a,b,answer,rng=Math.random) {
+  // División: errores típicos de un hecho inverso (un grupo de más o de menos,
+  // confundir cociente y divisor, restar en lugar de dividir).
+  if(trail==='division'){
+    const wrong=[answer-1,answer+1,b,answer+2,a-b,answer*2].filter(n=>Number.isInteger(n)&&n>=0&&n!==answer);
+    const cand=[...new Set(wrong)];for(let i=cand.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]];}
+    const options=new Set([answer,...cand.slice(0,3)]);for(let d=1;options.size<4;d++)options.add(answer+d);
+    const values=[...options];for(let i=values.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[values[i],values[j]]=[values[j],values[i]];}
+    return values;
+  }
   const plausible=trail==='multi'||trail==='tablas20'?[a+b,(a-1)*b,(a+1)*b,a*(b-1),a*(b+1)]:trail==='resta'?[a+b,answer-1,answer+1,answer-10,answer+10]:[Math.abs(a-b),answer-1,answer+1,answer-10,answer+10];
   const candidates=[...new Set(plausible.filter(n=>Number.isInteger(n)&&n>=0&&n!==answer))];
   for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
@@ -141,7 +178,13 @@ export function arithmeticOptions(trail,a,b,answer,rng=Math.random) {
 export function makeQuestion(trail, level, rng = Math.random) {
   const int = (min, max) => min + Math.floor(rng() * (max - min + 1));
   let a, b, answer;
-  if (trail === "multi" || trail === "tablas20") {
+  if (trail === "division") {
+    // Divisor y cociente con los mismos máximos que la multiplicación del nivel.
+    const max = [3, 5, 8, 10][level - 1];
+    b = int(2, max); // dividir entre 1 no ejercita el reparto
+    answer = int(1, max);
+    a = b * answer;
+  } else if (trail === "multi" || trail === "tablas20") {
     a = int(1, (trail === "tablas20" ? [10,12,15,20] : [3,5,8,10])[level - 1]);
     b = int(1, (trail === "tablas20" ? [10,12,15,20] : [3,5,8,10])[level - 1]);
     answer = a * b;
@@ -252,9 +295,9 @@ export function validateReport(data) {
         !Number.isInteger(q.a) ||
         !Number.isInteger(q.b) ||
         q.a < 0 ||
-        q.a > 50 ||
+        q.a > operandLimit(s.trail) ||
         q.b < 0 ||
-        q.b > 50 ||
+        q.b > operandLimit(s.trail) ||
         q.activeMs < 0 ||
         q.activeMs > 86400000 ||
         typeof q.hint !== "boolean" ||
@@ -268,12 +311,7 @@ export function validateReport(data) {
       )
         throw new Error("El informe contiene respuestas no válidas.");
       if (q.timingProtocol !== undefined && (q.timingProtocol !== 1 || typeof q.timingInterrupted !== "boolean" || !Number.isFinite(q.firstResponseMs) || q.firstResponseMs < 0 || q.firstResponseMs > q.activeMs)) throw new Error("Registro temporal no válido.");
-      const expected =
-        s.trail === "suma"
-          ? q.a + q.b
-          : s.trail === "resta"
-            ? q.a - q.b
-            : q.a * q.b;
+      const expected = operate(s.trail, q.a, q.b);
       if (s.trail === "razonar" ? ([3,6].includes(s.taskProtocol)?false:!validBankQuestion(q)) : q.answer !== expected)
         throw new Error("Los resultados no coinciden con los ejercicios.");
     }

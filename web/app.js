@@ -33,13 +33,13 @@ import {needsRaceStart,releaseRace,countdownNumber,COUNTDOWN_BEAT_MS,raceStartHT
 import {encryptBackup,decryptBackup,restoreSnapshot} from "./backup.js";
 import {createPortable,loginPortable,uploadPortable,fetchPortable,revokePortable,portableAuth,storePortableAuth,PORTABLE_ENDPOINT} from './portable-account.js';
 import {renderFluency} from "./results.js";
-import {narrateLocally} from "./narration.js";
+import {narrateLocally, narrate} from "./narration.js";
 import {readInvitation, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
 import {profileList, migrateLegacy, createProfile, loginProfile, updateProfile, profileKey, createOpenProfile, renameOpenProfile, LAST_ACTIVE} from "./profiles.js";
 import {readGroupFragment, validGroupRequest, ROSTER_SCHEMA} from "./groups.js";
 import { fluency, interruptTiming } from "./fluency.js";
 import { rememberPractice, practiceQuestion } from "./practice.js";
-import { bankQuestion, optionText, reasoningDimensions, bankCount } from "./bank.js";
+import { bankQuestion, optionText, reasoningDimensions, reasoningErrors, bankCount } from "./bank.js";
 import {
   VERSION,
   recordAttempt,
@@ -59,6 +59,7 @@ import {
   dimensions,
   validateReport,
   mergeSessions,
+  OPERATIONS,
 } from "./core.js";
 const $ = (s) => document.querySelector(s),
   main = $("#main");
@@ -165,6 +166,11 @@ function launchRace(){
     clock.timer=setTimeout(tick,Math.max(10,COUNTDOWN_BEAT_MS-(performance.now()-clock.started)%COUNTDOWN_BEAT_MS));
   };
   tick();
+}
+// C24: música original para «Problemas para pensar»; sigue al botón de sonido general.
+const musicOn=()=>!!state.sound&&state.music!==false;
+function syncMusic() {
+  riverAudio.music(musicOn() && !document.hidden && location.hash === '#jugar' && state.current?.trail === 'razonar' && state.current?.taskProtocol !== 5, state.musicVolume ?? .5);
 }
 function syncRaceAudio() {
   const rio = location.hash === '#rapido' && rioActive();
@@ -540,7 +546,7 @@ function statsHTML(s) {
 }
 function reasoningHTML(sessions) {
  const rows=Object.entries(reasoningDimensions(sessions));if(!rows.length)return "";
- return `<section class="panel dimensions"><h3>Problemas para pensar</h3>${rows.map(([label,d])=>{const pct=Math.round(100*d.independent/d.total);return `<div class="dimension"><div class="dimension-title"><strong>${esc(label)}</strong><span>${d.independent}/${d.total} · ${pct}% sin ayuda</span></div><div class="dimension-bar ${pct<50?"amber":pct<80?"sage":"teal"}" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div></div>`;}).join("")}<p>Estos resultados describen las tareas practicadas. No miden por sí solos razonamiento general ni explicación oral.</p></section>`;
+ return `<section class="panel dimensions"><h3>Problemas para pensar</h3>${rows.map(([label,d])=>{const pct=Math.round(100*d.independent/d.total);return `<div class="dimension"><div class="dimension-title"><strong>${esc(label)}</strong><span>${d.independent}/${d.total} · ${pct}% sin ayuda</span></div><div class="dimension-bar ${pct<50?"amber":pct<80?"sage":"teal"}" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div></div>`;}).join("")}${(()=>{const errors=reasoningErrors(sessions).slice(0,3);return errors.length?`<h4>Errores más frecuentes al primer intento</h4><ul class="reasoning-errors">${errors.map(e=>`<li>${esc(e.name)} · ${e.count}</li>`).join('')}</ul>`:'';})()}<p>Estos resultados describen las tareas practicadas. No miden por sí solos razonamiento general ni explicación oral.</p></section>`;
 }
 function fluencyHTML(sessions) { return renderFluency(sessions); }
 function dimensionsHTML(sessions) {
@@ -854,7 +860,7 @@ function game() {
   let markup=`<section class="game-shell arcade ${s.race?'regatta-game':''}"><div class="game-top"><div><strong>${s.race?"La copa del río":"Exploración del río"}</strong><small>${t.short} · Nivel ${q.level}</small></div><button id="pause" class="soft-button">Pausar</button></div>
     <div class="race-hud"><div><span>Recorrido</span><strong>${s.index}<small> / ${count}</small></strong></div><div><span>Acierto inicial</span><strong>${answered.length ? Math.round(100 * initial / answered.length) + '<small>%</small>' : '—'}</strong></div><div title="Aciertos iniciales por minuto de respuesta del nivel actual; sin pistas ni interrupciones"><span>Aciertos/min · N${q.level}</span><strong>${f.n ? f.rate.toFixed(1) : '—'}</strong></div></div>
     ${s.race?competitionHTML(s,esc,activeProfile.name):calmSceneHTML(s.trail,s.index,count)}
-    <div class="question-card"><div class="question-meta"><span>RETO ${s.index + 1} / ${count}</span><span>${levelName(q.level)}</span></div><h1 class="equation ${q.solutionShown ? 'sr-only' : ''}" tabindex="-1" aria-label="${q.a} ${s.trail === 'suma' ? 'más' : s.trail === 'resta' ? 'menos' : 'por'} ${q.b}, ¿cuánto es?">${q.a} ${t.symbol} ${q.b} <span class="unknown">= ?</span></h1>${q.solutionShown ? solutionHTML(s, q) : ''}
+    <div class="question-card"><div class="question-meta"><span>RETO ${s.index + 1} / ${count}</span><span>${levelName(q.level)}</span></div><h1 class="equation ${q.solutionShown ? 'sr-only' : ''}" tabindex="-1" aria-label="${q.a} ${OPERATIONS[s.trail]?.word||'por'} ${q.b}, ¿cuánto es?">${q.a} ${t.symbol} ${q.b} <span class="unknown">= ?</span></h1>${q.solutionShown ? solutionHTML(s, q) : ''}
     ${q.responseMode==='write'?writtenAnswerHTML(q):`<div class="answers">${q.options.map(n => `<button class="answer ${(q.solutionShown||q.done) && n === q.answer ? 'correct' : ''} ${q.attempts.includes(n)&&n!==q.answer ? 'wrong' : ''}" data-answer="${n}" ${q.done||q.attempts.includes(n) ? 'disabled' : ''} aria-label="Respuesta ${n}">${n}</button>`).join('')}</div>`}
     <div class="feedback ${q.solutionShown ? 'error' : ''}" role="status" id="feedback">${q.solutionShown ? (q.responseMode==='write'?'Revisa la solución y escribe el resultado.':'Mira la solución y toca la respuesta destacada.') : moved ? '¡Bien! Tu siguiente reto ya está aquí.' : q.responseMode==='write'?'Escribe el resultado. Puedes usar el modelo si necesitas ayuda.':'Toca una respuesta para avanzar.'}</div>${q.hint ? (q.responseMode==='write'?workbenchHTML(s.trail,q):hintHTML(s,q)) : ''}<div class="game-controls"><span>${s.race?`${raceStats(s).points} puntos · ${raceStats(s).streak} aciertos seguidos`:"Sin límite de tiempo"}</span><button id="hint" class="soft-button" ${q.hint||q.done ? 'disabled' : ''}>${q.hint ? 'Pista abierta' : '✧ Una pista'}</button></div></div>
     ${s.assignment&&q.attempts.length&&(!q.done||requiresAssignedFinish(s))?`<button id="assigned-next" class="primary">${requiresAssignedFinish(s)?'Terminar tarea':'Continuar con el siguiente reto →'}</button>`:''}
@@ -942,7 +948,7 @@ function reasoningGame(s,q) {
     width: 100%;
   }
 }
-</style><section class="game-shell"><div class="game-top"><div><strong>${assigned?esc(s.assignment.title):'El taller de las ideas'}</strong><small>Reto ${s.index+1} de ${count} · ${levelName(q.level)}${assigned?' · tarea v'+s.assignmentVersion:''}</small></div><button id="pause" class="soft-button">Pausar</button></div><div class="progress-track" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${count}" aria-valuenow="${s.index}"><div class="progress-fill" style="width:${s.index/count*100}%"></div></div><div class="question-card reasoning"><div class="question-meta">${esc(q.dimension)}</div><h1 class="word-problem" tabindex="-1">${esc(q.prompt)}</h1>${q.solutionShown||(q.done&&![3,6].includes(s.taskProtocol))?solutionHTML(s,q):''}<div class="answers ${q.labels?'word-answers':''}">${q.options.map(n=>`<button class="answer ${(q.done||q.solutionShown)&&n===q.answer?'correct':''}" data-answer="${n}" ${q.done||q.attempts.includes(n)?'disabled':''}>${esc(optionText(q,n))}</button>`).join('')}</div><div id="feedback" class="feedback" role="status">${q.done?'La elección es correcta.':q.solutionShown?'Observa la solución. Puedes corregir tu respuesta.':q.attempts.length?'Revisa qué relación pide la situación. Puedes pedir una pista.':'Piensa qué te pregunta la situación.'}</div>${q.hint?hintHTML(s,q):''}${s.taskProtocol===6?`<div class="reasoning-support-actions">${reasoningSupportEvent(q,q.events,'scaffold')?'<button data-reasoning-support="scaffold" class="secondary">Solicitar apoyo visual</button>':''}${reasoningSupportEvent(q,q.events,'feedback')?'<button data-reasoning-support="feedback" class="secondary">Revisar esta elección</button>':''}</div>${reasoningScaffoldHTML(q,q.events)}${reasoningFeedbackHTML(q,q.events)}`:''}${q.attempts.length&&!q.done&&!q.solutionShown?'<button id="show-reasoning-solution" class="soft-button">Revisar la solución explicada</button>':''}${assigned?`<label>¿Cómo lo pensaste? (opcional)<textarea id="reasoning-reflection" maxlength="600" rows="2" placeholder="Explica la relación que elegiste. No escribas nombres ni datos personales.">${esc(q.reflection||'')}</textarea></label><p class="micro">Tu docente podrá leer tu explicación. No se califica automáticamente. Puedes continuar después de responder, aunque quede un error.</p>`:''}<div class="game-controls">${!q.done?`<button id="hint" class="soft-button" ${q.hint?'disabled':''}>Una pista</button>`:''}${q.done||(assigned&&q.attempts.length)?`<button id="${assigned?'assigned-next':'next'}" class="primary">${nextLabel} →</button>`:''}</div><p class="micro">Puedes dibujar en papel y explicar cómo lo pensaste.</p></div></section>`;
+</style><section class="game-shell"><div class="game-top"><div><strong>${assigned?esc(s.assignment.title):'Problemas para pensar'}</strong><small>Reto ${s.index+1} de ${count}${assigned?' · tarea v'+s.assignmentVersion:''}</small></div><div class="reasoning-top-actions"><button id="music-toggle" class="soft-button" aria-pressed="${musicOn()}" aria-label="${musicOn()?'Apagar la música':'Encender la música'}">♫<span class="music-label"> Música</span></button><button id="pause" class="soft-button">Pausar</button></div></div><div class="progress-track" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${count}" aria-valuenow="${s.index}"><div class="progress-fill" style="width:${s.index/count*100}%"></div></div><div class="question-card reasoning"><div class="reasoning-prompt"><h1 class="word-problem" tabindex="-1">${esc(q.prompt)}</h1><button class="soft-button listen-button" data-listen-reasoning aria-label="Escuchar el problema y sus opciones">🔊</button></div>${q.solutionShown||(q.done&&![3,6].includes(s.taskProtocol))?solutionHTML(s,q):''}<div class="answers ${q.labels?'word-answers':''}">${q.options.map(n=>`<button class="answer ${(q.done||q.solutionShown)&&n===q.answer?'correct':''}" data-answer="${n}" ${q.done||q.attempts.includes(n)?'disabled':''}>${esc(optionText(q,n))}</button>`).join('')}</div><div id="feedback" class="feedback" role="status">${q.done?'La elección es correcta.':q.solutionShown?'Observa la solución. Puedes corregir tu respuesta.':q.attempts.length?'Revisa qué relación pide la situación. Puedes pedir una pista.':'Piensa qué te pregunta la situación.'}</div>${q.hint?hintHTML(s,q):''}${s.taskProtocol===6?`<div class="reasoning-support-actions">${reasoningSupportEvent(q,q.events,'scaffold')?'<button data-reasoning-support="scaffold" class="secondary">Solicitar apoyo visual</button>':''}${reasoningSupportEvent(q,q.events,'feedback')?'<button data-reasoning-support="feedback" class="secondary">Revisar esta elección</button>':''}</div>${reasoningScaffoldHTML(q,q.events)}${reasoningFeedbackHTML(q,q.events)}`:''}${q.attempts.length&&!q.done&&!q.solutionShown?'<button id="show-reasoning-solution" class="soft-button">Ver cómo se resuelve</button>':''}${assigned?`<label>¿Cómo lo pensaste? (opcional)<textarea id="reasoning-reflection" maxlength="600" rows="2" placeholder="Explica la relación que elegiste. No escribas nombres ni datos personales.">${esc(q.reflection||'')}</textarea></label><p class="micro">Tu docente podrá leer tu explicación. No se califica automáticamente. Puedes continuar después de responder, aunque quede un error.</p>`:''}<div class="game-controls">${!q.done?`<button id="hint" class="soft-button" ${q.hint?'disabled':''}>Una pista</button>`:''}${q.done||(assigned&&q.attempts.length)?`<button id="${assigned?'assigned-next':'next'}" class="primary">${nextLabel} →</button>`:''}</div><p class="micro reasoning-paper">Puedes dibujar en papel y explicar cómo lo pensaste.</p></div></section>`;
 }
 function hintHTML(s, q) {
   if(q.bankId)return `<aside class="hint-box"><p>${esc(q.hintText)}</p></aside>`;
@@ -956,7 +962,9 @@ function solutionHTML(s, q) {
       ? `Al juntar ${q.a} y ${q.b}, obtienes ${q.answer}.`
       : s.trail === "resta"
         ? `Si a ${q.a} le quitas ${q.b}, quedan ${q.answer}.`
-        : `${q.a} grupos de ${q.b} contienen ${q.answer} en total.`;
+        : s.trail === "division"
+          ? `Si repartes ${q.a} en ${q.b} ${q.b === 1 ? "grupo" : "grupos iguales"}, a cada grupo le ${q.answer === 1 ? "toca" : "tocan"} ${q.answer}. Comprueba: ${q.b} × ${q.answer} = ${q.a}.`
+          : `${q.a} grupos de ${q.b} contienen ${q.answer} en total.`;
   return `<section class="solution-callout" tabindex="-1" aria-label="Solución del ejercicio"><span>¡Descubramos la respuesta!</span><strong>¡${q.a} ${TRAILS[s.trail].symbol} ${q.b} = ${q.answer}!</strong><p>${explanation}</p><p class="solution-action">${s.completedAt ? "Este reto ya quedó registrado. Revisa la solución." : requiresAssignedFinish(s) ? (q.done ? "Cuando quieras, pulsa Terminar tarea." : "Puedes corregir o terminar la tarea sin corregir.") : q.done ? "Ya puedes continuar." : `Ahora ${q.responseMode==='write'?'escribe':'toca'} el ${q.answer} para comprobarlo.`}</p></section>`;
 }
 function finished() {
@@ -997,6 +1005,7 @@ function render(persistState = true) {
   const requestedRoute = location.hash.slice(1) || "explorar";
   const route = activeProfile || requestedRoute === 'acerca' ? requestedRoute : 'perfiles';
   document.body.classList.toggle('reasoning-playing',route==='jugar'&&state.current?.trail==='razonar');
+  syncMusic();
   document.body.classList.toggle('project-playing',route==='taller'||route==='mision'||route==='jugar'&&state.current?.taskProtocol===5);
   $('#profile-switch').textContent = activeProfile ? activeProfile.name + ' · Cambiar' : 'Entrar / Crear perfil';
   $('#profile-switch').setAttribute('aria-label', activeProfile ? 'Perfil activo: '+activeProfile.name+'. Cambiar perfil' : 'Entrar o crear perfil');
@@ -1039,7 +1048,7 @@ function render(persistState = true) {
   document.body.classList.toggle('project-active',!!main.querySelector('.project-game'));
   if(route==='rapido')bindRio(main,state,rioContext());
   if(route==='progreso'&&(state.rounds||[]).length){
-    const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',tablas20:'Tablas ampliadas'};
+    const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',division:'División',tablas20:'Tablas ampliadas'};
     const recent=state.rounds.slice(-6).reverse();
     main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${r.result.solved} aciertos${r.assignment?' · tarea':''}</p></div><span class="pill">${r.result.rank}º</span></div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
     $('#export-rounds').addEventListener('click',()=>download('sendero-rondas.json',JSON.stringify({schema:ROUND_REPORT_SCHEMA,profile:state.profile,rounds:state.rounds},null,2),'application/json'));
@@ -1088,7 +1097,7 @@ function render(persistState = true) {
     announce("Ayuda abierta. " + (main.querySelector(".hint-box p,.arithmetic-workbench p")?.textContent||''));
   });
   main.querySelector('#written-answer')?.addEventListener('submit',e=>{e.preventDefault();const n=Number(new FormData(e.currentTarget).get('result'));answer(n);});
-  main.querySelectorAll('[data-explore]').forEach(b=>b.addEventListener('click',()=>{const q=state.current.questions[state.current.index];q.exploreCount=Math.max(0,Math.min(state.current.trail==='resta'?q.a:Math.max(20,q.b),(q.exploreCount||0)+Number(b.dataset.explore)));save();render(false);main.querySelector(`[data-explore="${b.dataset.explore}"]`)?.focus({preventScroll:true});}));
+  main.querySelectorAll('[data-explore]').forEach(b=>b.addEventListener('click',()=>{const q=state.current.questions[state.current.index];q.exploreCount=Math.max(0,Math.min(state.current.trail==='resta'?q.a:state.current.trail==='division'?q.a:Math.max(20,q.b),(q.exploreCount||0)+Number(b.dataset.explore)));save();render(false);main.querySelector(`[data-explore="${b.dataset.explore}"]`)?.focus({preventScroll:true});}));
   flushReflection=bindBufferedReflection(main.querySelector('#reasoning-reflection'),state.current?.questions?.[state.current.index],()=>{save();return storageOK;});
   for(const type of ['scaffold','feedback'])main.querySelector('[data-reasoning-support="'+type+'"]')?.addEventListener('click',()=>{const q=state.current.questions[state.current.index];stopTimer();if(recordReasoningSupport(q,type)){save();if(storageOK){render(false);announce(type==='scaffold'?'Apoyo visual solicitado.':'Orientación de la elección solicitada.');}else{q.events.pop();announce('No se pudo guardar la solicitud de apoyo. Conserva una copia antes de salir.');}}});
   main.querySelector('#show-reasoning-solution')?.addEventListener('click',()=>{const q=state.current.questions[state.current.index];recordSolution(q);if(![3,6].includes(q.supportProtocol))q.hint=true;save();render(false);main.querySelector('.solution-callout')?.focus();});
@@ -1138,11 +1147,22 @@ function render(persistState = true) {
   if(['explorar','progreso'].includes(route)&&activeProfile?.role==='student'&&state.classroom?.tasks?.length){main.insertAdjacentHTML('afterbegin','<section class="panel">'+taskListHTML(state,false)+'</section>');main.firstElementChild.querySelectorAll('[data-trail]').forEach(b=>b.addEventListener('click',()=>begin(b.dataset.trail)));}
   main.querySelectorAll('[data-assignment]').forEach(b=>b.addEventListener('click',()=>{const task=state.classroom.tasks.find(t=>isAssignedTask(t)&&t.id===b.dataset.assignment&&t.version===Number(b.dataset.version));if(task)openAssignedTask(task);}));
   if(route==='jugar' && state.current && state.current.taskProtocol!==5 && !needsRaceStart(state.current)) {
-    main.querySelector('.game-controls')?.insertAdjacentHTML('beforeend','<button id="read-problem" class="soft-button">Escuchar</button>');
+    if(state.current.trail!=='razonar')main.querySelector('.game-controls')?.insertAdjacentHTML('beforeend','<button id="read-problem" class="soft-button">Escuchar</button>');
+    main.querySelector('[data-listen-reasoning]')?.addEventListener('click',()=>{
+      const q=state.current.questions[state.current.index];
+      const text=`${q.prompt} Opciones: ${q.options.map(n=>optionText(q,n)).join('; ')}.`;
+      if(!narrate(text))$('#feedback').textContent='Este dispositivo no tiene una voz en español. Pide a alguien que te lea el problema.';
+    });
+    $('#music-toggle')?.addEventListener('click',e=>{
+      if(!state.sound){state.sound=true;state.music=true;}else state.music=state.music===false;
+      save();e.currentTarget.setAttribute('aria-pressed',String(musicOn()));e.currentTarget.setAttribute('aria-label',musicOn()?'Apagar la música':'Encender la música');
+      $('#sound').setAttribute('aria-pressed',String(state.sound));$('#sound').setAttribute('aria-label',state.sound?'Desactivar sonidos':'Activar sonidos');
+      syncMusic();
+    });
     if (state.current.race) main.querySelector('.question-card').insertAdjacentHTML('beforeend', raceSettings());
     $('#read-problem')?.addEventListener('click',()=>{
       const q=state.current.questions[state.current.index];stopTimer(true);save();
-      const text=q.bankId?q.prompt:`${q.a} ${state.current.trail==='suma'?'más':state.current.trail==='resta'?'menos':'por'} ${q.b}. ¿Cuánto es?`;
+      const text=q.bankId?q.prompt:`${q.a} ${OPERATIONS[state.current.trail]?.word||'por'} ${q.b}. ¿Cuánto es?`;
       if(!narrateLocally(text,()=>startTimer())) {announce('No hay una voz española sin conexión instalada. Pide a alguien que lea el ejercicio.');$('#feedback').textContent='No hay voz española local disponible en este dispositivo.';startTimer();}
     });
   }
@@ -1181,7 +1201,6 @@ function goGame() {
 function begin(trail,bankOnly=false,task=null) {
   resumeRequired=false;
   if(task&&!isAssignedTask(task))throw Error('Tarea no compatible.');
-  if(trail==='razonar'&&!bankOnly&&!task){stopTimer(true);save();location.hash='#taller';return;}
   if(!activeProfile){location.hash="#perfiles";return;}
   if (state.current) {
     const sameTask=task?assignmentMatches(state.current,task):!state.current.assignment;
@@ -1432,6 +1451,7 @@ $("#sound").addEventListener("click", () => {
   save();
   tone(true);
   syncRaceAudio();
+  syncMusic();
   if($('#launch-sound')){
     $('#launch-sound').textContent=state.sound?'♪ Sonido activado':'♪ Activar sonidos';
     $('#launch-sound').setAttribute('aria-pressed',String(state.sound));
@@ -1459,6 +1479,7 @@ document.addEventListener("visibilitychange", () => {
     stopTimer(true);
     save();
   } else startTimer();
+  syncMusic();
 });
 window.addEventListener("pagehide", () => {
   resetLaunch();
@@ -1517,7 +1538,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-razonamiento-c23`);
+    const cache = await caches.open(`sendero-${VERSION}-division-banco-c24`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
@@ -1527,7 +1548,7 @@ async function offline() {
       "./app.js",
       "./core.js",
       "./style.css",
-      "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js",
+      "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js", "./music.js",
       "./race-finish.js",
       "./race-start.js", "./race-start.css",
       "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./project-fit.css", "./learning-review.js",
@@ -1539,6 +1560,7 @@ async function offline() {
       "./fluency.js",
       "./bank.js",
       "./bank-data.js",
+      "./bank-v05.js",
       "./practice.js",
     ];
     return (

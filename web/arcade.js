@@ -8,7 +8,7 @@ export const ROUND_SCHEMA = 'sendero.round.v1';
 // Protocolo 2: carrera competitiva (todos avanzan; los rivales se ajustan al ritmo vivo del niño).
 // El protocolo 1 (compuertas que se acercan) se sigue aceptando para rondas ya guardadas.
 export const ROUND_PROTOCOL = 2;
-export const ARCADE_TRAILS = ['suma', 'resta', 'multi', 'tablas20'];
+export const ARCADE_TRAILS = ['suma', 'resta', 'multi', 'division', 'tablas20'];
 export const ROUND_KINDS = Object.freeze({
   meta: {name: 'Carrera a la meta', short: 'Primero en llegar', seconds: null, target: 12},
   tiempo: {name: 'Río rápido', short: '60 segundos', seconds: 60, target: null},
@@ -53,7 +53,7 @@ export function seededRandom(seed) {
 }
 
 export function expectedAnswer(trail, a, b) {
-  return trail === 'suma' ? a + b : trail === 'resta' ? a - b : a * b;
+  return trail === 'suma' ? a + b : trail === 'resta' ? a - b : trail === 'division' ? (b > 0 && a % b === 0 ? a / b : NaN) : a * b;
 }
 
 // Respuestas rápidas y sin ayuda de partidas previas del mismo camino. Solo
@@ -320,7 +320,7 @@ export function validateRound(r) {
   if (!r.result || !int(r.result.rank, 1, 4) || !int(r.result.solved, 0, MAX_QUESTIONS)) fail();
   if (!Array.isArray(r.questions) || r.questions.length > MAX_QUESTIONS) fail();
   if (r.enrollment !== undefined && !validEnrollment(r.enrollment)) fail();
-  const maxOperand = r.trail === 'tablas20' ? 20 : 50;
+  const maxOperand = r.trail === 'tablas20' ? 20 : r.trail === 'division' ? 100 : 50;
   for (const q of r.questions) {
     if (!q || !int(q.a, 0, maxOperand) || !int(q.b, 0, maxOperand) || q.answer !== expectedAnswer(r.trail, q.a, q.b) || !int(q.level, 1, 4)) fail('Ronda con un reto no válido.');
     if (!Array.isArray(q.options) || q.options.length !== 4 || !q.options.includes(q.answer) || new Set(q.options).size !== 4 || !q.options.every((n) => int(n, 0, 2500))) fail('Ronda con opciones no válidas.');

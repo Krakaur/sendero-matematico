@@ -1,6 +1,8 @@
-# Sendero Matemático · Web 0.26.0
+# Sendero Matemático · Web 0.27.0
 
 [Jugar la versión web vigente](https://krakaur.github.io/sendero-matematico/) · [Android 14–16](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-Nativo-0.4.0.apk) · [Windows x64](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-0.4.0-Windows-x64.exe) · [Para docentes](https://krakaur.github.io/sendero-matematico/docentes.html)
+
+La web 0.27.0 agrega el camino de la división («El arroyo de los repartos») en todos los juegos aritméticos y renueva el razonamiento: banco 0.5.0 con los tipos de problema de la SEP, distractores que dicen qué error se cometió, punto decimal y léxico de México; talleres con varias consignas y explicaciones que no delatan la correcta; «Problemas para pensar» con entrada propia, botón 🔊 y música original para pensar. [Ciclo C24](docs/C24-DIVISION-Y-BANCO.md).
 
 La web 0.26.0 pone cada taller y la misión en una sola pantalla: consigna, modelo y «Comprobar» a la vista, botón 🔊 para escuchar las consignas y menos texto para leer. [Ciclo C22](docs/C22-TALLERES-SIMPLES.md).
 

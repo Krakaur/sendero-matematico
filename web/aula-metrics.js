@@ -4,6 +4,7 @@ export const OPERATIONS = [
   {id: 'suma', name: 'Sumas', symbol: '+'},
   {id: 'resta', name: 'Restas', symbol: '−'},
   {id: 'multi', name: 'Multiplicación', symbol: '×'},
+  {id: 'division', name: 'División', symbol: '÷'},
   {id: 'tablas20', name: 'Tablas ampliadas', symbol: '×'},
 ];
 // Umbrales explicados una sola vez en «Cómo leer estos datos».

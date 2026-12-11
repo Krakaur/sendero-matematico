@@ -15,7 +15,7 @@ export function seededRandom(seed) {
 export function validConfig(c) {
   return (
     !!c &&
-    ["suma", "resta", "multi", "tablas20", "razonar"].includes(c.trail) &&
+    ["suma", "resta", "multi", "division", "tablas20", "razonar"].includes(c.trail) &&
     Number.isInteger(c.level) &&
     c.level >= 1 &&
     c.level <= 4 &&

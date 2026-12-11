@@ -32,8 +32,18 @@ export function playMotif(context, event, volume = .65, output = context.destina
   }
 }
 
+import { StudyMusic } from './music.js';
+
 export class RiverAudio {
-  constructor() { this.context = null; this.ambience = null; this.effects = null; }
+  constructor() { this.context = null; this.ambience = null; this.effects = null; this.studyMusic = null; }
+  // C24: música original para pensar; una sola instancia, se detiene al salir.
+  music(enabled, volume = .5) {
+    if (!enabled) { this.studyMusic?.stop(); this.studyMusic = null; return; }
+    const context = this.unlock();
+    if (!context) return;
+    if (!this.studyMusic) { this.studyMusic = new StudyMusic(context, context.destination, {volume}); this.studyMusic.start(); }
+    else this.studyMusic.setVolume(volume);
+  }
   unlock() {
     try {
       this.context ??= new (window.AudioContext || window.webkitAudioContext)();
@@ -55,6 +65,7 @@ export class RiverAudio {
   mute() {
     if (this.effects) this.effects.gain.value = 0;
     this.river(false);
+    this.music(false);
   }
   river(enabled, volume = .2) {
     if (!enabled) {

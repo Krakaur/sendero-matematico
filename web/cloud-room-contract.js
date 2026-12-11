@@ -22,7 +22,7 @@ export const liveBytes=x=>new TextEncoder().encode(typeof x==='string'?x:JSON.st
 export function liveShape(x,keys,optional=[]){liveAssert(x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k)||optional.includes(k))&&keys.every(k=>Object.hasOwn(x,k)),'shape');return x;}
 const integer=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
 const iso=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString()===x;
-export function validateLiveConfig(c){liveShape(c,['trail','level','circuit','mode']);liveAssert(['suma','resta','multi','tablas20'].includes(c.trail)&&integer(c.level,1,4)&&['bosque','islas','cascada'].includes(c.circuit)&&['race','coop'].includes(c.mode),'config');return c;}
+export function validateLiveConfig(c){liveShape(c,['trail','level','circuit','mode']);liveAssert(['suma','resta','multi','division','tablas20'].includes(c.trail)&&integer(c.level,1,4)&&['bosque','islas','cascada'].includes(c.circuit)&&['race','coop'].includes(c.mode),'config');return c;}
 function rng(seed){let n=seed>>>0;return()=>{n=(n+0x6d2b79f5)>>>0;let t=Math.imul(n^(n>>>15),n|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 // Frozen version 1 generator; future changes require another content/condition version.
 export function liveDeck(config,seed){
@@ -30,12 +30,15 @@ export function liveDeck(config,seed){
   const random=rng(seed),seen=new Set(),deck=[];
   for(let i=0;i<8;i++){
     let a,b,key;
-    const maximum=(config.trail==='suma'||config.trail==='resta'?[10,20,50,100]:config.trail==='tablas20'?[5,10,15,20]:[3,5,8,12])[config.level-1];
-    for(let tries=0;tries<100;tries++){a=1+Math.floor(random()*maximum);b=1+Math.floor(random()*maximum);if(config.trail==='resta'&&b>a)[a,b]=[b,a];key=`${a}:${b}`;if(!seen.has(key))break;}
-    seen.add(key);const op=config.trail==='suma'?'+':config.trail==='resta'?'−':'×',answer=op==='+'?a+b:op==='−'?a-b:a*b;
+    const maximum=(config.trail==='suma'||config.trail==='resta'?[10,20,50,100]:config.trail==='tablas20'?[5,10,15,20]:config.trail==='division'?[3,5,8,10]:[3,5,8,12])[config.level-1];
+    for(let tries=0;tries<100;tries++){a=1+Math.floor(random()*maximum);b=1+Math.floor(random()*maximum);if(config.trail==='resta'&&b>a)[a,b]=[b,a];
+     // División (C24): b grupos y cociente acotados; el dividendo es exacto. Los demás caminos conservan el generador v1.
+     if(config.trail==='division')a*=b;
+     key=`${a}:${b}`;if(!seen.has(key))break;}
+    seen.add(key);const op=config.trail==='suma'?'+':config.trail==='resta'?'−':config.trail==='division'?'÷':'×',answer=op==='+'?a+b:op==='−'?a-b:op==='÷'?a/b:a*b;
     const choices=new Set([answer]);for(const value of [answer+1,Math.max(0,answer-1),answer+2,answer+3]){choices.add(value);if(choices.size===4)break;}
     const options=[...choices];for(let j=3;j>0;j--){const k=Math.floor(random()*(j+1));[options[j],options[k]]=[options[k],options[j]];}
-    deck.push({id:`cloud1-${i+1}`,a,b,prompt:`${a} ${op} ${b}`,answer,options,hint:op==='+'?'Puedes reunir las dos cantidades por partes.':op==='−'?'Puedes contar la distancia entre las cantidades.':'Puedes organizar grupos iguales y sumar sus cantidades.'});
+    deck.push({id:`cloud1-${i+1}`,a,b,prompt:`${a} ${op} ${b}`,answer,options,hint:op==='+'?'Puedes reunir las dos cantidades por partes.':op==='−'?'Puedes contar la distancia entre las cantidades.':op==='÷'?'Reparte en grupos iguales y comprueba con una multiplicación.':'Puedes organizar grupos iguales y sumar sus cantidades.'});
   }
   return deck;
 }

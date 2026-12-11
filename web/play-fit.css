@@ -114,3 +114,48 @@ body.rio-playing .profile-bar { display: none; }
    sits above it instead of over it (regression of C21). */
 body:not(.arcade-playing):not(.rio-playing):not(.project-playing) .finish-actions,
 body:not(.arcade-playing):not(.rio-playing):not(.project-playing) .button-row:has(> #play-again) { bottom: 92px; background: #fbf8ec; }
+
+/* C24: «Problemas para pensar» en una sola pantalla, como «A mi ritmo»: primero el
+   problema y las opciones; 🔊 junto al enunciado; sin etiquetas internas. */
+body.reasoning-playing .profile-bar,
+body.reasoning-playing .topbar .brand,
+body.reasoning-playing .topbar .together-link,
+body.reasoning-playing .topbar #offline-badge { display: none; }
+body.reasoning-playing .topbar {
+  position: fixed; z-index: 20; top: 8px; width: auto; max-width: none; margin: 0;
+  right: max(24px, calc((100vw - 1200px) / 2 + 24px)); padding: 0; background: none; box-shadow: none; border: 0;
+}
+body.reasoning-playing #main { padding-top: 8px; }
+body.reasoning-playing .game-shell > .game-top { padding-right: 58px; align-items: center; }
+.reasoning-top-actions { display: flex; gap: 8px; align-items: center; }
+#music-toggle { min-width: 48px; min-height: 44px; font-size: 1.25rem; padding: 0 10px; }
+#music-toggle[aria-pressed="true"] { background: #1f5a4a; color: #fff; border-color: #1f5a4a; }
+.reasoning-prompt { display: flex; gap: 10px; align-items: flex-start; }
+.reasoning-prompt .word-problem { flex: 1; margin: 0; font-size: clamp(1.15rem, 1.6vw + .75rem, 1.85rem); line-height: 1.28; }
+.listen-button { flex: none; min-width: 48px; min-height: 48px; padding: 0; font-size: 1.3rem; }
+@media (max-width: 650px), (max-height: 760px) {
+  body.reasoning-playing .topbar { right: 12px; }
+  body.reasoning-playing .question-card.reasoning { padding: 14px 14px 12px; gap: 10px; }
+  body.reasoning-playing .reasoning .answers { gap: 8px; margin-top: 4px; }
+  body.reasoning-playing .reasoning .answers .answer { min-height: 54px; padding-block: 6px; }
+  body.reasoning-playing .reasoning-paper { display: none; }
+  body.reasoning-playing .reasoning .feedback { margin: 2px 0; font-size: .95rem; }
+  body.reasoning-playing .game-shell .progress-track { margin-block: 6px; }
+}
+@media (max-width: 650px) {
+  body.reasoning-playing .reasoning-prompt .word-problem { font-size: 1.15rem; }
+  body.reasoning-playing .reasoning .answers:not(.word-answers) .answer { font-size: 1.5rem; }
+  body.reasoning-playing .reasoning .word-answers .answer { font-size: .98rem; min-height: 48px; }
+  body.reasoning-playing .reasoning .game-controls { gap: 8px; }
+}
+body.reasoning-playing .game-shell > .game-top > div:first-child { min-width: 0; flex: 1; }
+@media (max-width: 650px) {
+  body.reasoning-playing .game-shell > .game-top strong { font-size: 1rem; line-height: 1.2; }
+  .music-label { display: none; }
+}
+body.reasoning-playing .game-shell > .game-top small { white-space: nowrap; }
+@media (max-width: 380px) {
+  body.reasoning-playing .game-shell > .game-top strong { font-size: .9rem; }
+  body.reasoning-playing .game-shell > .game-top { padding-right: 52px; gap: 6px; }
+  #music-toggle, body.reasoning-playing #pause { min-width: 44px; padding-inline: 8px; }
+}

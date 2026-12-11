@@ -19,3 +19,4 @@ output/
 server/private/
 .wrangler/
 .dev.vars*
+tools/qa-condiciones/__pycache__/

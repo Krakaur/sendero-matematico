@@ -115,7 +115,14 @@ function shuffled(a, rng) {
   }
   return a;
 }
-export function mission(kind, level, seed) {
+// C24: contenido 2 de los talleres libres. El contenido 1 queda congelado para validar
+// sesiones anteriores; las tareas asignadas usan su propio módulo (assigned-workshop.js).
+export const WORKSHOP_CONTENT_VERSION = 2;
+export function mission(kind, level, seed, version = 1) {
+  return version === 2 ? missionV2(kind, level, seed) : missionV1(kind, level, seed);
+}
+export const missionFor = (session, kind, seed) => mission(kind, session.level, seed, session.contentVersion || 1);
+function missionV1(kind, level, seed) {
   if (
     !Object.hasOwn(PROJECTS, kind) ||
     !Number.isInteger(level) ||
@@ -235,6 +242,175 @@ export function mission(kind, level, seed) {
   m.reason = m.reasons.indexOf(correct);
   return m;
 }
+const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+// Tres explicaciones con la misma forma y con números; solo una describe bien el modelo.
+function reasonsOf(m, correct, wrong, rng) {
+  const all = [correct, ...wrong];
+  if (new Set(all).size !== 3) throw Error("Explicaciones repetidas.");
+  m.reasons = shuffled(all, rng);
+  m.reason = m.reasons.indexOf(correct);
+  return m;
+}
+function missionV2(kind, level, seed) {
+  if (!Object.hasOwn(PROJECTS, kind) || !Number.isInteger(level) || level < 1 || level > 4 || !Number.isInteger(seed) || seed < 0 || seed > 4294967295)
+    throw Error("Misión no válida.");
+  // Semillas consecutivas no deben dar retos casi iguales: se mezclan antes de usarlas.
+  let h = (seed ^ 0x5bd1e995) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h ^= h >>> 16;
+  const rng = randomSource(h >>> 0),
+    int = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1)),
+    two = (lo, hi) => { const a = int(lo, hi); let b = int(lo, hi); if (b === a) b = a === hi ? a - 1 : a + 1; return [a, b]; };
+  const m = { kind, level, seed, version: 2 };
+  if (kind === "balance") {
+    const [lo, hi] = [[2, 6], [5, 12], [10, 25], [18, 30]][level - 1];
+    const a = int(lo, hi), b = int(lo, hi);
+    Object.assign(m, { a, b, total: a + b, initial: { value: 0 } });
+    const v = pick([
+      { unit: "piedras", both: "los dos lados quedan", one: "el lado derecho queda", text: `La balanza del puente necesita ${a + b} piedras de cada lado. A la derecha ya hay ${a}. Añade piedras hasta equilibrarla.` },
+      { unit: "canicas", both: "Itzel y Leo quedan", one: "Itzel queda", text: `Itzel quiere tener tantas canicas como Leo, que tiene ${a + b}. Ella ya tiene ${a}. Añade las canicas que le faltan.` },
+      { unit: "semillas", both: "la bolsa queda", one: "la bolsa queda", text: `Una bolsa debe llevar ${a + b} semillas y ya lleva ${a}. Añade las semillas que faltan para completarla.` },
+    ], rng);
+    m.unit = v.unit; m.prompt = v.text;
+    m.hint = `Cuenta desde ${a} hasta llegar a ${a + b}. Lo que añadas es lo que faltaba.`;
+    return reasonsOf(m, `${a} + ${b} = ${a + b}: ${v.both} con ${a + b}.`,
+      [`${a + b} + ${a} = ${2 * a + b}: ${v.both} con ${2 * a + b}.`, `${a + b} − ${a} = ${b}: ${v.one} con ${b}.`], rng);
+  }
+  if (kind === "sharing") {
+    const a = [2, 3, int(3, 4), 4][level - 1];
+    let b = int(...[[2, 4], [3, 6], [4, 6], [5, 7]][level - 1]);
+    if (b === a) b++;
+    Object.assign(m, { a, b, total: a * b, initial: { baskets: Array(a).fill(0) } });
+    const v = pick([
+      { item: "mangos", container: "Cesta", text: `Reparte ${a * b} mangos entre ${a} cestas. Usa todos y deja la misma cantidad en cada cesta.` },
+      { item: "lápices", container: "Estuche", text: `Hay ${a * b} lápices para ${a} estuches. Pon la misma cantidad en cada estuche sin que sobre ninguno.` },
+      { item: "semillas", container: "Maceta", text: `Siembra ${a * b} semillas en ${a} macetas, la misma cantidad en cada una. No debe sobrar ninguna.` },
+    ], rng);
+    Object.assign(m, { item: v.item, container: v.container, prompt: v.text });
+    m.hint = `Da uno a cada ${v.container.toLowerCase()} por turno hasta que no quede nada por repartir.`;
+    const c = v.container.toLowerCase();
+    return reasonsOf(m, `${a * b} ÷ ${a} = ${b}: cada ${c} tiene ${b} y no sobra nada.`,
+      [`${a * b} − ${a} = ${a * b - a}: cada ${c} tiene ${a * b - a} y no sobra nada.`, `${a * b} ÷ ${b} = ${a}: cada ${c} tiene ${a} y no sobra nada.`], rng);
+  }
+  if (kind === "array" || kind === "measure") {
+    let [a, b] = two(...[[2, 4], [3, 6], [4, 8], [5, 10]][level - 1]);
+    if (kind === "measure" && a < b) [a, b] = [b, a];
+    if (kind === "measure" && a * b === 2 * (a + b)) a = a === 10 ? 9 : a + 1;
+    Object.assign(m, { a, b, initial: kind === "array" ? { rows: 1, columns: 1 } : { rows: 1, columns: 1, value: 0 } });
+    if (kind === "array") {
+      const v = pick([
+        { item: "plantas", text: `Organiza el vivero en ${a} filas con ${b} plantas en cada fila.` },
+        { item: "sillas", text: `Acomoda las sillas del patio en ${a} filas de ${b} sillas cada una.` },
+        { item: "huevos", text: `Un cartón grande tiene ${a} filas con ${b} huevos en cada fila. Constrúyelo.` },
+      ], rng);
+      Object.assign(m, { item: v.item, prompt: v.text, hint: "Las filas van de lado a lado. Primero ajusta cuántas filas hay y después cuántos hay en cada fila." });
+      return reasonsOf(m, `Son ${a} filas de ${b}: ${a} × ${b} = ${a * b} ${v.item}.`,
+        [`Son ${a} filas de ${b}: ${a} + ${b} = ${a + b} ${v.item}.`, `Son ${b} filas de ${a}: ${b} × ${a} = ${a * b} ${v.item}.`], rng);
+    }
+    const v = pick([
+      { unit: "tramos de cerca", text: `El huerto mide ${a} cuadros de largo y ${b} de ancho. Constrúyelo y cuenta cuántos tramos de cerca lo rodean.` },
+      { unit: "tramos de listón", text: `Un mantel mide ${a} cuadros de largo y ${b} de ancho. Constrúyelo y cuenta cuántos tramos de listón van en toda su orilla.` },
+      { unit: "tramos de alambre", text: `El corral mide ${a} cuadros de largo y ${b} de ancho. Constrúyelo y cuenta cuántos tramos de alambre se necesitan para rodearlo.` },
+    ], rng);
+    Object.assign(m, { unit: v.unit, prompt: v.text, hint: "La orilla recorre los cuatro lados. Los cuadros de adentro son la superficie, no la orilla." });
+    return reasonsOf(m, `Conté la orilla: ${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} tramos.`,
+      [`Conté los cuadros: ${a} × ${b} = ${a * b} tramos de orilla.`, `Conté dos lados: ${a} + ${b} = ${a + b} tramos de orilla.`], rng);
+  }
+  if (kind === "fraction") {
+    const whole = pick([["pan", "Un pan", "dividido", "del pan"], ["tortilla", "Una tortilla", "dividida", "de la tortilla"], ["amaranto", "Una barra de amaranto", "dividida", "de la barra"]], rng);
+    m.whole = whole[0];
+    const of = whole[3];
+    if (level === 4) {
+      const [n, d] = pick([[1, 2], [3, 4], [1, 4]], rng);
+      m.parts = 8; m.take = n * (8 / d);
+      m.prompt = `${whole[1]} está ${whole[2]} en 8 partes iguales. Separa ${n}/${d} para el picnic.`;
+      m.hint = `Piensa cuántas de las 8 partes forman ${n}/${d}. Cada ${d === 2 ? "medio" : "cuarto"} son ${8 / d} partes.`;
+      m.initial = { selected: [] };
+      return reasonsOf(m, `Tomé ${m.take} de las 8 partes: ${m.take}/8 es lo mismo que ${n}/${d}.`,
+        [`Tomé ${n} de las 8 partes: ${n}/8 es lo mismo que ${n}/${d}.`, `Tomé ${d} de las 8 partes: ${d}/8 es lo mismo que ${n}/${d}.`], rng);
+    }
+    m.parts = pick([[3, 4], [4, 6], [6, 8]][level - 1], rng);
+    do m.take = int(1, m.parts - 1); while (2 * m.take === m.parts || m.parts - m.take === 1 && m.take === 1);
+    m.prompt = `${whole[1]} está ${whole[2]} en ${m.parts} partes iguales. Separa ${m.take}/${m.parts} para el picnic.`;
+    m.hint = "El número de abajo dice en cuántas partes iguales está dividido. El de arriba, cuántas separas.";
+    m.initial = { selected: [] };
+    const t = m.take, p = m.parts;
+    return reasonsOf(m, `Tomé ${t} de las ${p} partes iguales: ${t}/${p} ${of}.`,
+      [`Tomé ${t} de las ${p} partes iguales: ${p}/${t} ${of}.`, `Tomé ${t} de las ${p} partes iguales: ${t}/${p - t} ${of}.`], rng);
+  }
+  if (kind === "data") {
+    const set = pick([
+      ["la cosecha", ["Peras", "Manzanas", "Ciruelas"], "as"],
+      ["la pesca del día", ["Robalos", "Pargos", "Jureles"], "os"],
+      ["los animales del rancho", ["Gallinas", "Cabras", "Vacas"], "as"],
+      ["los útiles del salón", ["Lápices", "Cuadernos", "Colores"], "os"],
+    ], rng);
+    const [lo, hi] = [[2, 9], [5, 15], [8, 22], [12, 28]][level - 1];
+    let values;
+    do values = [int(lo, hi), int(lo, hi), int(lo, hi)]; while (new Set(values).size < 3);
+    const ask = shuffled([0, 1, 2], rng).slice(0, 2).sort((x, y) => values[y] - values[x]);
+    const [i, j] = ask, k = [0, 1, 2].find((n) => !ask.includes(n));
+    const total = level >= 2 && rng() < 0.4;
+    m.values = values; m.categories = set[1]; m.ask = ask; m.question = total ? "total" : "diferencia";
+    m.expected = total ? values[i] + values[j] : values[i] - values[j];
+    m.a = values[j]; m.b = m.expected;
+    m.initial = { selected: [], value: 0 };
+    const [ci, cj, ck] = [set[1][i], set[1][j], set[1][k]].map((c) => c.toLowerCase());
+    m.prompt = total
+      ? `Observa ${set[0]}. Selecciona ${ci} y ${cj}; después representa cuánt${set[2]} hay entre ${ci} y ${cj}.`
+      : `Observa ${set[0]}. Selecciona ${ci} y ${cj}; después representa cuánt${set[2]} ${ci} más hay que ${cj}.`;
+    m.hint = total ? "Usa solo las dos categorías que pide el problema y júntalas." : "Usa solo las dos categorías que pide el problema. La diferencia es la parte que no tiene pareja.";
+    const vi = values[i], vj = values[j], vk = values[k];
+    if (total) return reasonsOf(m, `Junté ${ci} y ${cj}: ${vi} + ${vj} = ${vi + vj}.`,
+      [`Junté ${ci} y ${ck}: ${vi} + ${vk} = ${vi + vk}.`, `Junté ${ci} y ${cj}: ${vi} − ${vj} = ${vi - vj}.`], rng);
+    return reasonsOf(m, `Comparé ${ci} y ${cj}: ${vi} − ${vj} = ${vi - vj}.`,
+      [`Comparé ${ci} y ${cj}: ${vi} + ${vj} = ${vi + vj}.`, `Comparé ${ci} y ${ck}: ${Math.max(vi, vk)} − ${Math.min(vi, vk)} = ${Math.abs(vi - vk)}.`], rng);
+  }
+  if (kind === "pattern") {
+    const down = level >= 3 && rng() < 0.5;
+    const step = int(...[[1, 2], [2, 4], [3, 6], [5, 10]][level - 1]);
+    const a = down ? int(5 * step + 2, 5 * step + 20) : int(2, 6 + 2 * level);
+    m.a = a; m.step = down ? -step : step;
+    m.sequence = [a, a + m.step, a + 2 * m.step];
+    const n1 = a + 3 * m.step, n2 = a + 4 * m.step, last = m.sequence[2];
+    m.tiles = shuffled([...new Set([n1, n2, last + m.step + Math.sign(m.step), n2 + m.step, last - m.step, n1 + 1])].filter((n) => n > 0 && n !== last), rng).slice(0, 6);
+    if (!m.tiles.includes(n1) || !m.tiles.includes(n2)) throw Error("Fichas incompletas.");
+    m.initial = { selected: [] };
+    m.prompt = pick([
+      `Las luces del sendero se encienden en este orden: ${m.sequence.join(", ")}. Coloca los dos números que siguen.`,
+      `Luma salta sobre piedras numeradas: ${m.sequence.join(", ")}. Si salta siempre igual, ¿en qué piedras caerá después? Colócalas en orden.`,
+      `Las casas de la calle tienen estos números: ${m.sequence.join(", ")}. Coloca los números de las dos casas que siguen.`,
+    ], rng);
+    m.hint = "Fíjate cuánto cambia de un número al siguiente. Mantén el mismo cambio.";
+    const verb = down ? "baja" : "sube", other = down ? "sube" : "baja";
+    return reasonsOf(m, `Cada paso ${verb} ${step}: después de ${last} vienen ${n1} y ${n2}.`,
+      [`Cada paso ${verb} ${step + 1}: después de ${last} vienen ${last + (step + 1) * Math.sign(m.step)} y ${last + 2 * (step + 1) * Math.sign(m.step)}.`,
+        `Cada paso ${other} ${step}: después de ${last} vienen ${last - m.step} y ${last - 2 * m.step}.`], rng);
+  }
+  // route
+  const v = pick([
+    { unit: "pasos", text: (t) => `Lleva provisiones al refugio. Elige un tramo en cada etapa para caminar exactamente ${t} pasos.` },
+    { unit: "pesos", text: (t) => `En el tianguis compras una cosa en cada puesto. Elige para gastar exactamente ${t} pesos.` },
+    { unit: "metros", text: (t) => `La lancha recorre tres tramos del río. Elige uno en cada parte para avanzar exactamente ${t} metros.` },
+  ], rng);
+  // Separaciones 1, w y w² (en orden aleatorio): cada total se forma de una sola manera.
+  const width = level >= 3 ? 3 : 2, unit = int(1, level >= 3 ? 3 : 2);
+  const base = [[3, 9], [5, 15], [8, 20], [10, 30]][level - 1];
+  const gaps = shuffled([1, width, width * width], rng);
+  const paths = gaps.map((g) => { const start = int(...base); return shuffled(Array.from({ length: width }, (_, i) => start + i * g * unit), rng); });
+  const target = paths.reduce((sum, p) => sum + p[int(0, width - 1)], 0);
+  const combos = [];
+  for (const x of paths[0]) for (const y of paths[1]) for (const z of paths[2]) if (x + y + z === target) combos.push([x, y, z]);
+  if (combos.length !== 1) throw Error("Ruta sin solución única.");
+  Object.assign(m, { paths, target, unit: v.unit, prompt: v.text(target), initial: { path: [null, null, null] } });
+  m.hint = "Suma lo que elegiste. Si te pasas, cambia por uno más pequeño; si te falta, por uno más grande.";
+  const [x, y, z] = combos[0];
+  const say = ([p, q, r]) => `Elegí ${p}, ${q} y ${r}: ${p} + ${q} + ${r} = ${p + q + r}.`;
+  const others = [];
+  for (const p of paths[0]) for (const q of paths[1]) for (const r of paths[2]) if (p + q + r !== target) others.push([p, q, r]);
+  const wrong = [];
+  for (const combo of shuffled(others, rng)) if (wrong.length < 2 && !wrong.some((w) => w.reduce((a, b) => a + b) === combo.reduce((a, b) => a + b))) wrong.push(combo);
+  return reasonsOf(m, say([x, y, z]), wrong.map(say), rng);
+}
 export function modelCorrect(m, x) {
   if (!x || typeof x !== "object") return false;
   switch (m.kind) {
@@ -257,14 +433,16 @@ export function modelCorrect(m, x) {
       );
     case "measure":
       return x.columns === m.a && x.rows === m.b && x.value === 2 * (m.a + m.b);
-    case "data":
+    case "data": {
+      const [i, j] = m.ask || [0, 1];
       return (
         Array.isArray(x.selected) &&
         x.selected.length === 2 &&
-        x.selected.includes(0) &&
-        x.selected.includes(1) &&
-        x.value === m.b
+        x.selected.includes(i) &&
+        x.selected.includes(j) &&
+        x.value === (m.expected ?? m.b)
       );
+    }
     case "pattern":
       return (
         Array.isArray(x.selected) &&
@@ -295,7 +473,7 @@ export function solvedModel(m) {
     case "measure":
       return { rows: m.b, columns: m.a, value: 2 * (m.a + m.b) };
     case "data":
-      return { selected: [0, 1], value: m.b };
+      return { selected: [...(m.ask || [0, 1])], value: m.expected ?? m.b };
     case "pattern":
       return { selected: [m.a + 3 * m.step, m.a + 4 * m.step] };
     case "route":
@@ -305,12 +483,13 @@ export function solvedModel(m) {
             if (a + b + c === m.target) return { path: [a, b, c] };
   }
 }
-export function newWorkshop(level, seed, focus = "all") {
+export function newWorkshop(level, seed, focus = "all", contentVersion = WORKSHOP_CONTENT_VERSION) {
   if (focus !== "all" && !Object.hasOwn(PROJECTS, focus))
     throw Error("Proyecto no válido.");
   const order = focus === "all" ? PROJECT_ORDER : Array(8).fill(focus);
   return {
     schema: "sendero.workshop.v1",
+    ...(contentVersion === 2 ? { contentVersion: 2 } : {}),
     id: crypto.randomUUID(),
     level,
     seed,
@@ -319,7 +498,7 @@ export function newWorkshop(level, seed, focus = "all") {
     startedAt: new Date().toISOString(),
     completedAt: null,
     records: order.map((kind, i) => {
-      const m = mission(kind, level, (seed + i * 7919) >>> 0);
+      const m = mission(kind, level, (seed + i * 7919) >>> 0, contentVersion);
       return {
         kind,
         seed: m.seed,
@@ -334,7 +513,7 @@ export function newWorkshop(level, seed, focus = "all") {
     }),
   };
 }
-function verificationSeed(kind, level, seed) {
+function verificationSeed(kind, level, seed, version = 1) {
   const signature = (m) =>
     JSON.stringify(
       m.kind === "fraction"
@@ -345,14 +524,14 @@ function verificationSeed(kind, level, seed) {
             ? [m.paths, m.target]
             : [m.a, m.b, m.step],
     );
-  const text = signature(mission(kind, level, seed));
+  const text = signature(mission(kind, level, seed, version));
   for (let i = 1; i < 100; i++) {
     const next = (seed + i * 104729) >>> 0;
     if (
-      signature(mission(kind, level, next)) !== text &&
+      signature(mission(kind, level, next, version)) !== text &&
       !modelCorrect(
-        mission(kind, level, next),
-        solvedModel(mission(kind, level, seed)),
+        mission(kind, level, next, version),
+        solvedModel(mission(kind, level, seed, version)),
       )
     )
       return next;
@@ -367,6 +546,7 @@ export function currentMission(session) {
     r.verification && ["verify", "done"].includes(r.phase)
       ? r.verification.seed
       : r.seed,
+    session.contentVersion || 1,
   );
 }
 export function applyWorkshopAction(s, action) {
@@ -397,8 +577,8 @@ export function applyWorkshopAction(s, action) {
         r.checks.some((c) => !c.correct) ||
         r.reasonAttempts.length > 1
       ) {
-        const seed = verificationSeed(r.kind, s.level, r.seed),
-          probe = mission(r.kind, s.level, seed);
+        const seed = verificationSeed(r.kind, s.level, r.seed, s.contentVersion || 1),
+          probe = mission(r.kind, s.level, seed, s.contentVersion || 1);
         r.verification = { seed, checks: [], hintAtStart: r.hint };
         r.phase = "verify";
         r.model = clone(probe.initial);
@@ -562,6 +742,7 @@ export function validWorkshop(s) {
   if (
     !s ||
     s.schema !== "sendero.workshop.v1" ||
+    (s.contentVersion !== undefined && s.contentVersion !== 2) ||
     typeof s.id !== "string" ||
     s.id.length > 80 ||
     !Number.isInteger(s.index) ||
@@ -588,7 +769,8 @@ export function validWorkshop(s) {
         r.seed !== (s.seed + i * 7919) >>> 0
       )
         return false;
-      const m = mission(r.kind, s.level, r.seed);
+      const version = s.contentVersion || 1;
+      const m = mission(r.kind, s.level, r.seed, version);
       if (
         !["build", "explain", "verify", "done"].includes(r.phase) ||
         typeof r.hint !== "boolean" ||
@@ -629,7 +811,7 @@ export function validWorkshop(s) {
         return false;
       const shown =
         r.verification && ["verify", "done"].includes(r.phase)
-          ? mission(r.kind, s.level, r.verification.seed)
+          ? mission(r.kind, s.level, r.verification.seed, version)
           : m;
       if (!modelShape(shown, r.model)) return false;
       if (
@@ -642,7 +824,8 @@ export function validWorkshop(s) {
         const v = mission(
           r.kind,
           s.level,
-          verificationSeed(r.kind, s.level, r.seed),
+          verificationSeed(r.kind, s.level, r.seed, version),
+          version,
         );
         if (
           r.verification.seed !== v.seed ||

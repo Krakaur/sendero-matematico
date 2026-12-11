@@ -1,4 +1,4 @@
-import { makeQuestion, arithmeticOptions } from './core.js';
+import { makeQuestion, arithmeticOptions, operate } from './core.js';
 export function rememberPractice(profile,trail,q){
   if(trail==='razonar')return;
   const memory=profile.practiceMemory??={}, track=memory[trail]??={step:0,facts:{}};
@@ -12,7 +12,7 @@ export function practiceQuestion(profile,trail,level,rng=Math.random){
   if(!track||rng()>.65)return q;
   const due=Object.values(track.facts).filter(f=>f.level===level&&f.due<=track.step).sort((a,b)=>a.due-b.due)[0];
   if(!due)return q;
-  q.a=due.a;q.b=due.b;q.answer=trail==='suma'?q.a+q.b:trail==='resta'?q.a-q.b:q.a*q.b;
+  q.a=due.a;q.b=due.b;q.answer=operate(trail,q.a,q.b);
   q.options=arithmeticOptions(trail,q.a,q.b,q.answer,rng);
   q.review=true;return q;
 }

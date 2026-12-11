@@ -7,6 +7,8 @@ import json, os, random, re, sys, time, traceback
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("QA_BASE", "http://127.0.0.1:8768/")
+# C24: QA_TRAIL fija el camino aritmético (p. ej. division) en copa, calma, rápido y juntos.
+TRAIL = os.environ.get("QA_TRAIL")
 PROFILES = {
     "win": dict(viewport=dict(width=1280, height=690)),
     "win125": dict(viewport=dict(width=1093, height=584)),
@@ -164,7 +166,7 @@ def play(game, page, run, rnd, cond, ctx):
         pg.goto(BASE + "index.html#explorar"); wait(900); dismiss_notice(pg); wait(300)
         mode = "race" if game == "copa" else "calm"
         pg.locator(f'[data-mode="{mode}"]').first.click(); wait(200)
-        trail = rnd.choice(["suma", "resta", "multi", "tablas20"])
+        trail = TRAIL or rnd.choice(["suma", "resta", "multi", "tablas20"])
         run.events.append("trail " + trail)
         pg.locator(f'[data-trail="{trail}"]').first.click(); wait(800)
         run.shot("preparacion"); run.check("preparacion")
@@ -197,7 +199,7 @@ def play(game, page, run, rnd, cond, ctx):
         wait(2500); run.shot("final"); run.check("final")
     elif game == "rapido":
         pg.goto(BASE + "index.html#rapido"); wait(1000); dismiss_notice(pg); wait(300)
-        tr = rnd.choice(["suma", "resta", "multi"])
+        tr = TRAIL or rnd.choice(["suma", "resta", "multi"])
         if pg.locator(f'[data-rio-trail="{tr}"]').count():
             pg.locator(f'[data-rio-trail="{tr}"]').first.click()
         run.shot("preparacion"); run.check("preparacion")
@@ -242,6 +244,8 @@ def play(game, page, run, rnd, cond, ctx):
     elif game == "juntos":
         pg.goto(BASE + "juntos.html"); wait(1200); dismiss_notice(pg); wait(300)
         run.shot("intro"); run.check("intro", "main button")
+        if TRAIL and pg.locator("#room-trail").count():
+            pg.locator("#room-trail").select_option(TRAIL)
         if pg.locator("#local-create").count():
             pg.locator("#local-create").click(); wait(900)
         run.shot("prep"); run.check("prep", "main button")

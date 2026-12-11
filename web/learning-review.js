@@ -27,6 +27,13 @@ export function mathStrategy(trail, q) {
       relation: `${a} − ${b} = ${answer}`,
       inverse: `Comprueba sumando: ${answer} + ${b} = ${a}.`,
     };
+  if (trail === "division")
+    return {
+      title: "Repartir y comprobar",
+      text: `Reparte ${a} en ${b} grupos iguales. ¿Cuántos le tocan a cada uno?`,
+      relation: `${a} ÷ ${b} = ${answer}`,
+      inverse: `Comprueba multiplicando: ${b} × ${answer} = ${a}.`,
+    };
   const split = b > 10 ? 10 : b > 5 ? 5 : Math.max(1, b - 1),
     rest = b - split;
   return {
@@ -44,7 +51,10 @@ export function mathSupportHTML(trail, q) {
     return `<aside class="hint-box math-support"><p>${esc(q.explanation)}</p></aside>`;
   const s = mathStrategy(trail, q);
   let visual = "";
-  if (trail === "multi" || trail === "tablas20") {
+  if (trail === "division") {
+    if (q.a <= 100)
+      visual = `<div class="math-array" style="--columns:${q.answer}" role="img" aria-label="${q.b} grupos de ${q.answer}; ${q.a} en total">${Array.from({ length: q.a }, () => `<i aria-hidden="true"></i>`).join("")}</div>`;
+  } else if (trail === "multi" || trail === "tablas20") {
     if (q.a * q.b <= 100)
       visual = `<div class="math-array" style="--columns:${q.b}" role="img" aria-label="${q.a} filas de ${q.b}; ${q.answer} elementos en total">${Array.from({ length: q.a * q.b }, (_, i) => `<i class="${i % q.b >= s.split ? "partition" : ""}" aria-hidden="true"></i>`).join("")}</div>`;
   } else {

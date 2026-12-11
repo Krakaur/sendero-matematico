@@ -236,7 +236,7 @@ export function teachingInsightsHTML(summary) {
 
 export const TEACHING_EVIDENCE_COLUMNS = Object.freeze(['schema','row_type','unit','class_id','profile','session_id','task_id','task_version','content_id','content_version','catalog_status','protocol','condition','provenance','provenance_at','started_at','completed_at','phase','item_id','sequence','stimulus','model','correct','choice','reason','note','active_ms','timing_condition','payload_json']);
 function representation(s){return [3,6].includes(s.taskProtocol)&&['represent-fixed-pack','reasoning-fixed-pack','reasoning-supported-pack'].includes(s.assignment?.contentId);}
-function stimulus(q,s) { return representation(s) ? q.prompt : `${q.a} ${s.trail === 'suma' ? '+' : s.trail === 'resta' ? '−' : '×'} ${q.b}`; }
+function stimulus(q,s) { return representation(s) ? q.prompt : `${q.a} ${s.trail === 'suma' ? '+' : s.trail === 'resta' ? '−' : s.trail === 'division' ? '÷' : '×'} ${q.b}`; }
 export function teachingEvidenceRows(summary) {
   const matched = new Set(summary.tasks.flatMap(t => t.profiles.flatMap(p => p.attempts.map(r => r.key)))), rows = [];
   for (const r of summary.records) {

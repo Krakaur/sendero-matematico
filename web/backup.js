@@ -28,7 +28,7 @@ export function validateSnapshot(data) {
   for(const [i,q] of c.questions.entries()){ 
    if(!Number.isInteger(q.level)||q.level<1||q.level>4||!Array.isArray(q.attempts)||!Array.isArray(q.options)||q.options.length!==4||new Set(q.options).size!==4||!q.options.includes(q.answer)||!q.attempts.every(n=>q.options.includes(n)||(q.responseMode==='write'&&Number.isInteger(n)&&n>=0&&n<=2500))||!Number.isFinite(q.activeMs)||q.activeMs<0)throw Error('Ejercicio pendiente no válido.');
    if(q.bankId){if(!(c.assignment&&assignedItems(c.assignment)?validAssignedItem(q,assignedItems(c.assignment)[i]):validBankQuestion(q)))throw Error('Banco incompatible.');}
-   else {if(![q.a,q.b,q.answer,...q.options].every(n=>Number.isInteger(n)&&n>=0&&n<=2500)||q.a>50||q.b>50)throw Error('Cantidades inválidas.');const answer=c.trail==='suma'?q.a+q.b:c.trail==='resta'?q.a-q.b:q.a*q.b;if(q.answer!==answer)throw Error('Operación pendiente no válida.');}
+   else {if(![q.a,q.b,q.answer,...q.options].every(n=>Number.isInteger(n)&&n>=0&&n<=2500)||q.a>(c.trail==='division'?100:50)||q.b>50)throw Error('Cantidades inválidas.');const answer=c.trail==='suma'?q.a+q.b:c.trail==='resta'?q.a-q.b:c.trail==='division'?(q.b>0&&q.a%q.b===0?q.a/q.b:NaN):q.a*q.b;if(q.answer!==answer)throw Error('Operación pendiente no válida.');}
   }
  }
  // Tokens are not portable by default: re-link with the adult on the destination.

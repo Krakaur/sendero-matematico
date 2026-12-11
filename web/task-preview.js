@@ -68,7 +68,7 @@ function workshopStageHTML(m,title,showReasons){
 }
 function questionHTML(q,t,variable){
  const support=t.contentId==='reasoning-supported-pack'?`<details class="task-preview-support"><summary>Ver apoyo visual optativo · sólo docente</summary><p>Se muestra únicamente después de una solicitud registrada del alumno. Esta vista previa no registra una solicitud.</p>${reasoningScaffoldHTML(q,[reasoningSupportEvent(q,[],'scaffold')])}</details>`:'';
- const symbol=t.trail==='suma'?'+':t.trail==='resta'?'−':'×';
+ const symbol=t.trail==='suma'?'+':t.trail==='resta'?'−':t.trail==='division'?'÷':'×';
  const label=value=>q.labels?.[value]??value;
  return `<li class="task-preview-item"><p><strong>${esc(q.prompt||`${q.a} ${symbol} ${q.b}`)}</strong></p>${variable?'<p class="micro">Los factores son fijos. Las opciones y su orden se generan al jugar y no se congelan en esta tarea histórica.</p>':`<ol class="task-preview-choices">${q.options.map(value=>`<li>${esc(label(value))}</li>`).join('')}</ol>`}<details class="task-preview-solution"><summary>Ver respuesta y apoyos · sólo docente</summary><p>Respuesta esperada: ${esc(label(q.answer))}.</p>${q.hintText?`<p>Pista: ${esc(q.hintText)}</p>`:''}${q.explanation?`<p>Explicación editorial: ${esc(q.explanation)}</p>`:''}${q.solution?`<p>Solución: ${esc(q.solution)}</p>`:''}${q.errorFeedback?`<p>Retroalimentación editorial por opción:</p><ol>${q.options.map(value=>`<li>${esc(label(value))}: ${esc(q.errorFeedback[value]??'Sin texto específico.')}</li>`).join('')}</ol>`:''}</details>${support}</li>`;
 }

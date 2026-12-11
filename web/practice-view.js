@@ -16,6 +16,11 @@ export function calmSceneHTML(trail, index, count=8) {
         "Organiza las plantas en grupos iguales.",
         "▦",
       ],
+      division: [
+        "El arroyo de los repartos",
+        "Reparte en partes iguales y no dejes a nadie sin su parte.",
+        "÷",
+      ],
       tablas20: [
         "El invernadero grande",
         "Explora productos con grupos más grandes.",
@@ -29,6 +34,14 @@ export function writtenAnswerHTML(q) {
   return `<form id="written-answer" class="written-answer"><label for="written-result">Construye tu respuesta</label><div><input id="written-result" name="result" type="number" inputmode="numeric" min="0" max="2500" step="1" required autocomplete="off" placeholder="Resultado" aria-describedby="feedback"><button class="primary">Comprobar</button></div></form>`;
 }
 export function workbenchHTML(trail, q) {
+  if (trail === "division") {
+    // C24: repartir el dividendo en grupos iguales y ver si sobra o falta.
+    const total = Number.isInteger(q.a) && q.a >= 0 && q.a <= 100 ? q.a : 0,
+      groups = Math.max(1, Math.min(10, Number.isInteger(q.b) ? q.b : 1)),
+      each = Math.max(0, Math.min(total, Number(q.exploreCount) || 0)),
+      used = groups * each;
+    return `<aside class="arithmetic-workbench"><h3>Explora la operación</h3><p>Reparte ${total} en ${groups} grupos iguales. Cambia cuántos pones en cada grupo.</p><div class="workbench-model">${Array.from({ length: groups }, (_, i) => `<span><small>Grupo ${i + 1}</small><strong>${each}</strong></span>`).join("")}</div><div class="workbench-controls"><button class="soft-button" data-explore="-1" aria-label="Quitar uno de cada grupo" ${each === 0 ? "disabled" : ""}>−</button><output>${each}</output><button class="soft-button" data-explore="1" aria-label="Añadir uno a cada grupo" ${used + groups > total ? "disabled" : ""}>+</button></div><p>${groups} grupos × ${each} en cada grupo = ${used} de ${total}${used === total ? ": no sobra nada." : "."}</p><p>Relaciona este modelo con el reto. Abrirlo queda registrado como ayuda.</p></aside>`;
+  }
   const a = safe(q.a),
     b = Math.max(
       0,

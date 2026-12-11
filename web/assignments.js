@@ -31,7 +31,7 @@ function validateTask(t,recipients=true) {
 // game-round@1: Río rápido con contenido fijo. Modo «tiempo» (60 s) o «meta» (12 aciertos).
 export function validGameRoundTask(t) {
   const p=t?.parameters,c=t?.completionRule;
-  if(t?.contentId!=='game-round'||t.contentVersion!==1||!['suma','resta','multi','tablas20'].includes(t.trail)||!p||typeof p!=='object'||!c||typeof c!=='object')return false;
+  if(t?.contentId!=='game-round'||t.contentVersion!==1||!['suma','resta','multi','division','tablas20'].includes(t.trail)||!p||typeof p!=='object'||!c||typeof c!=='object')return false;
   const fixed=Object.keys(p).sort().join();
   if(!['tiempo','meta'].includes(p.mode))return false;
   if(t.trail==='multi'||t.trail==='tablas20'){if(fixed!=='mode,table'||!int(p.table,1,t.trail==='multi'?12:20))return false;}

@@ -4,7 +4,7 @@ import {mission,solvedModel,newWorkshop,currentMission,applyWorkshopAction,valid
 import {modelHTML,workshopProgressHTML,workshopHTML,workshopControlIdentity} from '../web/workshop-view.js';
 
 function completedWorkshop() {
-  const s=newWorkshop(2,321);
+  const s=newWorkshop(2,321,'all',1); // C24: este informe verifica el contenido 1, que sigue vigente para sesiones guardadas
   for(let i=0;i<8;i++) {
     let m=currentMission(s),r=s.records[i];
     if(i===0) {applyWorkshopAction(s,{type:'check'});applyWorkshopAction(s,{type:'hint'});}

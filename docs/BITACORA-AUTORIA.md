@@ -102,6 +102,11 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - Propuesta del autor: añadir música a la sección de razonamiento.
 - Encargo de revisar King of Math (mathgames.com).
 
+### 10 de diciembre de 2026 · División y banco de razonamiento (C24) [C]
+
+- Decisión de secuencia del autor: «Puedes considerar ambos, en secuencia? El camino de división, y, ya que termines, todas las correcciones que señalas al banco de razonamiento?».
+- Preferencia musical del autor: la música de King of Math (Oddrobo) «suena muy bien»; pide algo con «el tono, ritmo y melodía adecuadas para un proceso de concentración, motivación y alerta», y pregunta si basta un MIDI o se necesita otro formato, o si conviene un banco público.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
