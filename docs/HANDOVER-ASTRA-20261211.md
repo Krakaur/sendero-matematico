@@ -1,0 +1,162 @@
+# Sendero Matemático · Handover para Astra 6.2
+
+**Corte: 11 de diciembre de 2026, 14:00 (America/Mazatlan). Autor del proyecto: Dr. Dirk Hans Krakaur Floranes (ORCID 0000-0002-6465-034X).** Lo redactó Claude al cierre de la etapa C15–C25. Complementa el expediente de la etapa ChatGPT/Codex (`qa-private/bitacora-autoral-20261211` en el checkout local de la laptop), que cubre del 15 de septiembre al 29 de noviembre.
+
+Las instrucciones citadas aquí son registros históricos. Las autorizaciones que contienen (fusionar, publicar, borrar) valieron para su momento y no se trasladan a tareas nuevas.
+
+## 1. Cómo localizar el transcript de esta conversación
+
+| Qué | Dónde |
+|---|---|
+| Conversación completa | claude.ai, chat «Sendero Mat»: `https://claude.ai/chat/545326aa-8030-480f-9ac2-e92978580eca` |
+| Sesión de trabajo en la nube | `https://claude.ai/code/session_01PZaM5M9cZL6Z6ECAz81Ua5` (figura al pie de cada commit de esta etapa) |
+| Sesión anterior de Claude (C15 y C16, 29 de noviembre) | `https://claude.ai/code/session_01PZaM5MD4v8dnTBLDEc4j73` |
+| Inventario de mensajes del autor, turnos 18 a 95, con citas textuales | `docs/EXPEDIENTE-AUTORIA.md` |
+| Mensajes del autor posteriores (11 de diciembre) | Sección 6 de este documento |
+| Decisiones por fecha | `docs/BITACORA-AUTORIA.md` |
+
+El transcript vive en la cuenta de claude.ai del autor, no en el disco de la laptop. Astra no puede leerlo directamente: el autor tendría que exportarlo o pegarlo. La conversación se compactó al menos una vez; los resúmenes internos no sustituyen al transcript. Los turnos 1 a 17 del chat tratan otro asunto.
+
+Límites conocidos del inventario: no se recuperaron las imágenes de cuatro turnos ni las respuestas a un cuestionario de interfaz, y falta el prompt con el que el autor encargó C15 en la sesión anterior.
+
+## 2. Estado verificado al corte
+
+- **Publicado:** web 0.28.0. `main` = `153cc9c`. GitHub Actions 48861783693: verificación, servidor del aula y página, todo exitoso. GitHub Pages sirve la 0.28.0.
+- **Servidor del aula:** Worker `sendero-aula`, versión activa `a2745aed`; `/health` responde `{"service":"sendero-aula","version":4,"enabled":true}`. D1 `sendero-aula-db` con migraciones 0001 a 0007. En producción había 0 plazas de grupo, así que la 0007 no borró ningún nombre.
+- **Pruebas:** 380 pruebas Node (379 aprobadas, 1 omitida por diseño).
+- **Cuotas de Cloudflare:** plan Workers Free. Lecturas antes y después de cada corrida en `qa-private/c25-2026-12-11/cuotas.md` (carpeta privada de la sesión en la nube; no está en el repositorio).
+- **Ramas vivas:** `main`; `claude/c26-plan` (`7c650c2` más este handover): sólo documentos y `tools/fase2/`, sin fusionar.
+- **Checkout local de la laptop:** según el expediente de Codex, está en `4565c51` (0.19.0). **Antes de trabajar: `git fetch --all` y `git pull`.**
+- **Repositorio:** público, licencia MIT, 0 estrellas, 0 forks, 0 observadores. Autores de commits: «Hans Krakaur» (82, etapa Codex) y «Claude» (27). Sin patrones de secretos en el historial.
+
+## 3. Lo logrado en la etapa Claude
+
+| Versión | Ciclo | Contenido |
+|---|---|---|
+| 0.20.0 | C15–C16 | Misión de paquetes con resto; cambio de versión atómico en caché. |
+| 0.21.0 | C17 | Río rápido, panel «Mi grupo», alta por tarjetas con código, línea base de 4 aciertos por minuto. |
+| 0.22.0 | C18 | Grupos abiertos: un enlace y un toque. |
+| 0.23.0–0.24.0 | C19–C20 | Carrera competitiva; Copa del río visible en Windows, Android y web. |
+| 0.25.0 | C21 | Revisión integral con motores, vistas y condiciones variadas. |
+| 0.26.0–0.26.1 | C22–C23 | Talleres y misión en una pantalla con 🔊; auditoría del razonamiento. |
+| 0.27.0 | C24 | Camino de la división, banco 0.5.0 (2 760 problemas, 154 plantillas), música original. |
+| 0.28.0 | C25 | Aceptación por persona adulta con `condiciones.txt` y `privacidad.txt`; nombres sólo en el dispositivo docente y código seudónimo por plaza; exportación para investigación con autorización; seis fallos de la fase 1 de beta testing corregidos; prueba de red local completa. |
+
+Documentos de referencia en `docs/`: `C15-…` a `C25-…`, `HISTORIA-DEL-PROYECTO.md`, `EXPEDIENTE-AUTORIA.md`, `BITACORA-AUTORIA.md`, `consentimiento/` (carta, asentimiento, acuerdo con la escuela).
+
+Planes en la rama `claude/c26-plan`: `PLAN-INTEGRADO-C26-C29.md`, `FASE2-PLAN-BETA-MULTIMODELO.md`, `PROPUESTA-PANEL-DOCENTE.md`, `PLAN-DIVULGACION-Y-LENGUAS.md`.
+
+## 4. Lo que falta
+
+**Siguiente trabajo acordado: `PLAN-INTEGRADO-C26-C29.md`.** El autor pidió llevar en paralelo el seguimiento longitudinal y la divulgación. No ha dicho todavía «arranca C26».
+
+| Ciclo | Seguimiento | Divulgación |
+|---|---|---|
+| C26 | Historial de vínculos (código, perfil, desde, hasta, motivo); partidas abandonadas; contexto técnico grueso | Módulo de impresión (tarjetas personales y hojas de práctica); guía docente de una página |
+| C27 | Tarjeta personal como enlace y QR; canal de investigación; sonda semanal | Sonda en papel; versión citable con DOI |
+| C28 | Exportación por niño y guion de análisis (NAP, Tau-U, multinivel) | Panel docente, parte 1 |
+| C29 | Simulación de un estudio de 6 niños | Panel docente, parte 2; textos fuera del código |
+
+**Hueco conocido en la 0.28.0:** al liberar un número, el servidor borra el vínculo entre el perfil anterior y el código seudónimo (`/students/release` en `cloudflare/worker.mjs`). Las partidas siguen guardadas, pero la trayectoria queda partida y la exportación para investigación ignora la parte anterior. Lo corrige el historial de vínculos de C26.
+
+**Hallazgos de la fase 1 sin corregir** (detalle en `C25-PRIVACIDAD-RED-Y-BETA.md`): informes recibidos sin identificar y sin CSV (R01, R02); pestaña Docentes larga y con jerga (R09, R10); errores en inglés (R03, R04); Jugar juntos con cuatro en tableta horizontal (EMI-03); pantallas de resultados, A mi ritmo, talleres y misión en 320 px (F4, O4, O5); primera carrera sin calibrar (O1); poca variedad en el nivel 1 (O2).
+
+**Otros pendientes:**
+
+- Bitácora narrativa de la etapa Codex con el expediente local (136 registros, 31 núcleos de decisión), siguiendo sus propias instrucciones de la sección 16.
+- Fase 2 de beta testing en una conversación propia: fallos sembrados, cuadrado latino de modelos, personas y dispositivos, adjudicación ciega. El brazo de Gemini sería Antigravity con Gemini 4 Neon.
+- Registro ante el INDAUTOR; marca y diseño industrial ante el IMPI (sección 8).
+- Pruebas de red contra el Worker público, acotadas y con lecturas de cuota.
+- Aplazados por el autor al final: revisión del banco por dos docentes de primaria, y piloto en ambiente real con informe técnico.
+- Talleres asignados versión 2, cuerpos y figuras, y la APK nativa, que no está actualizada.
+
+## 5. Objetivos, consideraciones y preocupaciones del autor
+
+**Objetivo declarado.** «Ofrecer una herramienta integral, que sea de verdadera utilidad para la NEM, gratuita, de fácil implementación», para niñas y niños de escasos recursos; el juego está orientado a Chiapas.
+
+**Principio rector.** «Lo más importante es que, la instalación y el diseño del juego tenga los mínimos pasos necesarios, esta consigna supera todo lo anterior.»
+
+**Doble propósito académico.** Que sirva a la vez de base para un artículo sobre didáctica de la NEM asistida por TIC y como desarrollo tecnológico ante el SNII, «evaluado a fondo, desde el diseño», con orientación a la transferencia tecnológica o a la propiedad intelectual. Considera el programa «muy inmaduro» todavía.
+
+**Autoría.** Quiere justificar su autoría frente a la IA ante el INDAUTOR y la Secihti; por eso pidió la inspección de todos sus prompts.
+
+**Seguimiento individual.** Con una N grande basta la estadística por grupos. Con un solo grupo de 5 a 8 niños, sin seguimiento individual no se ven los atípicos. Quiere «más certeza que un número de lista» y ver «el desarrollo de cada niño en función de la cantidad de veces que usa cada juego, que es el quid de la cuestión». Objetó que, con el diseño de la 0.28.0, «la densidad de datos se los queda la maestra, no yo».
+
+**Datos de menores.** Sin comercialización ni datos personales: «No los vamos a utilizar.» Los nombres de pila no viajan; los identificadores son «personalizados, pero pueden ser anónimos». Aplica la normativa federal y la ética de investigación «establecida, tradicional».
+
+**Ética y custodia.** Es poco probable contar con el comité de la UdG. Vías que contempla: mesa de padres de familia, dirección de la escuela, comité de The-Sci u otra.
+
+**Piloto.** Vive en La Paz y las comunidades rurales de Baja California Sur le son inaccesibles. Ve posible una escuela local semiurbana o periférica, con un dispositivo por niño y material en PDF. Primer grado de prueba: 3.º de primaria; a la larga, de 1.º a 6.º.
+
+**Niños simulados.** Sólo «con la finalidad exclusiva de perfeccionamiento técnico y detección de errores», como complemento.
+
+**Recursos.** Cuida las cuotas de Cloudflare («Hay amplio margen. El proyecto tiene muchísimos más meses»), el plan gratuito y la entrada y salida de disco de sus equipos. Maneja datos sensibles de muchas personas en su computadora.
+
+**Divulgación.** Prioridad a «materiales gratuitos y comprensibles». Explora repositorios públicos con licencia abierta y versiones para otras poblaciones y lenguas, incluidas lenguas indígenas.
+
+## 6. Mensajes del autor del 11 de diciembre posteriores al inventario
+
+Horas en America/Mazatlan. Citas textuales, con su ortografía.
+
+**08:51.** Pidió el tamaño del servidor antes y después, el historial de cambios y la cronología de uso de Cloudflare. Dejó la revisión docente «para el final». Preguntó por la NEM en geografía y ortografía, por la bitácora, por un TOS «de la manera tradicional, mediante un cuadrito y un link a un archivo txt local», por los datos de menores, y encargó «una inspección profunda de todos mis prompts, para poder justificar mi autoría». Propuso el estudio comparativo con varios agentes y luego varios modelos.
+
+**09:51.** «Va siendo tiempo de que probemos la red, ¿no?» · «Recuerda que es un handover de Chatgpt, y empezaste en versión 19, revisa ahí, desde donde nació» · «Los nombres de pila no tienen porque viajar, ni me parece que sean de utilidad. Mucho más lo sería un identificador que permitiera seguir el desarrollo del niño.» · «tal vez, se tenga que generar una investigación con N pequeña» · sobre el acuerdo entre modelos: «¿De verdad? Estás seguro que no es, ya, práctica común?» y su propuesta de «round robin, triple ciego, itinerantes, en corridas separadas» · «No queda claro si Antigravity sea la mejor vía.» · aprobó empezar por las tres capas de consentimiento.
+
+**12:44.** «Si, autorizo. Fusiona.» (0.28.0 y migración 0007). Preguntó qué pasa si dos estudiantes usan el mismo número de lista y si podrían usarse cookies como Arcademics. Señaló que OpenClaw «no se migró». El piloto, «también al final». Dio el domicilio para el aviso de privacidad. Sobre el IMPI: «técnicamente, software cae más en eso que una obra literaria. No se protege el código (aunque se podría proteger) sino el programa»; pidió explorar esa vía. La fase 2 «merece su propio plan, harness, prompt maestro y conversación»; ofreció conectar un teléfono por USB con ADB. Panel docente: simplificar «no implica quitar opciones, ventajas o beneficios». Planteó repositorios públicos, versiones bilingües, portugués, niños andinos y lenguas indígenas.
+
+**13:02.** «Comercialización, datos personales, queda fuera de la cuestión.» · «¿Cómo seguir, con certeza, el desarrollo lineal de cada alumno?. No es una cuestión de orden de legal, ético, de intromisión, etc. Sino técnico, estadístico, científico y pedagógico.»
+
+**13:18.** «es en ese sentido que necesitamos más certeza que un número de lista» · «la densidad de datos se los queda la maestra, no yo» · «puedes generar un plan donde lleves a cabo ambas? que necesitas de mí?»
+
+**13:53.** Preguntó si la tarjeta personal se genera de forma aleatoria y automática, si podría ser un enlace, y por un registro con correo. Dio su ORCID. Preguntó por la madurez del programa, los riesgos de un DOI con licencia abierta, «¿qué otra cosa se nos está pasando?» y si hay accesos ajenos al repositorio. Sonda: «para la primera prueba, pensemos en 3ero»; las operaciones dependen del currículo de la SEP. Aclaró que «neon» es el modelo Gemini 4 Neon. Describió las condiciones del piloto en La Paz. Pidió este handover.
+
+## 7. Medidas tomadas
+
+- **Cuotas:** lectura y registro antes y después de cada corrida y de cada despliegue; pruebas en local por defecto; nunca se activaron productos de pago.
+- **Privacidad:** ningún nombre viaja al servidor desde la 0.28.0; código seudónimo por plaza; aceptación por persona adulta; investigación sólo con carta firmada y asentimiento; plantillas listas.
+- **Publicación:** cada fusión a `main` se hizo con autorización expresa del autor, pedida como pregunta final. Las migraciones que borran datos se anunciaron antes.
+- **Credenciales:** el asistente nunca escribió contraseñas; el autor inició sesión por su cuenta. No hay secretos en el repositorio.
+- **Autoría:** bitácora por fecha, expediente con citas textuales, historia desde la versión 0.1.0, y distinción entre lo que el autor propuso, eligió, aprobó u objetó.
+- **Calidad:** cada fallo corregido se verificó con su reproducción original. Los testers simulados trabajaron sobre copias de sólo lectura.
+- **Ejecutables:** no se envían `.exe` ni `.zip` hasta que el juego esté más avanzado, por instrucción del autor.
+
+## 8. Riesgos abiertos y revisiones que nadie ha hecho
+
+- **Accesos al repositorio.** Desde la sesión de Claude no se pudieron leer colaboradores, llaves de despliegue, webhooks, secretos de Actions ni tráfico. El autor debe revisarlos en GitHub: Settings → Collaborators, Deploy keys, Webhooks, Secrets; Insights → Traffic.
+- **Rama `main` sin protección.** Los envíos directos a `main` se aceptan y despliegan solos.
+- **Marca.** «Sendero Matemático» no está registrada. Antes de dar más visibilidad conviene una búsqueda fonética en el IMPI.
+- **Diseño industrial.** La interfaz es pública desde el 15 de septiembre de 2026. Si el plazo de gracia de doce meses aplica a diseños, vence a mediados de septiembre de 2027. Falta confirmarlo.
+- **Licencias de terceros.** PeerJS trae su licencia; el generador de QR (Kazuhiko Arase, MIT) no tiene archivo de licencia propio en `web/vendor/`. Falta un inventario de fuentes, sonidos e ilustraciones antes de declarar una licencia Creative Commons para los contenidos.
+- **Aviso de privacidad.** No menciona que los servidores de Cloudflare y GitHub están fuera de México.
+- **APK.** La aplicación nativa no refleja la web actual. Si se publicara en una tienda, aplican sus políticas para público infantil.
+- **Respaldo.** El repositorio sólo está en GitHub y en copias locales desactualizadas.
+- **`CITATION.cff`.** Decía 0.4.0; en la rama de planes ya dice 0.28.0 e incluye el ORCID.
+
+## 9. Reglas de operación del proyecto
+
+- `AGENTS.md`: cuotas antes y después de cada corrida; pruebas locales y perfiles sintéticos primero; Workers Free; credenciales e invitaciones fuera del repositorio.
+- Publicar o fusionar a `main` requiere autorización expresa del autor en cada ocasión.
+- Tratamiento: «Dr. Hans». Español, tono académico entre pares, prosa. Lenguaje incluyente sin exageración. «Secihti» y «SNII».
+- Textos del juego orientados a la niña o al niño. Toda mejora debe valer en Android, Windows y web, con y sin conexión.
+- Línea base: 20 segundos por respuesta, 4 aciertos por minuto; techo cercano a 80 por minuto. Cuota diaria interna: 90 % de la cuota mensual gratuita entre 28.
+- Al cambiar de versión: `web/core.js` (VERSION), `web/sw.js` (VERSION, nombre de caché y lista FILES) y `web/app.js` (nombre de caché) deben coincidir.
+- Herramientas de prueba: `npm test`; `tools/qa-condiciones/harness.py` (Playwright); `tools/qa-red/aula-local.py` con `wrangler dev --local --port 4180`.
+
+## 10. Entorno
+
+- **Laptop-DHK** (en línea): Codex CLI, Claude Code y Node instalados. Faltan `adb`, `scrcpy` y Gemini CLI. `C:\OpenClaw` no existe ahí.
+- **DESKTOP-1145PHU:** apagada desde hace unos 18 días; ahí estaban `C:\OpenClaw` y el consejo de OCR.
+- **Servicios:** GitHub (`Krakaur/sendero-matematico`), GitHub Pages para el juego, Cloudflare Workers y D1 sólo para el aula.
+
+## 11. Decisiones del 11 de diciembre que afectan a C27
+
+- **Sonda semanal, 3.º de primaria.** El Programa Sintético de la Fase 4 pide en tercer grado: sumas y restas de hasta tres cifras con algoritmo y cálculo mental; productos con factores de una cifra en cálculo mental y repertorio multiplicativo; división como reparto y agrupamiento, sin residuo. Propuesta: dos formas de sonda para 3.º, una de suma y resta hasta tres cifras y otra de multiplicación con factores de una cifra. El residuo aparece en cuarto.
+- **Tarjeta personal.** Generada de forma aleatoria y automática; se entrega como enlace con QR y código escrito.
+- **Piloto.** Escuela semiurbana o periférica de La Paz, un dispositivo por niño, material en PDF.
+- **Pendiente de respuesta del autor:** confirmar el canal de investigación; elegir CC BY o CC BY-SA; vincular GitHub con Zenodo y fijar el primer hito con DOI.
+
+## 12. Primer paso sugerido
+
+1. `git fetch --all && git checkout main && git pull`; leer `docs/PLAN-INTEGRADO-C26-C29.md` en la rama `claude/c26-plan`.
+2. Confirmar con el autor que arranca C26 y preguntarle las decisiones pendientes de la sección 11.
+3. Empezar C26 por el historial de vínculos: es lo único que hoy se pierde sin remedio.

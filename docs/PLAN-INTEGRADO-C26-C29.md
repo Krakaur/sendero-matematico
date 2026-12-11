@@ -64,3 +64,12 @@ Fuera de este calendario, por decisión del autor: la fase 2 de beta testing (co
 
 6. Instrucciones de la etapa ChatGPT/Codex (exportación de datos o Astra).
 7. Para la fase 2: instalar `adb` y Gemini CLI en la laptop, y aclarar qué es «neon» en Antigravity.
+
+## Respuestas del autor (11 de diciembre, 13:53)
+
+- **ORCID:** 0000-0002-6465-034X (ya está en `CITATION.cff`).
+- **Sonda semanal:** la primera prueba será con 3.º de primaria; a la larga, de 1.º a 6.º. Las operaciones siguen el currículo de la SEP. Para 3.º (Programa Sintético de la Fase 4): suma y resta hasta tres cifras, y multiplicación con factores de una cifra.
+- **Primer estudio:** un dispositivo por niño y material en PDF, en una escuela semiurbana o periférica de La Paz. El contexto difiere del destino del juego (Chiapas), y así debe declararse.
+- **Instrucciones de la etapa ChatGPT/Codex:** están en el expediente local `qa-private/bitacora-autoral-20261211`.
+- **Fase 2:** el brazo de Gemini usará Antigravity con Gemini 4 Neon.
+- **Siguen pendientes:** canal de investigación, licencia de contenidos, Zenodo y primer hito con DOI.
