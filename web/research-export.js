@@ -3,11 +3,10 @@
 // autorización de las familias y el asentimiento de cada estudiante, y marca aquí qué números de
 // lista tienen ambas. Sólo esos números se exportan, identificados por su código seudónimo; los
 // nombres, los perfiles y las notas libres no salen del dispositivo de la docente.
-import {itemEvidence} from './aula-metrics.js';
 import {profilesOfSeat} from './groups.js';
 
 export const RESEARCH_VERSION = 'research-1';
-export const RESEARCH_SCHEMA = 'sendero.research-csv.v1';
+export const RESEARCH_SCHEMA = 'sendero.research-csv.v2';
 
 // «1-5, 7, 9» → [1,2,3,4,5,7,9]
 export function parseListRanges(text) {
@@ -42,6 +41,45 @@ const day = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) 
 const cell = (v) => {const s = String(v ?? ''); return /[",\n;]/.test(s) || /^[=+\-@]/.test(s) ? '"' + (/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s;};
 
 // Formato largo, un renglón por reto. Sin nombre, sin perfil, sin hora exacta, sin notas.
+// C26 (auditoría del 11 de diciembre): la exportación no depende del resumen docente de
+// operaciones. Lee las partidas completas, así que incluye «bases» y «razonar», y entrega los
+// datos crudos de tiempo para que cada análisis defina su propia medida.
+const int = (n) => Number.isInteger(n);
+const ms = (n) => (Number.isFinite(n) && n >= 0 && n <= 3600000 ? Math.round(n) : '');
+function sessionRows(s) {
+  const rows = [];
+  if (s.taskProtocol === 5) return rows; // los talleres no son retos con respuesta
+  for (const q of s.questions || []) {
+    if (!q || !Array.isArray(q.attempts) || !q.attempts.length) continue;
+    const first = q.attempts[0] === q.answer, bank = typeof q.bankId === 'string';
+    // tiempo_ms conserva la regla anterior: sólo aciertos a la primera, sin pista ni interrupción.
+    const timed = q.timingProtocol === 1 && !q.hint && !q.timingInterrupted && first && Number.isFinite(q.activeMs) && q.activeMs >= 300 && q.activeMs <= 60000;
+    rows.push({
+      fecha: day(s.completedAt || s.startedAt), fuente: s.race ? 'carrera' : s.responseMode === 'write' ? 'escrita' : 'practica', operacion: s.trail,
+      tipo: s.trail === 'bases' && typeof q.kind === 'string' ? q.kind : bank && typeof q.family === 'string' ? q.family : '',
+      reactivo: bank ? q.bankId : '', nivel: int(q.level) ? q.level : '',
+      a: !bank && int(q.a) ? q.a : '', b: !bank && int(q.b) ? q.b : '',
+      correcto_primer_intento: first ? 1 : 0, intentos: q.attempts.length, ayuda: q.hint ? 1 : 0, solucion_vista: q.solutionShown ? 1 : 0,
+      tiempo_ms: timed ? Math.round(q.activeMs) : '', primera_respuesta_ms: q.timingProtocol === 1 ? ms(q.firstResponseMs) : '', interrumpido: q.timingInterrupted ? 1 : 0,
+      version: typeof s.version === 'string' ? s.version.slice(0, 20) : '',
+    });
+  }
+  return rows;
+}
+function roundRows(r) {
+  const rows = [];
+  for (const q of r.questions || []) {
+    if (!q?.attempts?.length && !q?.missed) continue;
+    const first = q.attempts?.[0] === q.answer;
+    const timed = first && Number.isFinite(q.firstResponseMs) && q.firstResponseMs >= 300 && q.firstResponseMs <= 60000;
+    rows.push({fecha: day(r.completedAt), fuente: 'rapido', operacion: r.trail, tipo: '', reactivo: '', nivel: int(q.level) ? q.level : int(r.level) ? r.level : '', a: int(q.a) ? q.a : '', b: int(q.b) ? q.b : '',
+      correcto_primer_intento: first ? 1 : 0, intentos: q.attempts?.length || 0, ayuda: 0, solucion_vista: 0, tiempo_ms: timed ? Math.round(q.firstResponseMs) : '', primera_respuesta_ms: ms(q.firstResponseMs), interrumpido: 0,
+      version: typeof r.version === 'string' ? r.version.slice(0, 20) : ''});
+  }
+  return rows;
+}
+export const RESEARCH_COLUMNS = ['codigo', 'fecha', 'fuente', 'operacion', 'tipo', 'reactivo', 'nivel', 'a', 'b', 'correcto_primer_intento', 'intentos', 'ayuda', 'solucion_vista', 'tiempo_ms', 'primera_respuesta_ms', 'interrumpido', 'version'];
+
 export function researchRows(state) {
   const r = state.research;
   if (!validResearch(r)) return [];
@@ -50,14 +88,15 @@ export function researchRows(state) {
   // Los perfiles de otro niño que tomó el número por error no entran.
   const seats = (state.classroom?.students || []).filter((s) => s.code && allowed.has(s.list));
   const code = new Map(seats.flatMap((s) => profilesOfSeat(s).map((profile) => [profile, s.code])));
-  return itemEvidence(state.teacher || [], state.teacherRounds || [])
-    .filter((i) => code.has(i.profile))
-    .map((i) => ({codigo: code.get(i.profile), fecha: day(i.at), fuente: i.source, operacion: i.trail, a: i.a, b: i.b, correcto_primer_intento: i.first ? 1 : 0, ayuda: i.hint ? 1 : 0, tiempo_ms: i.ms ?? ''}));
+  const rows = [];
+  for (const s of state.teacher || []) if (code.has(s?.profile) && typeof s.trail === 'string') for (const row of sessionRows(s)) rows.push({codigo: code.get(s.profile), ...row});
+  for (const round of state.teacherRounds || []) if (code.has(round?.profile) && typeof round.trail === 'string') for (const row of roundRows(round)) rows.push({codigo: code.get(round.profile), ...row});
+  return rows;
 }
 
 export function researchCSV(state) {
   if (!validResearch(state.research)) throw Error('Primero registra el estudio y los números con autorización.');
-  const head = ['esquema', 'estudio', 'codigo', 'fecha', 'fuente', 'operacion', 'a', 'b', 'correcto_primer_intento', 'ayuda', 'tiempo_ms'];
-  const rows = researchRows(state).map((x) => [RESEARCH_SCHEMA, state.research.study, x.codigo, x.fecha, x.fuente, x.operacion, x.a, x.b, x.correcto_primer_intento, x.ayuda, x.tiempo_ms]);
+  const head = ['esquema', 'estudio', ...RESEARCH_COLUMNS];
+  const rows = researchRows(state).map((x) => [RESEARCH_SCHEMA, state.research.study, ...RESEARCH_COLUMNS.map((k) => x[k])]);
   return [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }

@@ -46,7 +46,8 @@ El repositorio conserva lo que se hizo en ambas etapas. No conserva las instrucc
 | 10 dic | 0.26.0–0.26.1 | C22–C23 | e9efb2f → 7e77e4d | Talleres y misión en una pantalla con 🔊; auditoría del razonamiento. |
 | 10 dic | 0.27.0 | C24 | 3bf3eb8 | Camino de la división, banco 0.5.0, talleres 2 y música para pensar. Publicada el 11 de diciembre. |
 | 11 dic | 0.28.0 | C25 | ebe46bb → aeaa270 | Aceptación por persona adulta, nombres sólo en el dispositivo docente, investigación con autorización, correcciones de la fase 1 de beta testing y prueba de red local. Sin publicar. |
-| 11 dic | 0.29.0 | C26 | b450daa → rama `claude/c26-bases-y-vinculos` | Historial de vínculos entre código y perfil; camino «El nido de los números» (bases de primer grado) y hojas para imprimir con guía docente. Sin publicar al corte. |
+| 11 dic | 0.29.0 | C26 | b450daa → 1c3dcf2 | Historial de vínculos entre código y perfil; camino «El nido de los números» (bases de primer grado) y hojas para imprimir con guía docente. |
+| 11 dic | 0.29.1 | C26 (correcciones) | 873d45e | Tras una auditoría externa: audio sin pista de orden, exportación de investigación con todos los caminos y sin tablas de rapidez en el camino de números. |
 
 ## Documentos de cada etapa
 

@@ -1,5 +1,7 @@
 # Plan integrado C26–C29 · Seguimiento longitudinal y divulgación, en paralelo
 
+> **Estado vigente (11 de diciembre de 2026):** C26 publicado en la web 0.29.0: historial de vínculos, camino «El nido de los números», hojas para imprimir y guía docente. Pasaron a C27: tarjetas personales, partidas abandonadas, contexto técnico, canal de investigación y sonda. La lectura docente por tipo de reto va en C28. El resto del documento conserva las propuestas tal como se escribieron.
+
 Decisión del autor (11 de diciembre de 2026): llevar a cabo ambas líneas. Cada ciclo entrega una pieza de cada línea. El orden lo fija una regla: primero lo que no se puede recuperar después, que son los datos que hoy no se registran.
 
 ## Problema que resuelve la línea A
@@ -21,7 +23,7 @@ Con 5 a 8 niños, la unidad de análisis es cada niño. Eso exige dos cosas que 
 
 **A5. Canal de investigación.** La docente registra una sola vez el folio del estudio y los números con carta firmada y asentimiento. Desde entonces, el servidor marca esos códigos. El investigador responsable descarga directamente, con una llave propia, las series completas de los códigos autorizados: retos, tiempos, dosis, contexto técnico y sondas. No recibe nombres. La llave número → nombre sigue en la escuela. Si una familia retira su autorización, la docente quita el número y el canal deja de entregarlo. Requiere actualizar el aviso de privacidad.
 
-**A6. Sonda semanal.** Medida de resultado comparable entre semanas: 60 segundos, formas paralelas generadas del banco, dificultad fija por grado, sin rivales ni pistas. La activa la docente. Los juegos adaptan la dificultad, así que su precisión no sirve como serie de avance; la sonda sí.
+**A6. Sonda semanal.** *(Propuesta inicial, sustituida. La especificación vigente está en `AUDITORIA-20261211-RESPUESTA.md`, sección «Sonda»: se define con una ficha antes de construirse y no fija 60 segundos ni dificultad por grado.)* Medida de resultado comparable entre semanas: 60 segundos, formas paralelas generadas del banco, dificultad fija por grado, sin rivales ni pistas. La activa la docente. Los juegos adaptan la dificultad, así que su precisión no sirve como serie de avance; la sonda sí.
 
 **A7. Exportación y análisis por niño.** Series semanales de dosis por juego y de sondas. Guion de análisis: gráficas individuales, NAP, Tau-U, diferencia media estandarizada entre casos y modelo multinivel por respuesta. Plantilla de diseño de línea base múltiple para 5 a 8 niños.
 

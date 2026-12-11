@@ -173,7 +173,8 @@ export function basesSpeech(q) {
   if (kind === 'contar') return 'Cuenta las semillas. ¿Cuántas hay?';
   if (kind === 'sigue') return `${read(basesStrip(q).filter((n) => n !== null))}. ${basesPrompt(q)}`;
   if (kind === 'antes') return `${basesPrompt(q)} Después van: ${read(basesStrip(q).filter((n) => n !== null))}.`;
-  if (kind === 'mayor' || kind === 'menor') return `${basesPrompt(q)} Los números son: ${read([...q.options].sort((x, y) => x - y))}.`;
+  // Se leen en el orden en que se ven: ordenarlas delataría la respuesta (siempre la primera o la última).
+  if (kind === 'mayor' || kind === 'menor') return `${basesPrompt(q)} Los números son: ${read(q.options)}.`;
   if (kind === 'formar') return `Hay ${plural(a, 'grupo de diez', 'grupos de diez')} y ${plural(b, 'semilla suelta', 'semillas sueltas')}. ¿Qué número se forma?`;
   return `Hay ${plural(a, 'semilla', 'semillas')}. ${basesPrompt(q)}`;
 }

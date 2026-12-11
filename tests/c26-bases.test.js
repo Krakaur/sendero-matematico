@@ -38,15 +38,19 @@ test('El nivel 1 se queda en números hasta 10 y el 4 llega a 100', () => {
 });
 
 test('Al comparar, la respuesta no se puede deducir de la posición y las demás opciones no la cambian', () => {
-  const rng = seeded(23), positions = new Set();
+  const rng = seeded(23), positions = new Set(), heard = new Set();
   for (let i = 0; i < 2000; i++) {
     const q = makeBasesQuestion(1 + (i % 4), rng);
     if (q.kind !== 'mayor' && q.kind !== 'menor') continue;
     positions.add(q.options.indexOf(q.answer));
     assert(q.options.includes(q.a) && q.options.includes(q.b));
     assert.equal(q.answer, q.kind === 'mayor' ? Math.max(...q.options) : Math.min(...q.options));
+    // El audio lee las opciones en el mismo orden en que se ven: ni la primera ni la última delatan la respuesta.
+    assert(basesSpeech(q).endsWith(`Los números son: ${q.options.join(', ')}.`), basesSpeech(q));
+    heard.add(q.options.indexOf(q.answer));
   }
   assert.equal(positions.size, 4);
+  assert.equal(heard.size, 4);
 });
 
 test('La validación rechaza retos alterados', () => {
@@ -120,7 +124,7 @@ test('Una sesión de bases se juega, se valida y no entra a la memoria de hechos
 test('La versión, la caché y la lista sin conexión incluyen el módulo nuevo', async () => {
   const sw = await readFile(new URL('../web/sw.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../web/app.js', import.meta.url), 'utf8');
-  assert.equal(VERSION, '0.29.0');
+  assert.match(VERSION, /^0\.29\.\d+$/);
   assert(sw.includes(`const VERSION = "${VERSION}"`));
   assert(sw.includes('"./bases.js"'));
   const cache = sw.match(/sendero-\$\{VERSION\}-([a-z0-9-]+)/)[1];

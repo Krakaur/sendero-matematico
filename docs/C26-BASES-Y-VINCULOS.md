@@ -1,6 +1,6 @@
 # C26 · Bases de primer grado y continuidad del seguimiento
 
-Web 0.29.0 (rama `claude/c26-bases-y-vinculos`, sin fusionar). Atiende las decisiones del autor del 11 de diciembre de 2026: empezar por primer grado, porque en las primarias rurales y de la periferia los grupos de segundo y tercero tienen que retomar esas prácticas antes de avanzar, y no perder la trayectoria de una niña o un niño cuando cambia de dispositivo.
+Web 0.29.0, publicada el 11 de diciembre de 2026 (`main` = `1c3dcf2`). Atiende las decisiones del autor del 11 de diciembre de 2026: empezar por primer grado, porque en las primarias rurales y de la periferia los grupos de segundo y tercero tienen que retomar esas prácticas antes de avanzar, y no perder la trayectoria de una niña o un niño cuando cambia de dispositivo.
 
 ## 1. Historial de vínculos
 
@@ -36,7 +36,9 @@ Decisiones de diseño:
 - **Sin dos retos seguidos del mismo tipo.**
 - **Corrección general:** al pasar de reto después de abrir una pista o la solución, la vista regresa al enunciado. Antes, en pantallas bajas, el reto nuevo podía quedar fuera de la vista en todos los caminos con opciones.
 
-Correspondencia curricular: los tipos siguen los contenidos de estudio de los números del programa sintético de la Fase 3 (primer grado) que se consultaron el 11 de diciembre. La lectura del programa fue parcial (el documento mezcla columnas de primero y segundo) y ninguna persona docente ha revisado todavía este camino.
+Correspondencia curricular: los tipos siguen los contenidos de estudio de los números de primer grado del Programa Sintético de la Fase 3. Una auditoría externa cotejó las columnas del programa el 11 de diciembre (`AUDITORIA-20261211-RESPUESTA.md`). La cobertura es parcial: contar colecciones sólo llega a 20 (el programa pide hasta 100), no hay producción oral ni sucesión hasta 120, y los niveles 10, 20, 50 y 100 son una decisión didáctica del programa, no una nomenclatura oficial. Ninguna persona docente ha revisado todavía este camino.
+
+Correcciones de la web 0.29.1, a raíz de esa auditoría: el audio de los retos de comparar leía las opciones de menor a mayor y delataba la respuesta; ahora las lee en el orden en que se ven. El camino ya no muestra tablas de rapidez al terminar ni en «Mi progreso». La exportación para investigación incluye este camino.
 
 ## 3. Hojas para imprimir
 
@@ -67,6 +69,6 @@ No se probó en un teléfono físico, en Firefox ni en WebKit, ni con lector de 
 - Segundo grado, que el autor pidió tratar por separado.
 - Partidas abandonadas y contexto técnico (C27).
 
-## 6. Para publicar
+## 6. Publicación
 
-La fusión a `main` despliega la web 0.29.0 y aplica la migración 0008 en la base de datos de producción. Requiere autorización expresa del autor.
+El autor autorizó la fusión y la migración 0008 el 11 de diciembre («Si, autorizo.»). GitHub Actions 48891335605 terminó con éxito; se comprobó `/health`, la versión 0.29.0 en GitHub Pages, la página de hojas y, con una consulta de sólo lectura, que la migración 0008 quedó registrada y la tabla `seat_links` existe vacía.

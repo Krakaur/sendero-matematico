@@ -45,8 +45,9 @@ test('only authorised numbers are exported, by pseudonymous code, without names,
   const csv = researchCSV(s);
   for (const leak of ['Ana', 'Beto', 'Carla', 'perfil-', 'P3XR8A', '15:42', 'distrajo']) assert(!csv.includes(leak), leak);
   assert.match(csv, /^esquema,estudio,codigo,fecha/);
-  assert.match(csv, /sendero\.research-csv\.v1,Piloto NEM 2027,K7QM2F,2026-12-11,practica,multi,3,4,1,0,2400/);
-  assert.match(csv, /K7QM2F,2026-12-11,practica,multi,6,7,0,0,\r\n/, 'times of wrong answers are not used');
+  assert.match(csv, /^esquema,estudio,codigo,fecha,fuente,operacion,tipo,reactivo,nivel,a,b,correcto_primer_intento,intentos,ayuda,solucion_vista,tiempo_ms,primera_respuesta_ms,interrumpido,version\r\n/);
+  assert.match(csv, /sendero\.research-csv\.v2,Piloto NEM 2027,K7QM2F,2026-12-11,practica,multi,,,,3,4,1,1,0,0,2400,,0,\r\n/);
+  assert.match(csv, /K7QM2F,2026-12-11,practica,multi,,,,6,7,0,1,0,0,,,0,\r\n/, 'times of wrong answers are not used as the summary time');
 });
 
 test('C26: a child who changed device keeps one trajectory; another child who took the number stays out', () => {
@@ -60,4 +61,27 @@ test('C26: a child who changed device keeps one trajectory; another child who to
   s.research = researchSettings({study: 'Piloto', lists: '1, 2', attest: true});
   const rows = researchRows(s);
   assert.deepEqual(rows.map((r) => [r.codigo, r.fecha, r.a, r.b]), [['K7QM2F', '2026-12-11', 3, 4], ['K7QM2F', '2026-12-11', 6, 7], ['K7QM2F', '2026-12-13', 4, 4]]);
+});
+
+test('C26: the research export keeps every trail, including the number path and reasoning, with raw timing', async () => {
+  const {makeBasesQuestion} = await import('../web/bases.js');
+  const {recordAttempt, VERSION} = await import('../web/core.js');
+  let seed = 9; const rng = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const s = state();
+  const first = makeBasesQuestion(2, rng), second = makeBasesQuestion(2, rng, first.kind);
+  recordAttempt(first, first.answer); first.firstResponseMs = 4200; first.activeMs = 4200;
+  recordAttempt(second, second.options.find((n) => n !== second.answer)); recordAttempt(second, second.answer); second.firstResponseMs = 9100; second.activeMs = 15000; second.hint = true;
+  s.teacher.push({profile: 'perfil-ana', trail: 'bases', version: VERSION, completedAt: '2026-12-14T16:00:00Z', questions: [first, second, makeBasesQuestion(2, rng)]});
+  s.teacher.push({profile: 'perfil-ana', trail: 'razonar', version: VERSION, completedAt: '2026-12-14T16:10:00Z', questions: [{bankId: 'v05-agregar-1-L1-01', family: 'agregar', level: 1, a: 3, b: 4, answer: 7, attempts: [7], prompt: 'Texto del problema', timingProtocol: 1, activeMs: 20000}]});
+  s.teacher.push({profile: 'perfil-ana', trail: 'razonar', taskProtocol: 5, completedAt: '2026-12-14T16:20:00Z', questions: []});
+  s.research = researchSettings({study: 'Piloto', lists: '1', attest: true});
+  const rows = researchRows(s), bases = rows.filter((r) => r.operacion === 'bases');
+  assert.equal(bases.length, 2, 'unanswered items are not rows');
+  assert.deepEqual(bases.map((r) => [r.tipo, r.nivel, r.a, r.b, r.correcto_primer_intento, r.intentos, r.ayuda, r.tiempo_ms, r.primera_respuesta_ms, r.version]),
+    [[first.kind, 2, first.a, first.b, 1, 1, 0, 4200, 4200, VERSION], [second.kind, 2, second.a, second.b, 0, 2, 1, '', 9100, VERSION]]);
+  const reasoning = rows.find((r) => r.operacion === 'razonar');
+  assert.deepEqual([reasoning.tipo, reasoning.reactivo, reasoning.a, reasoning.b, reasoning.correcto_primer_intento], ['agregar', 'v05-agregar-1-L1-01', '', '', 1]);
+  const csv = researchCSV(s);
+  assert(!csv.includes('Texto del problema') && !csv.includes('perfil-') && !csv.includes('16:00'));
+  assert.equal(csv.trim().split('\r\n').length, 1 + rows.length);
 });

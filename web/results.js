@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 export function resultGroups(sessions) {
  const rows=[];
  for(const [trail,t] of Object.entries(TRAILS)) {
-  if(trail==='razonar')continue;
+  if(trail==='razonar'||trail==='bases')continue; // C26: en «bases» importa el dominio, no la rapidez
   for(let level=1;level<=4;level++) for(const mode of ['calm','written','race']) for(const condition of [...new Set(sessions.filter(s=>s.trail===trail).map(resultCondition))]) {
    const ss=sessions.filter(s=>s.trail===trail&&resultCondition(s)===condition&&(s.race?'race':s.responseMode==='write'?'written':'calm')===mode).sort((a,b)=>a.completedAt.localeCompare(b.completedAt));
    const questions=ss.flatMap(s=>s.questions).filter(q=>q.level===level&&q.attempts.length);

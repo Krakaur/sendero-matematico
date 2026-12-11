@@ -21,12 +21,12 @@ Límites conocidos del inventario: no se recuperaron las imágenes de cuatro tur
 
 ## 2. Estado verificado al corte
 
-- **Publicado:** web 0.28.0. `main` = `153cc9c`. GitHub Actions 48861783693: verificación, servidor del aula y página, todo exitoso. GitHub Pages sirve la 0.28.0.
-- **Servidor del aula:** Worker `sendero-aula`, versión activa `a2745aed`; `/health` responde `{"service":"sendero-aula","version":4,"enabled":true}`. D1 `sendero-aula-db` con migraciones 0001 a 0007. En producción había 0 plazas de grupo, así que la 0007 no borró ningún nombre.
-- **Pruebas:** 380 pruebas Node (379 aprobadas, 1 omitida por diseño).
+- **Publicado:** web 0.29.1, con la fusión de `claude/c27-tarjeta-y-sonda` en `main` autorizada por el autor el 11 de diciembre («Si, fusiona.»). Corrige tres hallazgos de la auditoría externa de ese día (`docs/AUDITORIA-20261211-RESPUESTA.md`). La 0.29.0 (C26) quedó en `1c3dcf2`. Los identificadores de cada despliegue y sus verificaciones están en las lecturas de cuotas de la sesión.
+- **Servidor del aula:** Worker `sendero-aula`; `/health` responde `{"service":"sendero-aula","version":4,"enabled":true}`. D1 `sendero-aula-db` con migraciones 0001 a 0008; la 0.29.1 no agrega migraciones.
+- **Lo que falta, en una sola lista:** `docs/PENDIENTES.md`.
+- **Pruebas:** 392 pruebas Node (391 aprobadas, 1 omitida por diseño).
 - **Cuotas de Cloudflare:** plan Workers Free. Lecturas antes y después de cada corrida en `qa-private/c25-2026-12-11/cuotas.md` (carpeta privada de la sesión en la nube; no está en el repositorio).
-- **Ramas vivas:** `main` (0.28.0); `claude/c26-bases-y-vinculos` (web 0.29.0, C26 completo, **sin fusionar**: espera la autorización del autor; incluye los documentos de `claude/c26-plan`).
-- **C26 en la rama:** 391 pruebas Node (390 aprobadas, 1 omitida). Detalle en `docs/C26-BASES-Y-VINCULOS.md`.
+- **Ramas vivas:** `main` (0.29.1). Las ramas `claude/c26-*` y `claude/c27-tarjeta-y-sonda` están fusionadas hasta ese punto; C27 continúa en una rama nueva a partir de `main`.
 - **Checkout local de la laptop:** según el expediente de Codex, está en `4565c51` (0.19.0). **Antes de trabajar: `git fetch --all` y `git pull`.**
 - **Repositorio:** público, licencia MIT, 0 estrellas, 0 forks, 0 observadores. Autores de commits: «Hans Krakaur» (82, etapa Codex) y «Claude» (27). Sin patrones de secretos en el historial.
 
@@ -51,7 +51,7 @@ Planes en la rama `claude/c26-plan`: `PLAN-INTEGRADO-C26-C29.md`, `FASE2-PLAN-BE
 
 **Trabajo acordado: `PLAN-INTEGRADO-C26-C29.md`.** El autor pidió llevar en paralelo el seguimiento longitudinal y la divulgación. El 11 de diciembre dijo «arranca C26» y aprobó el orden: bases de primer grado primero.
 
-**C26 quedó hecho en la rama `claude/c26-bases-y-vinculos` y falta fusionarlo** (la fusión aplica la migración 0008 en producción; pedir autorización expresa). Contiene el historial de vínculos, el camino «El nido de los números», las hojas para imprimir y la guía docente. Las partidas abandonadas y el contexto técnico pasaron a C27; las tarjetas personales impresas también, porque dependen de la tarjeta como enlace.
+**C26 está publicado** (el autor autorizó la fusión y la migración 0008 el 11 de diciembre: «Si, autorizo.»). Contiene el historial de vínculos, el camino «El nido de los números», las hojas para imprimir y la guía docente. Las partidas abandonadas y el contexto técnico pasaron a C27; las tarjetas personales impresas también, porque dependen de la tarjeta como enlace.
 
 | Ciclo | Seguimiento | Divulgación |
 |---|---|---|
@@ -198,6 +198,6 @@ Reglas propuestas, por validar con docentes: en la semana 0, cada niño hace una
 
 ## 12. Primer paso sugerido
 
-1. `git fetch --all`; revisar si `claude/c26-bases-y-vinculos` ya se fusionó a `main`. Si no, preguntar al autor antes de fusionar (migración 0008).
+1. `git fetch --all && git checkout main && git pull` (web 0.29.1 o posterior). Leer `docs/PENDIENTES.md` y `docs/AUDITORIA-20261211-RESPUESTA.md`.
 2. Leer `docs/C26-BASES-Y-VINCULOS.md` y `docs/PLAN-INTEGRADO-C26-C29.md`.
 3. Seguir con C27: tarjeta personal como enlace de un solo uso con QR, canal de investigación, sonda semanal por niveles (empezando por el nivel de primer grado), partidas abandonadas y contexto técnico.
