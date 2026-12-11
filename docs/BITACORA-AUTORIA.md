@@ -162,6 +162,15 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 
 - Autorización de la fusión y publicación de la web 0.29.0, con la migración 0008 (tabla nueva, sin borrar datos): «Si, autorizo.» (11 de diciembre, 15:40). Pregunta qué pasos siguen, «considerando lo que llevamos y las intenciones».
 
+### 11 de diciembre de 2026 · Auditoría externa y decisiones de divulgación [C]
+
+- El autor entrega una auditoría externa de la web 0.29.0 (elaborada con Astra) y pide revisarla a profundidad. Señala dos problemas concretos: el audio ordena las opciones de menor a mayor, y el CSV de investigación excluye el camino de números.
+- **Repositorio:** informa que no hay colaboradores, llaves ni webhooks ajenos.
+- **DOI:** confirma el plan («Va, adelante.»): citar el DOI de concepto, primer DOI del programa al cerrar C29, ninguna publicación formal antes.
+- **Hojas y guía docente en Zenodo:** «ok. podemos actualizarlo después.»
+- **Piloto:** gestionar una escuela es «difícil en vacaciones, no tengo capital social para ello en este momento»; hay compañeros de posgrado que podrían interesarse, «pero debemos de hacer prueba múltiples para ver que no persistan bugs».
+- **INDAUTOR:** pregunta si conviene registrar en esta etapa y si el registro debe repetirse con versiones posteriores.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

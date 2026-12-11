@@ -36,7 +36,9 @@ Decisiones de diseño:
 - **Sin dos retos seguidos del mismo tipo.**
 - **Corrección general:** al pasar de reto después de abrir una pista o la solución, la vista regresa al enunciado. Antes, en pantallas bajas, el reto nuevo podía quedar fuera de la vista en todos los caminos con opciones.
 
-Correspondencia curricular: los tipos siguen los contenidos de estudio de los números del programa sintético de la Fase 3 (primer grado) que se consultaron el 11 de diciembre. La lectura del programa fue parcial (el documento mezcla columnas de primero y segundo) y ninguna persona docente ha revisado todavía este camino.
+Correspondencia curricular: los tipos siguen los contenidos de estudio de los números de primer grado del Programa Sintético de la Fase 3. Una auditoría externa cotejó las columnas del programa el 11 de diciembre (`AUDITORIA-20261211-RESPUESTA.md`). La cobertura es parcial: contar colecciones sólo llega a 20 (el programa pide hasta 100), no hay producción oral ni sucesión hasta 120, y los niveles 10, 20, 50 y 100 son una decisión didáctica del programa, no una nomenclatura oficial. Ninguna persona docente ha revisado todavía este camino.
+
+Correcciones de la web 0.29.1, a raíz de esa auditoría: el audio de los retos de comparar leía las opciones de menor a mayor y delataba la respuesta; ahora las lee en el orden en que se ven. El camino ya no muestra tablas de rapidez al terminar ni en «Mi progreso». La exportación para investigación incluye este camino.
 
 ## 3. Hojas para imprimir
 
