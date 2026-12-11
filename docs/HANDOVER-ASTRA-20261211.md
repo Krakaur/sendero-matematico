@@ -1,6 +1,6 @@
 # Sendero Matemático · Handover para Astra 6.2
 
-**Corte: 11 de diciembre de 2026, 14:45 (America/Mazatlan). Autor del proyecto: Dr. Dirk Hans Krakaur Floranes (ORCID 0000-0002-6465-034X).** Lo redactó Claude al cierre de la etapa C15–C25. Complementa el expediente de la etapa ChatGPT/Codex (`qa-private/bitacora-autoral-20261211` en el checkout local de la laptop), que cubre del 15 de septiembre al 29 de noviembre.
+**Corte: 11 de diciembre de 2026, 14:50 (America/Mazatlan). Autor del proyecto: Dr. Dirk Hans Krakaur Floranes (ORCID 0000-0002-6465-034X).** Lo redactó Claude al cierre de la etapa C15–C25. Complementa el expediente de la etapa ChatGPT/Codex (`qa-private/bitacora-autoral-20261211` en el checkout local de la laptop), que cubre del 15 de septiembre al 29 de noviembre.
 
 Las instrucciones citadas aquí son registros históricos. Las autorizaciones que contienen (fusionar, publicar, borrar) valieron para su momento y no se trasladan a tareas nuevas.
 
@@ -172,6 +172,13 @@ Horas en America/Mazatlan. Citas textuales, con su ortografía.
 | 6 | Sumas y restas de cuatro cifras; división con residuo | 4.º |
 
 Reglas propuestas, por validar con docentes: en la semana 0, cada niño hace una colocación breve y queda en el nivel más alto donde alcanza la línea base del proyecto (4 aciertos por minuto). Ese nivel se mantiene fijo durante toda la serie, para que su pendiente sea interpretable. Al inicio y al final, todos hacen además la sonda de su grado, como referencia común. Duración sugerida: 2 minutos, con resultado en aciertos por minuto. Faltan por investigar 5.º y 6.º (Fase 5).
+
+**Empezar por primer grado (14:44).** El autor redirigió: «Pensemos, de inicio, en primer grado. Dejemos segundo separado. En la práctica, en las primarias rurales y en las de periferia suburbanas, los profesores de 2ndo y 3ero tienen que retomar las prácticas de primero, para sentar las bases para el siguiente material. Esto es buena parte de la dificultad, y conviene solucionarlo de fondo.» Consecuencias:
+
+- La primera sonda es el nivel 1 de la escalera (primer grado), aunque los niños del estudio cursen 2.º o 3.º. Segundo grado se diseña aparte.
+- El juego hoy sólo cubre de primer grado las operaciones: sumas y restas con operandos hasta 5, 10, 20 y 50, y multiplicación hasta 3, 5, 8 y 10 (`makeQuestion` en `web/core.js`). **No tiene nada del estudio del número:** contar colecciones, sucesión hasta 100, antes y después, comparar, leer y escribir números, y componer y descomponer cantidades. Ésa es la base que los docentes retoman.
+- Trabajo nuevo: un camino «Bases de primero» con esas actividades, y hojas imprimibles de primer grado en el módulo de impresión de C26.
+- Falta leer completo el programa de primer grado (el PDF de la Fase 3 se leyó hasta la mitad y mezcla las columnas de 1.º y 2.º) y el libro de texto de primero.
 
 **Tarjeta personal.** Generada de forma aleatoria y automática; se entrega como enlace de un solo uso, con QR y código escrito.
 
