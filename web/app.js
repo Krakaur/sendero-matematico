@@ -26,6 +26,7 @@ import {missionHTML,bindMission,missionProgressHTML,missionTeacherHTML,missionRe
 import {newRace,raceStats,raceLevel,rivalEffort,competitionHTML,CHALLENGES} from "./race.js";
 import {CIRCUITS} from './circuit.js';
 import {learningReviewHTML,mathSupportHTML} from './learning-review.js';
+import {basesPrompt,basesSpeech,basesExplanation,basesStageHTML} from './bases.js';
 import {RiverMotion} from "./race-motion.js";
 import {RiverAudio} from "./race-audio.js";
 import {raceFinishHTML} from "./race-finish.js";
@@ -811,7 +812,7 @@ function importedProfiles() {
   return canonicalTeacherGroups().map(({label,sessions})=>`<details><summary>Perfil ${esc(label)} · ${sessions.length} partidas individuales válidas y únicas</summary><p>Detalle sólo de preguntas de estas partidas; los talleres asignados están en Seguimiento por tarea y versión. No incorpora talleres libres ni participaciones multijugador. Cada indicador declara su propia unidad.</p>${dimensionsHTML(sessions)}${fluencyHTML(sessions)}${reasoningHTML(sessions)}${levelTable(sessions)}</details>`).join('');
 }
 function about() {
-  return `<header class="page-head fade-in"><span class="eyebrow">Matemáticas que van contigo</span><h1>Un pequeño juego.<br>Muchos caminos.</h1><p>Sendero es un recurso gratuito de práctica matemática pensado para aprender a tu ritmo, incluso con conectividad intermitente.</p></header><section class="panel"><h3>Llévalo contigo</h3><p id="offline-explanation">${bundled ? "Esta edición incluye todos los recursos del juego y funciona sin conexión desde la instalación." : "Abre esta página con internet y espera el indicador «Lista sin conexión». Después podrás volver al mismo enlace sin internet en este navegador."}</p><div class="button-row"><button class="primary" id="install">Instalar o preparar ↗</button><button class="secondary" id="persist">Proteger almacenamiento local</button></div><p id="install-status" class="micro" role="status"></p><p>En Android: menú del navegador → Instalar aplicación o Añadir a pantalla de inicio. En Windows con Edge o Chrome: usa la opción de instalación del navegador.</p><p><a href="https://github.com/Krakaur/sendero-matematico/releases/latest" target="_blank" rel="noopener">Descargas para Android y Windows ↗</a></p></section><section class="panel"><h3>Para familias y docentes</h3><p>Si aún está aprendiendo a leer, una persona adulta puede leer el enunciado sin indicar la operación. Empieza con sumas y restas pequeñas; explora los grupos iguales cuando tenga sentido para el estudiante. La práctica libre contiene ocho ejercicios; cada tarea asignada declara su longitud. Puedes pausar y continuar. Las pistas forman parte del aprendizaje. Cada reto completado da puntos; el acierto inicial sin ayuda añade una bonificación.</p><p>El progreso se guarda primero en este dispositivo. Si activas una cuenta con código y contraseña, se sincroniza una copia cifrada para recuperarlo en otro equipo. Conserva también una copia descargada de los informes importantes. La entrega al docente solo se activa al vincular una invitación. No tiene publicidad ni activa la participación en investigación. <a href="./terminos.html">Consulta las condiciones, el tratamiento de datos y la investigación prevista</a>.</p></section><section class="panel"><h3>Una invitación a colaborar</h3><p><a href="./docentes.html" target="_blank" rel="noopener">Guía breve para familias y docentes</a></p><p>Responsable: Dr. Hans Krakaur Floranes. Proyecto aún sin adscripción institucional. Buscamos colaboración docente e investigadora para evaluar usabilidad, pertinencia y funcionamiento en contextos de conectividad intermitente.</p><p><a href="https://github.com/Krakaur/sendero-matematico" target="_blank" rel="noopener">Código, documentación y contacto en GitHub ↗</a></p><p class="micro">Versión ${VERSION} · Prototipo educativo. No es un instrumento diagnóstico validado. Ilustraciones originales y circuito con curvas. Licencia MIT.</p></section><section class="panel"><h3>Datos y alojamiento</h3><p>Las respuestas de la aventura individual permanecen en este dispositivo salvo exportación manual, activación explícita de la cuenta recuperable o vinculación con un servidor docente. La cuenta personal almacena una copia cifrada en Cloudflare D1; los informes docentes vinculados al aula tienen un tratamiento distinto. Si eliges una sala por enlace, los retos, respuestas y tiempos de esa partida se comparten con sus participantes. La conexión utiliza PeerJS y servidores STUN; no se comparte tu perfil ni historial. En la sala de cuatro de un aula, Cloudflare conserva el estado compartido y los registros docentes. El docente ve el código de perfil y las respuestas; los compañeros ven alias, conexión y avance, y el lugar final si la carrera tiene clasificación. No reciben errores, pistas ni tiempos individuales. GitHub Pages aloja la versión web y puede registrar datos técnicos de acceso, como la dirección IP. No incorporamos analítica ni rastreadores.</p><details><summary>Borrar los datos de este dispositivo</summary><p>Esta acción elimina aventuras, dificultad adaptativa e informes recibidos aquí. Guarda antes las copias que necesites.</p><div class="button-row"><button class="soft-button danger" id="reset-data">Borrar datos locales…</button></div></details></section>`;
+  return `<header class="page-head fade-in"><span class="eyebrow">Matemáticas que van contigo</span><h1>Un pequeño juego.<br>Muchos caminos.</h1><p>Sendero es un recurso gratuito de práctica matemática pensado para aprender a tu ritmo, incluso con conectividad intermitente.</p></header><section class="panel"><h3>Llévalo contigo</h3><p id="offline-explanation">${bundled ? "Esta edición incluye todos los recursos del juego y funciona sin conexión desde la instalación." : "Abre esta página con internet y espera el indicador «Lista sin conexión». Después podrás volver al mismo enlace sin internet en este navegador."}</p><div class="button-row"><button class="primary" id="install">Instalar o preparar ↗</button><button class="secondary" id="persist">Proteger almacenamiento local</button></div><p id="install-status" class="micro" role="status"></p><p>En Android: menú del navegador → Instalar aplicación o Añadir a pantalla de inicio. En Windows con Edge o Chrome: usa la opción de instalación del navegador.</p><p><a href="https://github.com/Krakaur/sendero-matematico/releases/latest" target="_blank" rel="noopener">Descargas para Android y Windows ↗</a></p></section><section class="panel"><h3>Para familias y docentes</h3><p>Si aún está aprendiendo a leer, una persona adulta puede leer el enunciado sin indicar la operación. Empieza con sumas y restas pequeñas; explora los grupos iguales cuando tenga sentido para el estudiante. La práctica libre contiene ocho ejercicios; cada tarea asignada declara su longitud. Puedes pausar y continuar. Las pistas forman parte del aprendizaje. Cada reto completado da puntos; el acierto inicial sin ayuda añade una bonificación.</p><p>El progreso se guarda primero en este dispositivo. Si activas una cuenta con código y contraseña, se sincroniza una copia cifrada para recuperarlo en otro equipo. Conserva también una copia descargada de los informes importantes. La entrega al docente solo se activa al vincular una invitación. No tiene publicidad ni activa la participación en investigación. <a href="./terminos.html">Consulta las condiciones, el tratamiento de datos y la investigación prevista</a>.</p></section><section class="panel"><h3>Hojas para imprimir</h3><p>Práctica en papel de «El nido de los números», con clave y una guía docente de una página. Sirve cuando no hay un dispositivo para cada quien.</p><p><a href="./hojas.html">Abrir las hojas para imprimir ↗</a></p></section><section class="panel"><h3>Una invitación a colaborar</h3><p><a href="./docentes.html" target="_blank" rel="noopener">Guía breve para familias y docentes</a></p><p>Responsable: Dr. Hans Krakaur Floranes. Proyecto aún sin adscripción institucional. Buscamos colaboración docente e investigadora para evaluar usabilidad, pertinencia y funcionamiento en contextos de conectividad intermitente.</p><p><a href="https://github.com/Krakaur/sendero-matematico" target="_blank" rel="noopener">Código, documentación y contacto en GitHub ↗</a></p><p class="micro">Versión ${VERSION} · Prototipo educativo. No es un instrumento diagnóstico validado. Ilustraciones originales y circuito con curvas. Licencia MIT.</p></section><section class="panel"><h3>Datos y alojamiento</h3><p>Las respuestas de la aventura individual permanecen en este dispositivo salvo exportación manual, activación explícita de la cuenta recuperable o vinculación con un servidor docente. La cuenta personal almacena una copia cifrada en Cloudflare D1; los informes docentes vinculados al aula tienen un tratamiento distinto. Si eliges una sala por enlace, los retos, respuestas y tiempos de esa partida se comparten con sus participantes. La conexión utiliza PeerJS y servidores STUN; no se comparte tu perfil ni historial. En la sala de cuatro de un aula, Cloudflare conserva el estado compartido y los registros docentes. El docente ve el código de perfil y las respuestas; los compañeros ven alias, conexión y avance, y el lugar final si la carrera tiene clasificación. No reciben errores, pistas ni tiempos individuales. GitHub Pages aloja la versión web y puede registrar datos técnicos de acceso, como la dirección IP. No incorporamos analítica ni rastreadores.</p><details><summary>Borrar los datos de este dispositivo</summary><p>Esta acción elimina aventuras, dificultad adaptativa e informes recibidos aquí. Guarda antes las copias que necesites.</p><div class="button-row"><button class="soft-button danger" id="reset-data">Borrar datos locales…</button></div></details></section>`;
 }
 function stopTimer(interrupted = false) {
   if (interrupted && !needsRaceStart(state.current)) interruptTiming(state.current?.questions[state.current.index]);
@@ -866,7 +867,7 @@ function game() {
   let markup=`<section class="game-shell arcade ${s.race?'regatta-game':''}"><div class="game-top"><div><strong>${s.race?"La copa del río":"Exploración del río"}</strong><small>${t.short} · Nivel ${q.level}</small></div><button id="pause" class="soft-button">Pausar</button></div>
     <div class="race-hud"><div><span>Recorrido</span><strong>${s.index}<small> / ${count}</small></strong></div><div><span>Acierto inicial</span><strong>${answered.length ? Math.round(100 * initial / answered.length) + '<small>%</small>' : '—'}</strong></div><div title="Aciertos iniciales por minuto de respuesta del nivel actual; sin pistas ni interrupciones"><span>Aciertos/min · N${q.level}</span><strong>${f.n ? f.rate.toFixed(1) : '—'}</strong></div></div>
     ${s.race?competitionHTML(s,esc,activeProfile.name):calmSceneHTML(s.trail,s.index,count)}
-    <div class="question-card"><div class="question-meta"><span>RETO ${s.index + 1} / ${count}</span><span>${levelName(q.level)}</span></div><h1 class="equation ${q.solutionShown ? 'sr-only' : ''}" tabindex="-1" aria-label="${q.a} ${OPERATIONS[s.trail]?.word||'por'} ${q.b}, ¿cuánto es?">${q.a} ${t.symbol} ${q.b} <span class="unknown">= ?</span></h1>${q.solutionShown ? solutionHTML(s, q) : ''}
+    <div class="question-card"><div class="question-meta"><span>RETO ${s.index + 1} / ${count}</span><span>${levelName(q.level)}</span></div>${q.kind?`<h1 class="equation bases-prompt" tabindex="-1">${basesPrompt(q)}</h1>${basesStageHTML(q)}`:`<h1 class="equation ${q.solutionShown ? 'sr-only' : ''}" tabindex="-1" aria-label="${q.a} ${OPERATIONS[s.trail]?.word||'por'} ${q.b}, ¿cuánto es?">${q.a} ${t.symbol} ${q.b} <span class="unknown">= ?</span></h1>`}${q.solutionShown ? solutionHTML(s, q) : ''}
     ${q.responseMode==='write'?writtenAnswerHTML(q):`<div class="answers">${q.options.map(n => `<button class="answer ${(q.solutionShown||q.done) && n === q.answer ? 'correct' : ''} ${q.attempts.includes(n)&&n!==q.answer ? 'wrong' : ''}" data-answer="${n}" ${q.done||q.attempts.includes(n) ? 'disabled' : ''} aria-label="Respuesta ${n}">${n}</button>`).join('')}</div>`}
     <div class="feedback ${q.solutionShown ? 'error' : ''}" role="status" id="feedback">${q.solutionShown ? (q.responseMode==='write'?'Revisa la solución y escribe el resultado.':'Mira la solución y toca la respuesta destacada.') : moved ? '¡Bien! Tu siguiente reto ya está aquí.' : q.responseMode==='write'?'Escribe el resultado. Puedes usar el modelo si necesitas ayuda.':'Toca una respuesta para avanzar.'}</div>${q.hint ? (q.responseMode==='write'?workbenchHTML(s.trail,q):hintHTML(s,q)) : ''}<div class="game-controls"><span>${s.race?`${raceStats(s).points} puntos · ${raceStats(s).streak} aciertos seguidos`:"Sin límite de tiempo"}</span><button id="hint" class="soft-button" ${q.hint||q.done ? 'disabled' : ''}>${q.hint ? 'Pista abierta' : '✧ Una pista'}</button></div></div>
     ${s.assignment&&q.attempts.length&&(!q.done||requiresAssignedFinish(s))?`<button id="assigned-next" class="primary">${requiresAssignedFinish(s)?'Terminar tarea':'Continuar con el siguiente reto →'}</button>`:''}
@@ -963,6 +964,7 @@ function hintHTML(s, q) {
 
 function solutionHTML(s, q) {
   if(q.bankId)return `<section class="solution-callout" tabindex="-1" aria-label="Solución del ejercicio"><strong>¡${esc(q.solution)}!</strong><p>${esc(q.explanation)}</p><p>${q.done ? "Ya puedes continuar." : "Elige la respuesta para practicarla."}</p></section>`;
+  if(q.kind)return `<section class="solution-callout" tabindex="-1" aria-label="Solución del ejercicio"><span>¡Descubramos la respuesta!</span><strong>¡${q.answer}!</strong><p>${basesExplanation(q)}</p><p class="solution-action">${q.done ? "Ya puedes continuar." : "Toca la respuesta destacada para seguir."}</p></section>`;
   const explanation =
     s.trail === "suma"
       ? `Al juntar ${q.a} y ${q.b}, obtienes ${q.answer}.`
@@ -1184,7 +1186,7 @@ function render(persistState = true) {
     if (state.current.race) main.querySelector('.question-card').insertAdjacentHTML('beforeend', raceSettings());
     $('#read-problem')?.addEventListener('click',()=>{
       const q=state.current.questions[state.current.index];stopTimer(true);save();
-      const text=q.bankId?q.prompt:`${q.a} ${OPERATIONS[state.current.trail]?.word||'por'} ${q.b}. ¿Cuánto es?`;
+      const text=q.bankId?q.prompt:q.kind?basesSpeech(q):`${q.a} ${OPERATIONS[state.current.trail]?.word||'por'} ${q.b}. ¿Cuánto es?`;
       if(!narrateLocally(text,()=>startTimer())) {announce('No hay una voz española sin conexión instalada. Pide a alguien que lea el ejercicio.');$('#feedback').textContent='No hay voz española local disponible en este dispositivo.';startTimer();}
     });
   }
@@ -1239,10 +1241,10 @@ function begin(trail,bankOnly=false,task=null) {
   }
   const a = state.adaptive[trail] || { level: 1, streak: 0, support: 0 };
   state.current = task?newAssignedSession(task,state.profile):trail === "razonar" ? {id:uid(),profile:state.profile,trail,level:a.level,version:VERSION,startedAt:new Date().toISOString(),completedAt:null,index:0,questions:[bankQuestion(state,a.level)]} : newSession(trail, a.level, state.profile);
-  if(!task&&trail !== "razonar"){state.current.questions[0]=practiceQuestion(state,trail,a.level);if(state.playMode==='calm'){state.current.responseMode='write';state.current.questions[0].responseMode='write';}}
+  if(!task&&trail !== "razonar"){state.current.questions[0]=practiceQuestion(state,trail,a.level);if(state.playMode==='calm'&&trail!=='bases'){state.current.responseMode='write';state.current.questions[0].responseMode='write';}}
   if(state.current.taskProtocol!==5)state.current.adaptation = { ...a };
   state.current.enrollment=normalizeEnrollment(state.enrollment);
-  if(!task&&trail!=="razonar"&&(state.playMode||"race")==="race")state.current.race={...newRace(state.sessions,trail,a.level,undefined,state.raceChallenge),circuit:state.raceCircuit||'bosque',launch:'ready'};
+  if(!task&&trail!=="razonar"&&trail!=="bases"&&(state.playMode||"race")==="race")state.current.race={...newRace(state.sessions,trail,a.level,undefined,state.raceChallenge),circuit:state.raceCircuit||'bosque',launch:'ready'};
   save();
   goGame();
 }
@@ -1267,7 +1269,7 @@ function answer(n) {
   if (s.race) raceReact(n === q.answer ? q.attempts.length > 1 ? 'recover' : 'correct' : 'error');
   if(s.assignment&&s.taskProtocol===1&&s.index===7&&!q.done){next();return;}
   if (q.done && !q.bankId && !requiresAssignedFinish(s)) {
-    announce(`¡Correcto! ${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}.`);
+    announce(q.kind?`¡Correcto! ${basesExplanation(q)}`:`¡Correcto! ${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}.`);
     next();
     return;
   }
@@ -1276,12 +1278,12 @@ function answer(n) {
   if (q.done) {
     $("#assigned-next,#next")?.focus({preventScroll:true});
     announce(
-      q.bankId ? ([3,6].includes(s.taskProtocol)?'Correcto. Puedes continuar o explicar tu elección.':`Correcto. ${q.solution}. ${q.explanation}`) : `Correcto. ${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}.`,
+      q.bankId ? ([3,6].includes(s.taskProtocol)?'Correcto. Puedes continuar o explicar tu elección.':`Correcto. ${q.solution}. ${q.explanation}`) : q.kind ? `Correcto. ${basesExplanation(q)}` : `Correcto. ${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}.`,
     );
   } else {
     $(".solution-callout")?.focus({preventScroll:true});
     announce(
-      q.bankId ? (q.solutionShown?`Mira la solución: ${q.solution}. ${q.explanation}`:`Revisa qué pide la situación. Puedes pedir una pista o abrir la solución explicada.`) : `Mira la solución: ${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}. ${requiresAssignedFinish(s)?'Puedes corregir o pulsar Terminar tarea sin corregir.':`Ahora toca ${q.answer}.`}`,
+      q.bankId ? (q.solutionShown?`Mira la solución: ${q.solution}. ${q.explanation}`:`Revisa qué pide la situación. Puedes pedir una pista o abrir la solución explicada.`) : `Mira la solución: ${q.kind?basesExplanation(q):`${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}.`} ${requiresAssignedFinish(s)?'Puedes corregir o pulsar Terminar tarea sin corregir.':`Ahora toca ${q.answer}.`}`,
     );
   }
 }
@@ -1339,7 +1341,7 @@ function next() {
   }
   s.index++;
   if (s.trail !== 'razonar') raceMove = {id:s.id, index:s.index};
-  s.questions[s.index] = s.trail === "razonar" ? bankQuestion(state,s.adaptation.level,s.index === 7) : practiceQuestion(state,s.trail, s.race?s.race.level:s.adaptation.level);
+  s.questions[s.index] = s.trail === "razonar" ? bankQuestion(state,s.adaptation.level,s.index === 7) : practiceQuestion(state,s.trail, s.race?s.race.level:s.adaptation.level,Math.random,s.questions[s.index-1]);
   if(s.responseMode==='write')s.questions[s.index].responseMode='write';
   save();
   render();
@@ -1347,7 +1349,8 @@ function next() {
   main.querySelector(".equation, .word-problem")?.focus({preventScroll:true});
   // C25 (hallazgo F3): en pantallas bajas, el reto nuevo conservaba el desplazamiento del anterior
   // y el enunciado y 🔊 quedaban fuera de la vista.
-  const problem = main.querySelector(".word-problem");
+  // C26: lo mismo ocurría en los caminos con opciones después de abrir una pista o la solución.
+  const problem = main.querySelector(".word-problem, .equation");
   if (problem && problem.getBoundingClientRect().top < 0) main.querySelector(".game-shell,.word-problem")?.scrollIntoView({block:"start"});
 }
 function download(name, text, type) {
@@ -1569,7 +1572,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-privacidad-c25`);
+    const cache = await caches.open(`sendero-${VERSION}-bases-c26`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",

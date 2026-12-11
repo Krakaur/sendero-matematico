@@ -4,9 +4,20 @@ import {assignedItems} from './task-content.js';
 import {assignmentSnapshot,validateAssignedSession,equivalent,sessionKey} from './assignments.js';
 import {validEnrollment} from './enrollment.js';
 import { validBankQuestion } from "./bank.js";
-export const VERSION = "0.28.0";
+import {makeBasesQuestion, validBasesQuestion} from "./bases.js";
+export const VERSION = "0.29.0";
 export const SCHEMA = "sendero.report.v3";
 export const TRAILS = {
+  // C26: estudio del número de primer grado. Va primero porque es la base de
+  // todo lo demás; el nombre no menciona el grado para no señalar a nadie.
+  bases: {
+    name: "El nido de los números",
+    short: "Números",
+    symbol: "123",
+    color: "green",
+    description: "Cuenta, ordena y forma números hasta el 100.",
+    skill: "Contar, ordenar y formar números",
+  },
   suma: {
     name: "El bosque de las sumas",
     short: "Sumas",
@@ -59,7 +70,7 @@ export function operate(trail, a, b) {
 // Mayor operando aceptado al validar informes y rondas (el dividendo llega a 100).
 // En razonamiento, cada dato se compara además con el contenido publicado (validBankQuestion);
 // el banco 0.5.0 usa medidas como minutos del día o totales de hasta tres cifras.
-export const operandLimit = (trail) => (trail === "division" ? 100 : trail === "razonar" ? 2500 : 50);
+export const operandLimit = (trail) => (trail === "division" || trail === "bases" ? 100 : trail === "razonar" ? 2500 : 50);
 Object.assign(TRAILS, {
   tablas20: {name:"Tablas hasta el 20",short:"Tablas ampliadas",symbol:"×",color:"orange",description:"Practica y repasa productos del 1 al 20. Ampliación opcional.",skill:"Fluidez de cálculo"},
   razonar: {name:"Problemas para pensar",short:"Razonamiento",symbol:"?",color:"blue",description:"Lee la situación, piensa qué te pide y elige. Sin reloj y con música.",skill:"Problemas y representaciones"}
@@ -176,6 +187,7 @@ export function arithmeticOptions(trail,a,b,answer,rng=Math.random) {
   return values;
 }
 export function makeQuestion(trail, level, rng = Math.random) {
+  if (trail === "bases") return makeBasesQuestion(level, rng);
   const int = (min, max) => min + Math.floor(rng() * (max - min + 1));
   let a, b, answer;
   if (trail === "division") {
@@ -312,7 +324,7 @@ export function validateReport(data) {
         throw new Error("El informe contiene respuestas no válidas.");
       if (q.timingProtocol !== undefined && (q.timingProtocol !== 1 || typeof q.timingInterrupted !== "boolean" || !Number.isFinite(q.firstResponseMs) || q.firstResponseMs < 0 || q.firstResponseMs > q.activeMs)) throw new Error("Registro temporal no válido.");
       const expected = operate(s.trail, q.a, q.b);
-      if (s.trail === "razonar" ? ([3,6].includes(s.taskProtocol)?false:!validBankQuestion(q)) : q.answer !== expected)
+      if (s.trail === "bases" ? !validBasesQuestion(q) : s.trail === "razonar" ? ([3,6].includes(s.taskProtocol)?false:!validBankQuestion(q)) : q.answer !== expected)
         throw new Error("Los resultados no coinciden con los ejercicios.");
     }
   }

@@ -1,3 +1,4 @@
+import {basesSupportHTML, basesLabel} from "./bases.js";
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -49,6 +50,7 @@ export function mathStrategy(trail, q) {
 export function mathSupportHTML(trail, q) {
   if (q.bankId)
     return `<aside class="hint-box math-support"><p>${esc(q.explanation)}</p></aside>`;
+  if (trail === "bases") return basesSupportHTML(q);
   const s = mathStrategy(trail, q);
   let visual = "";
   if (trail === "division") {
@@ -73,5 +75,5 @@ export function learningReviewHTML(session) {
       (q) => hasRequestedSupport(q) || q.attempts?.[0] !== q.answer,
     ),
     items = needs.length ? needs : session.questions.slice(-1);
-  return `<section class="learning-review"><h2>Lo que aprendemos del recorrido</h2><p>${needs.length ? `${needs.length} ${needs.length===1?'reto registró':'retos registraron'} ayuda o un intento incorrecto. Revisa la idea que permite resolverlos.` : "Completaste los retos sin ayuda inicial. Elige una estrategia y explica por qué funciona."} ${session.race?'La posición en la carrera no mide comprensión.':'La corrección con ayuda se distingue de la resolución independiente.'}</p>${items.map((q) => `<details><summary>${q.bankId ? esc(q.prompt) : `${q.a} ${session.trail === "suma" ? "+" : session.trail === "resta" ? "−" : "×"} ${q.b}`} · ${hasRequestedSupport(q) ? "con ayuda" : q.attempts?.length > 1 ? "corregido" : "para explicar"}</summary>${mathSupportHTML(session.trail, q)}<p>Sin mirar la solución, explica el procedimiento a otra persona. Después compruébalo.</p></details>`).join("")}</section>`;
+  return `<section class="learning-review"><h2>Lo que aprendemos del recorrido</h2><p>${needs.length ? `${needs.length} ${needs.length===1?'reto registró':'retos registraron'} ayuda o un intento incorrecto. Revisa la idea que permite resolverlos.` : "Completaste los retos sin ayuda inicial. Elige una estrategia y explica por qué funciona."} ${session.race?'La posición en la carrera no mide comprensión.':'La corrección con ayuda se distingue de la resolución independiente.'}</p>${items.map((q) => `<details><summary>${q.bankId ? esc(q.prompt) : session.trail === "bases" ? basesLabel(q) : `${q.a} ${session.trail === "suma" ? "+" : session.trail === "resta" ? "−" : session.trail === "division" ? "÷" : "×"} ${q.b}`} · ${hasRequestedSupport(q) ? "con ayuda" : q.attempts?.length > 1 ? "corregido" : "para explicar"}</summary>${mathSupportHTML(session.trail, q)}<p>Sin mirar la solución, explica el procedimiento a otra persona. Después compruébalo.</p></details>`).join("")}</section>`;
 }
