@@ -2,11 +2,12 @@ cff-version: 1.2.0
 message: "Si utilizas este software, cita la versión concreta."
 type: software
 title: "Sendero: práctica matemática con funcionamiento sin conexión"
-version: 0.4.0
-date-released: 2026-09-16
+version: 0.28.0
+date-released: 2026-12-11
 authors:
   - family-names: "Krakaur Floranes"
     given-names: "Dirk Hans"
+    orcid: "https://orcid.org/0000-0002-6465-034X"
 repository-code: "https://github.com/Krakaur/sendero-matematico"
 url: "https://krakaur.github.io/sendero-matematico/"
 license: MIT
