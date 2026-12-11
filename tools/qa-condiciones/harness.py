@@ -128,6 +128,15 @@ def monkey_step(page, rnd, scope="main"):
 
 
 def dismiss_notice(page):
+    # C25: una persona adulta marca la casilla y acepta (antes: «Entendido, continuar»).
+    try:
+        box = page.locator("[data-terms-check]")
+        if box.count() and box.first.is_visible():
+            box.first.check(timeout=2000)
+            page.locator("[data-notice-close]").first.click(timeout=2000)
+            return
+    except Exception:
+        pass
     for t in ("Entendido, continuar",):
         loc = page.get_by_text(t, exact=False)
         if loc.count():

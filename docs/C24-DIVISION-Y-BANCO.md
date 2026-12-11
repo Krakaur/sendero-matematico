@@ -107,10 +107,10 @@ Los talleres libres y los de Jugar juntos usan un contenido nuevo. Las sesiones 
   - En la Copa, con el almacenamiento lleno simulado, los barcos se desplazan cuando aparece el aviso de guardado.
 - **Cuotas de Cloudflare** (antes y después, en `qa-private/c24-2026-12-11/`): sin solicitudes al Worker público. D1 sin consultas en 24 horas, 311.3 kB.
 - **Tamaño del Worker.** El Worker valida los informes con el mismo código del banco, así que crece:
-  - Paquete sin comprimir: de 3.8 a 5.1 MB (gzip: de 247 a 359 kB).
-  - Arranque medido en Node: de 92 a 142 ms.
+  - Paquete subido, según el registro de despliegue de Cloudflare: de 3 758.76 KiB a 4 968.18 KiB (gzip: de 258.36 KiB a 375.80 KiB).
+  - Arranque medido por Cloudflare al desplegar: de 11 ms a 19 ms.
   - Los límites vigentes de Workers Free son 64 MiB sin comprimir y 1 s de arranque (documentación de Cloudflare consultada el 10 de diciembre de 2026).
-  - Conviene medirlo de nuevo en el panel tras el despliegue.
+  - Medido tras el despliegue del 11 de diciembre (GitHub Actions 48812313231).
 
 ## 6. Pendiente
 

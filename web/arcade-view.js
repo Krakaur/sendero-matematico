@@ -35,7 +35,7 @@ export function disposeRio() {
   window.removeEventListener('resize', live.onResize);
   live.ctx.sound?.river?.(false);
   live = null;
-  document.body.classList.remove('rio-playing');
+  document.body.classList.remove('rio-playing', 'rio-running');
 }
 
 function trailTile(trail, selected) {
@@ -181,7 +181,7 @@ function start(root, state, ctx, rebuilt = null) {
   disposeRio();
   const {round, task} = rebuilt || buildRound(state, ctx);
   root.innerHTML = stageHTML(round, ctx.alias);
-  document.body.classList.add('rio-playing');
+  document.body.classList.add('rio-playing', 'rio-running');
   const $ = (s) => root.querySelector(s);
   live = {
     round, task, ctx, state, root,

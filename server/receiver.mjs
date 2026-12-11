@@ -9,7 +9,7 @@ import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
-import { validGroupRequest, newGroupId, parseNames, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
+import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const canonical = (x) => Array.isArray(x) ? x.map(canonical)
   : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canonical(x[k])])) : x;
@@ -38,6 +38,11 @@ export function openDatabase(path) {
   if (!columns("rooms").includes("join_id")) { db.exec("ALTER TABLE rooms ADD COLUMN join_id TEXT"); db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rooms_join_id ON rooms(join_id)"); }
   if (!columns("access").includes("label")) db.exec("ALTER TABLE access ADD COLUMN label TEXT");
   if (!columns("access").includes("list_number")) db.exec("ALTER TABLE access ADD COLUMN list_number INTEGER");
+  // C25 · minimización: los nombres guardados por versiones anteriores se sustituyen por códigos seudónimos.
+  if (db.prepare("PRAGMA user_version").get().user_version < 7) {
+    db.exec("UPDATE access SET label=upper(substr(hex(randomblob(4)),1,6)) WHERE role='student' AND label IS NOT NULL");
+    db.exec("PRAGMA user_version=7");
+  }
   for (const row of db
     .prepare("SELECT hash FROM access WHERE id IS NULL")
     .all())
@@ -123,7 +128,7 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
           try {
             db.prepare("INSERT INTO rooms(id,name,join_id) VALUES(?,?,?)").run(id, group.name, joinId);
             db.prepare("INSERT INTO access(hash,room,role,id) VALUES(?,?,'teacher',?)").run(digest(secret), id, randomUUID());
-            for (const st of group.students) db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), id, randomUUID(), st.name, st.list);
+            for (const st of group.students) db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), id, randomUUID(), newSeatCode(), st.list);
             db.exec("COMMIT");
           } catch (error) { db.exec("ROLLBACK"); throw error; }
           return json(200, { schema: GROUP_SCHEMA, classId: id, name: group.name, joinId, endpoint: publicEndpoint || undefined, teacher: { schema: "sendero.invitation.v1", role: "teacher", classId: id, token: secret, endpoint: publicEndpoint || undefined } });
@@ -131,8 +136,8 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
         const room = db.prepare("SELECT id,name FROM rooms WHERE join_id=?").get(groupRoute[1]);
         if (!room) return json(404, { error: "group" });
         if (!groupRoute[2]) {
-          const seats = db.prepare("SELECT id,label,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number,label").all(room.id);
-          return json(200, { schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((x) => ({ id: x.id, name: x.label, list: x.list_number, taken: !x.free })) });
+          const seats = db.prepare("SELECT id,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number").all(room.id);
+          return json(200, { schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((x) => ({ id: x.id, list: x.list_number, name: seatLabel(x.list_number), taken: !x.free })) });
         }
         const claim = await read(1024);
         if (typeof claim?.seat !== "string" || !validProfileId(claim?.profile)) return json(400, { error: "claim" });
@@ -144,8 +149,8 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
           db.prepare("DELETE FROM join_codes WHERE access_id=?").run(claim.seat);
           db.exec("COMMIT");
         } catch (error) { db.exec("ROLLBACK"); throw error; }
-        const seat = db.prepare("SELECT label FROM access WHERE id=?").get(claim.seat);
-        return json(200, { schema: "sendero.invitation.v1", role: "student", classId: room.id, token: secret, endpoint: publicEndpoint || undefined, name: seat.label });
+        const seat = db.prepare("SELECT list_number FROM access WHERE id=?").get(claim.seat);
+        return json(200, { schema: "sendero.invitation.v1", role: "student", classId: room.id, token: secret, endpoint: publicEndpoint || undefined, list: seat.list_number, name: seatLabel(seat.list_number) });
       } catch { return json(400, { error: "group" }); }
     }
     const token = req.headers.authorization?.match(/^Bearer (.{32,200})$/)?.[1];
@@ -271,7 +276,7 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
             .prepare(
               "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid",
             )
-            .all(who.room).map(({id,profile,label,list_number,body,pending,expires_at}) => ({id,profile,...(label ? {name:label,list:list_number} : {}),enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
+            .all(who.room).map(({id,profile,label,list_number,body,pending,expires_at}) => ({id,profile,...(label ? {code:label,list:list_number,name:seatLabel(list_number)} : {}),enrollment:body ? JSON.parse(body) : null,...(pending ? {pending:true,expiresAt:expires_at ? new Date(expires_at).toISOString() : null} : {})})),
         });
       if (
         req.url === "/students" &&
@@ -309,14 +314,15 @@ export function receiver(db, { origins = [], publicEndpoint = null } = {}) {
         return json(200, { released: seat.id });
       }
       if (req.url === "/students/seats" && req.method === "POST" && who.role === "teacher") {
-        let names;
-        try { names = parseNames((await body()).students); } catch (error) { return json(400, { error: "names", message: error.message }); }
-        if (!names.length) return json(400, { error: "names" });
-        const existing = db.prepare("SELECT lower(label) AS l FROM access WHERE room=? AND role='student'").all(who.room);
-        if (existing.length + names.length > GROUP_MAX) return json(409, { error: "class_limit" });
-        if (names.some((n) => existing.some((e) => e.l === n.name.toLowerCase()))) return json(409, { error: "names", message: "Uno de esos nombres ya está en el grupo." });
-        for (const n of names) db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), who.room, randomUUID(), n.name, n.list);
-        return json(200, { added: names.length });
+        let seats;
+        try { seats = parseSeats((await body()).students); } catch (error) { return json(400, { error: "names", message: error.message }); }
+        if (!seats.length) return json(400, { error: "names" });
+        const existing = db.prepare("SELECT list_number AS n FROM access WHERE room=? AND role='student'").all(who.room);
+        if (existing.length + seats.length > GROUP_MAX) return json(409, { error: "class_limit" });
+        const repeated = seats.find((s) => existing.some((e) => e.n === s.list));
+        if (repeated) return json(409, { error: "names", message: `El número ${repeated.list} ya está en el grupo.` });
+        for (const st of seats) db.prepare("INSERT INTO access(hash,room,role,id,label,list_number) VALUES(?,?,'student',?,?,?)").run("pending:" + randomBytes(16).toString("hex"), who.room, randomUUID(), newSeatCode(), st.list);
+        return json(200, { added: seats.length });
       }
       if (req.url === "/students/codes" && req.method === "POST" && who.role === "teacher") {
         const { count } = await body();

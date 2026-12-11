@@ -8,6 +8,7 @@ import {PORTABLE_ENDPOINT} from './portable-account.js';
 import {validateRoundReport, mergeRounds} from './arcade.js';
 import {taskFormHTML} from './assignment-view.js';
 import {groupLink, whatsappLink, GROUP_MAX} from './groups.js';
+import {validResearch, researchRows, researchCSV, researchSettings} from './research-export.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const PUBLIC_APP_URL = 'https://krakaur.github.io/sendero-matematico/';
@@ -15,17 +16,25 @@ const view = {tab: 'grupo', op: 'multi', scope: 'all', printing: null, notice: '
 
 export function setAulaTab(tab) {if (['grupo', 'tareas', 'resultados'].includes(tab)) view.tab = tab;}
 
+// Plaza de grupo abierto. Desde C25 el servidor sólo conoce número de lista y código seudónimo;
+// el nombre vive en este dispositivo (state.groupNames: número → nombre).
+function seatName(state, s) {
+  if (s.code) return state.groupNames?.[s.list] || '';
+  return s.name || '';
+}
+
 function students(state) {
   return (state.classroom?.students || []).map((s, i) => {
     const local = state.rosterLabels?.[s.id] || {};
-    const label = s.name ? {name: s.name, list: s.list} : local;
-    return {...s, label, server: !!s.name, list: Number.isInteger(label.list) ? label.list : Number(s.enrollment?.listNumber) || null, order: i};
+    const seat = !!(s.code || s.name);
+    const label = seat ? {name: seatName(state, s), list: s.list} : local;
+    return {...s, label, server: seat, list: Number.isInteger(label.list) ? label.list : Number(s.enrollment?.listNumber) || null, order: i};
   }).sort((a, b) => (a.list ?? 999) - (b.list ?? 999) || a.order - b.order);
 }
 
 export function displayName(state, profile) {
   const s = (state.classroom?.students || []).find((x) => x.profile === profile);
-  if (s?.name) return (Number.isInteger(s.list) ? s.list + '. ' : '') + s.name;
+  if (s && (s.code || s.name)) {const name = seatName(state, s); return name ? (Number.isInteger(s.list) ? s.list + '. ' : '') + name : 'Nº ' + s.list;}
   const label = s ? state.rosterLabels?.[s.id] : null;
   if (label?.name) return (Number.isInteger(label.list) ? label.list + '. ' : '') + label.name;
   if (Number.isInteger(label?.list)) return 'Nº ' + label.list;
@@ -73,12 +82,12 @@ function tabsHTML() {
 }
 
 function notLinkedHTML() {
-  return `<section class="aula-card aula-create"><h2>Crea tu grupo</h2><p>Escribe el nombre del grupo y la lista de tus estudiantes. Recibirás un enlace para mandar por WhatsApp: cada quien lo toca y elige su nombre.</p>
+  return `<section class="aula-card aula-create"><h2>Crea tu grupo</h2><p>Escribe el nombre del grupo y la lista de tus estudiantes en orden. Recibirás un enlace para mandar por WhatsApp: cada quien lo toca y elige su número de lista.</p>
   <form id="group-create" class="aula-add"><label>Nombre del grupo<input name="name" maxlength="60" placeholder="3.º A · Escuela Benito Juárez" required></label>
-  <label>Nombres de tus estudiantes, uno por línea<textarea name="students" rows="8" placeholder="Ana&#10;Beto&#10;Carla" required></textarea></label>
+  <label>Nombres de tus estudiantes, uno por línea (o sólo cuántos son)<textarea name="students" rows="8" placeholder="Ana&#10;Beto&#10;Carla" required></textarea></label>
   <button class="primary">Crear grupo</button>
   <details class="aula-server"><summary>Servidor</summary><label>Dirección<input name="endpoint" value="${esc(PORTABLE_ENDPOINT)}" inputmode="url"></label></details>
-  <p class="micro">Usa nombres de pila o apodos. Los nombres se guardan en el servidor del juego para que cada estudiante pueda elegir el suyo.</p></form><p role="status" id="aula-status">${esc(view.notice)}</p></section>
+  <p class="micro">Los nombres se quedan en este dispositivo. Al servidor del juego sólo viajan los números de lista.</p></form><p role="status" id="aula-status">${esc(view.notice)}</p></section>
   <p class="micro">¿Ya tienes una invitación docente en archivo? <a href="#docentes">Úsala en Docentes</a>.</p>`;
 }
 
@@ -93,7 +102,7 @@ function linkCardHTML(state) {
   const group = state.classroom.group;
   if (!group?.joinId) return '';
   const link = groupLink(appBase(), state.classroom.endpoint, group.joinId, PORTABLE_ENDPOINT);
-  return `<section class="aula-card aula-link"><h2>Enlace de ${esc(group.name || 'tu grupo')}</h2><p>Mándalo al chat del grupo. Cada estudiante lo toca, elige su nombre y ya puede jugar.</p>
+  return `<section class="aula-card aula-link"><h2>Enlace de ${esc(group.name || 'tu grupo')}</h2><p>Mándalo al chat del grupo. Cada estudiante lo toca, elige su número de lista y ya puede jugar.</p>
   <div class="aula-link-actions"><a class="primary aula-whatsapp" href="${esc(whatsappLink(link, group.name || 'mi grupo'))}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button type="button" class="secondary" id="group-copy" data-link="${esc(link)}">Copiar enlace</button></div>
   <p class="aula-link-text"><span>${esc(link)}</span></p></section>`;
 }
@@ -110,13 +119,13 @@ function grupoHTML(state) {
     const card = state.joinCards?.[s.id];
     const status = s.server ? (s.pending ? '<span class="aula-pill pending">Aún no entra</span>' : '<span class="aula-pill ok">Ya entró</span>')
       : s.pending ? `<span class="aula-pill pending">Pendiente</span>${card ? '' : ' <span class="micro">código no guardado aquí</span>'}` : s.profile ? '<span class="aula-pill ok">Unido</span>' : '<span class="aula-pill">Invitación por archivo</span>';
-    const nameCell = s.server ? `<strong>${esc(s.label.name)}</strong>` : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
+    const nameCell = s.server ? (s.code ? `<input class="aula-name" maxlength="40" value="${esc(s.label.name)}" placeholder="Nombre (sólo aquí)" data-group-name="${esc(s.list)}" aria-label="Nombre del número ${esc(s.list)}, sólo en este dispositivo">` : `<strong>${esc(s.label.name)}</strong>`) : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
     const listCell = s.server ? (s.list ?? '') : `<input class="aula-list" type="number" min="1" max="999" value="${s.list ?? ''}" data-roster-list="${esc(s.id)}" aria-label="Número de lista">`;
-    const actions = `${s.server && !s.pending ? `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar nombre</button>` : ''}${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
+    const actions = `${s.server && !s.pending ? `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar número</button>` : ''}${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
     return `<tr><td>${listCell}</td><td>${nameCell}</td><td>${status}</td><td class="aula-actions">${actions}</td></tr>`;
   }).join('');
   return `${linkCardHTML(state)}<section class="aula-card"><div class="aula-head"><div><h2>Tu grupo</h2><p>${list.length} en la lista · ${joined} ya entraron</p></div></div>
-  ${list.length ? `<div class="aula-table-wrap"><table class="aula-roster"><thead><tr><th>Nº</th><th>Nombre</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>${named.length ? '<p class="micro">Si alguien eligió un nombre que no era el suyo, toca «Liberar nombre» y pídele que vuelva a tocar el enlace.</p>' : ''}` : '<p>Aún no hay estudiantes.</p>'}
+  ${list.length ? `<div class="aula-table-wrap"><table class="aula-roster"><thead><tr><th>Nº</th><th>Nombre</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>${named.length ? '<p class="micro">Los nombres sólo se guardan en este dispositivo. Si alguien eligió un número que no era el suyo, toca «Liberar número» y pídele que vuelva a tocar el enlace.</p>' : ''}` : '<p>Aún no hay estudiantes.</p>'}
   ${canGroups ? `<details class="aula-more"${list.length ? '' : ' open'}><summary>Agregar nombres</summary><form id="seats-add" class="aula-add"><label>Un nombre por línea<textarea name="students" rows="4" placeholder="Daniel&#10;Elena"></textarea></label><button class="primary">Agregar</button></form></details>` : ''}
   <p role="status" id="aula-status">${esc(view.notice)}</p></section>
   ${canCodes ? `<details class="aula-card aula-more"><summary>Tarjetas con código (para quien no tiene WhatsApp)</summary><p>Cada tarjeta trae un código de un solo uso. Escribe un nombre por línea o sólo la cantidad.</p><form id="aula-add" class="aula-add"><label>Lista<textarea name="names" rows="4" placeholder="1 Ana&#10;2 Beto"></textarea></label><div class="aula-add-alt"><span>o sólo crea</span><label class="aula-inline"><input name="count" type="number" min="1" max="${JOIN_BATCH_MAX}" inputmode="numeric" placeholder="10"> tarjetas</label></div><button class="primary">Crear tarjetas</button></form>${printable.length ? `<button type="button" class="secondary" id="aula-print-all">Imprimir ${printable.length} tarjeta${printable.length === 1 ? '' : 's'}</button>` : ''}</details>` : ''}`;
@@ -194,7 +203,23 @@ function resultadosHTML(state) {
   return `${readingGuideHTML(state)}
   <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${profiles.length} estudiantes · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${profiles.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
   <section class="aula-card"><h2>Mapa por operación</h2><p class="micro">Toca una celda para ver sus hechos abajo.</p>${table}</section>
-  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>`;
+  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${researchHTML(state)}`;
+}
+
+function researchHTML(state) {
+  if (!(state.classroom?.students || []).some((s) => s.code)) return '';
+  const r = validResearch(state.research) ? state.research : null;
+  const lists = r ? r.lists.join(', ') : '';
+  const n = r ? researchRows(state).length : 0;
+  return `<details class="aula-card aula-more" id="aula-research"${r ? ' open' : ''}><summary>Investigación (sólo con autorización de las familias)</summary>
+  <p>Jugar no inscribe a nadie en un estudio. Usa esto sólo si tu escuela participa en un estudio con revisión ética. El archivo no lleva nombres: cada estudiante aparece con un código. La lista de números y nombres se queda en la escuela.</p>
+  <form id="research-form" class="aula-add"><label>Nombre o folio del estudio<input name="study" maxlength="80" value="${esc(r?.study || '')}" required></label>
+  <label>Números de lista con carta firmada y asentimiento<input name="lists" inputmode="numeric" placeholder="1-5, 7, 9" value="${esc(lists)}" required></label>
+  <label class="aula-check"><input type="checkbox" name="attest" ${r ? 'checked' : ''} required> La escuela conserva las cartas de autorización de madres, padres o tutores y el asentimiento de cada estudiante incluido.</label>
+  <div class="button-row"><button class="primary">Guardar</button>${r ? '<button type="button" class="soft-button danger" id="research-stop">Dejar de participar</button>' : ''}</div></form>
+  ${r ? `<button type="button" class="secondary" id="research-export">Exportar datos sin nombres (${n} retos)</button>` : ''}
+  <p role="status" id="aula-status">${esc(view.notice)}</p>
+  <p class="micro">Quien no tiene autorización no aparece en el archivo y sigue jugando igual. Puedes quitar un número en cualquier momento.</p></details>`;
 }
 
 export function aulaHTML(state, teacher) {
@@ -259,7 +284,7 @@ export function bindAula(root, initial, ctx) {
   });
   root.querySelectorAll('[data-seat-release]').forEach((b) => b.addEventListener('click', async () => {
     const s = students(current()).find((x) => x.id === b.dataset.seatRelease);
-    if (!confirm(`¿Liberar el nombre «${s?.label?.name}»? Quien lo eligió dejará de enviar resultados con ese nombre y podrá volver a elegir.`)) return;
+    if (!confirm(`¿Liberar el número ${s?.list ?? ''}${s?.label?.name ? ' (' + s.label.name + ')' : ''}? Quien lo eligió dejará de enviar resultados con ese número y podrá volver a elegir.`)) return;
     try {await ctx.request('/students/release', {id: b.dataset.seatRelease}); await ctx.sync(); ctx.rerender();}
     catch (error) {setNotice(error.message);}
   }));
@@ -269,7 +294,9 @@ export function bindAula(root, initial, ctx) {
     try {
       const names = parseRosterNames(e.currentTarget.elements.students.value, used + 1);
       if (!names.length) throw Error('Escribe al menos un nombre.');
-      await ctx.request('/students/seats', {students: names});
+      // Sólo los números viajan; los nombres se guardan aquí.
+      await ctx.request('/students/seats', {students: names.map(({list}) => ({list}))});
+      const st = current(); st.groupNames = {...(st.groupNames || {}), ...Object.fromEntries(names.map((n) => [n.list, n.name]))}; ctx.save();
       view.notice = `Se agregaron ${names.length}.`;
       await ctx.sync(); ctx.rerender();
     } catch (error) {setNotice(error.message);}
@@ -282,6 +309,12 @@ export function bindAula(root, initial, ctx) {
     state = current();
     const id = input.dataset.rosterName;
     labels()[id] = {...(labels()[id] || {}), name: input.value.trim().slice(0, 40)};
+    ctx.save();
+  }));
+  root.querySelectorAll('[data-group-name]').forEach((input) => input.addEventListener('change', () => {
+    const st = current(), list = Number(input.dataset.groupName), name = input.value.trim().slice(0, 40);
+    st.groupNames = {...(st.groupNames || {})};
+    if (name) st.groupNames[list] = name; else delete st.groupNames[list];
     ctx.save();
   }));
   root.querySelectorAll('[data-roster-list]').forEach((input) => input.addEventListener('change', () => {
@@ -368,6 +401,17 @@ export function bindAula(root, initial, ctx) {
     target?.scrollIntoView({block: 'start', behavior: 'smooth'});
   }));
   root.querySelector('#aula-export-map')?.addEventListener('click', () => ctx.download('sendero-mapa-por-operacion.csv', '﻿' + mapCSV(state), 'text/csv'));
+  root.querySelector('#research-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.currentTarget.elements;
+    try {const st = current(); st.research = researchSettings({study: f.study.value, lists: f.lists.value, attest: f.attest.checked}); ctx.save(); view.notice = 'Estudio guardado en este dispositivo.'; ctx.rerender();}
+    catch (error) {setNotice(error.message);}
+  });
+  root.querySelector('#research-stop')?.addEventListener('click', () => {const st = current(); delete st.research; ctx.save(); ctx.rerender();});
+  root.querySelector('#research-export')?.addEventListener('click', () => {
+    try {ctx.download('sendero-investigacion-sin-nombres.csv', '﻿' + researchCSV(current()), 'text/csv');}
+    catch (error) {setNotice(error.message);}
+  });
   root.querySelector('#aula-import-rounds')?.addEventListener('change', async (e) => {
     state = current();
     try {

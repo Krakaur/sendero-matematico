@@ -1,12 +1,27 @@
-// Grupos abiertos: la docente crea su grupo con una lista de nombres y comparte un solo enlace.
-// Cada niña o niño toca el enlace y luego su nombre. Sin cuentas, contraseñas ni códigos.
-// Contrapartida aceptada: los nombres se guardan en el servidor del aula y cualquiera con el
-// enlace puede elegir un nombre libre; la docente libera un nombre mal elegido con un botón.
+// Grupos abiertos: la docente crea su grupo y comparte un solo enlace.
+// Cada niña o niño toca el enlace y luego su número de lista. Sin cuentas, contraseñas ni códigos.
+// Minimización (C25): los nombres se quedan en el dispositivo de la docente. Al servidor sólo
+// viajan los números de lista; cada plaza recibe un código seudónimo persistente (SEAT_CODE)
+// que permite seguir una trayectoria sin conocer la identidad. La llave número → nombre la
+// conserva la escuela. Cualquiera con el enlace puede elegir un número libre; la docente
+// libera un número mal elegido con un botón.
 export const GROUP_SCHEMA = 'sendero.group.v1';
 export const ROSTER_SCHEMA = 'sendero.group-roster.v1';
 export const GROUP_MAX = 60;
 const ALPHABET = '23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 export const GROUP_ID = /^[2-9a-km-zA-HJ-NP-Z]{10}$/;
+const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const SEAT_CODE = /^[0-9A-Z]{6}$/;
+
+// Código seudónimo de una plaza: no deriva del nombre ni del número y no cambia al liberar la plaza.
+export function newSeatCode(random = (n) => crypto.getRandomValues(new Uint8Array(n))) {
+  let code = '';
+  while (code.length < 6) for (const b of random(12)) if (code.length < 6) code += CODE_ALPHABET[b % CODE_ALPHABET.length];
+  return code;
+}
+
+// Lo único que ve quien elige su plaza y lo único que guarda el servidor como etiqueta visible.
+export const seatLabel = (list) => `Número ${list}`;
 
 export function newGroupId(random = (n) => crypto.getRandomValues(new Uint8Array(n))) {
   let id = '';
@@ -37,21 +52,42 @@ export function parseNames(input, startAt = 1) {
     next = Math.max(next, list) + 1;
     out.push({name, list});
   }
-  const seen = new Set();
+  const seen = new Set(), lists = new Set();
   for (const s of out) {
     const key = s.name.toLocaleLowerCase('es');
     if (seen.has(key)) throw Error(`«${s.name}» aparece dos veces. Agrega una inicial para distinguirlos.`);
-    seen.add(key);
+    if (lists.has(s.list)) throw Error(`El número ${s.list} aparece dos veces.`);
+    seen.add(key); lists.add(s.list);
   }
   if (out.length > GROUP_MAX) throw Error(`Un grupo admite hasta ${GROUP_MAX} nombres.`);
   return out;
 }
 
+// Plazas que viajan al servidor: sólo números de lista. Acepta [{list}], una cantidad ({count})
+// o, por compatibilidad con versiones anteriores, nombres; los nombres se descartan aquí y nunca se guardan.
+export function parseSeats(input, startAt = 1) {
+  let seats;
+  if (Number.isInteger(input?.count)) {
+    if (input.count < 1 || input.count > GROUP_MAX) throw Error(`Un grupo admite de 1 a ${GROUP_MAX} estudiantes.`);
+    seats = Array.from({length: input.count}, (_, i) => ({list: startAt + i}));
+  } else if (Array.isArray(input) && input.every((x) => x && typeof x === 'object' && !('name' in x))) {
+    seats = input.map((x) => ({list: x.list}));
+  } else seats = parseNames(input, startAt).map(({list}) => ({list}));
+  const lists = new Set();
+  for (const {list} of seats) {
+    if (!Number.isInteger(list) || list < 1 || list > 999) throw Error('Los números de lista van de 1 a 999.');
+    if (lists.has(list)) throw Error(`El número ${list} aparece dos veces.`);
+    lists.add(list);
+  }
+  if (seats.length > GROUP_MAX) throw Error(`Un grupo admite hasta ${GROUP_MAX} estudiantes.`);
+  return seats;
+}
+
 export function validGroupRequest(body) {
   const name = cleanName(body?.name);
   if (!name || name.length > 60) throw Error('Escribe el nombre del grupo (hasta 60 letras).');
-  const students = parseNames(body?.students);
-  if (!students.length) throw Error('Escribe al menos un nombre.');
+  const students = parseSeats(body?.students);
+  if (!students.length) throw Error('Escribe al menos un nombre o la cantidad de estudiantes.');
   return {name, students};
 }
 
@@ -83,5 +119,15 @@ export function readGroupFragment(hash, defaultEndpoint) {
 }
 
 export function whatsappLink(link, groupName) {
-  return 'https://wa.me/?text=' + encodeURIComponent(`Sendero matemático · ${groupName}\nToca este enlace y luego tu nombre:\n${link}`);
+  return 'https://wa.me/?text=' + encodeURIComponent(`Sendero matemático · ${groupName}\nToca este enlace y luego tu número de lista:\n${link}`);
+}
+
+// Etiqueta local para la docente: «12. Ana» con la llave guardada en su dispositivo, o «Nº 12».
+// Nunca consulta al servidor: el nombre sólo existe en este dispositivo.
+export function rosterLabel(state, profile) {
+  const s = (state?.classroom?.students || []).find((x) => x.profile === profile);
+  if (!s) return '';
+  const list = Number.isInteger(s.list) ? s.list : Number(s.enrollment?.listNumber) || null;
+  const name = s.code ? state.groupNames?.[s.list] : (state.rosterLabels?.[s.id]?.name || s.name);
+  return name ? `${list ? list + '. ' : ''}${name}` : list ? `Nº ${list}` : '';
 }

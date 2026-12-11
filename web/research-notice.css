@@ -13,3 +13,7 @@
 .terms-page{max-width:850px;margin:2rem auto;padding:1rem 1.5rem 4rem;color:#183e34;line-height:1.75}
 .terms-page h1{font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.2}.terms-page h2{margin-top:2rem;font-size:1.4rem}.terms-page a{color:#075c56;text-decoration:underline}.terms-page .terms-lead{background:#eef5e8;border-left:4px solid #477a58;padding:1rem}
 @media(max-width:420px){.research-notice{border-radius:16px}.research-actions button{width:100%}}
+.terms-check{display:flex;gap:12px;align-items:flex-start;margin:1rem 0 0;padding:.9rem;border:2px solid #b9d2c4;border-radius:14px;background:#f2f8f1;font-weight:600;cursor:pointer}
+.terms-check input{width:28px;height:28px;flex:none;margin:0;accent-color:#0b6b57}
+.research-actions button:disabled{opacity:.5;cursor:not-allowed}
+.legal-text{white-space:pre-wrap;font:inherit;font-size:.95rem;max-height:55dvh;overflow:auto;background:#fff;border:1px solid #cfe0d6;border-radius:12px;padding:1rem;margin:0}

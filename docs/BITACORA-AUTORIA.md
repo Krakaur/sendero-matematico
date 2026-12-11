@@ -16,7 +16,7 @@ Se registra como decisión del autor lo que él definió, eligió, aprobó, rech
 
 Herramientas empleadas: un agente de programación de OpenAI (Codex) entre septiembre y octubre de 2026, que operó con la cuenta del autor (los commits llevan su nombre), y Claude (Anthropic) desde el 29 de noviembre de 2026 (commits con autor «Claude» y la línea `Co-Authored-By`). La revisión, aprobación y publicación de cada versión correspondieron al autor.
 
-Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando se citan; **[D]** documento del repositorio; **[G]** historial de Git. Las entradas de septiembre y octubre son una **reconstrucción** a partir de documentos e historial; el autor debe revisarlas y completarlas.
+Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando se citan (inventario completo en `EXPEDIENTE-AUTORIA.md`); **[D]** documento del repositorio; **[G]** historial de Git. Las entradas de septiembre y octubre son una **reconstrucción** a partir de documentos e historial; el autor debe revisarlas y completarlas.
 
 ## Registro
 
@@ -106,6 +106,42 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 
 - Decisión de secuencia del autor: «Puedes considerar ambos, en secuencia? El camino de división, y, ya que termines, todas las correcciones que señalas al banco de razonamiento?».
 - Preferencia musical del autor: la música de King of Math (Oddrobo) «suena muy bien»; pide algo con «el tono, ritmo y melodía adecuadas para un proceso de concentración, motivación y alerta», y pregunta si basta un MIDI o se necesita otro formato, o si conviene un banco público.
+- Autorización de la fusión y publicación de la web 0.27.0 («Si, fusiona», 11 de diciembre).
+
+### 11 de diciembre de 2026 · Control del servicio, privacidad, autoría y estrategia [C]
+
+- **Control del servicio:** el autor pide verificar el tamaño del Worker antes y después, el historial de cambios y la cronología del uso de Cloudflare, y explicar por qué el panel muestra tan pocas consultas.
+- **Validación docente:** la revisión del banco por al menos dos docentes de primaria se deja «para el final».
+- **Cobertura:** pregunta si todos los juegos tienen modo individual y multijugador y si las pruebas cubren ambos modos.
+- **Ampliación curricular:** pregunta qué dice la NEM de geografía y ortografía.
+- **Privacidad y consentimiento:** plantea incluir los términos de servicio y el aviso de privacidad «de la manera tradicional, mediante un cuadrito y un link a un archivo txt local», y pide una propuesta para los datos de menores.
+- **Prioridad:** «hay que darle, de momento, prioridad al contenido como "Divulgación: materiales gratuitos y comprensibles."»
+- **Autoría:** encarga una inspección profunda de todos sus mensajes para justificar su autoría frente a la IA (`EXPEDIENTE-AUTORIA.md`).
+- **Estrategia de evaluación:** diseñar Sendero para que sirva a la vez de base de un artículo sobre didáctica de la NEM asistida por TIC y de desarrollo tecnológico, «evaluado a fondo, desde el diseño», con orientación a la transferencia tecnológica o a la propiedad intelectual.
+- **Evaluación externa:** propone un nuevo estudio comparativo con Arcademics, primero con varios agentes y después con varios modelos, y sugiere Antigravity para evaluar movimiento, jugabilidad, capturas y niños simulados de varias edades.
+
+### 11 de diciembre de 2026 · Datos de menores, red e investigación (C25) [C]
+
+- **Minimización:** «Los nombres de pila no tienen porque viajar, ni me parece que sean de utilidad. Mucho más lo sería un identificador que permitiera seguir el desarrollo del niño.» Los identificadores «deben de ser personalizados, pero pueden ser anónimos». Resultado: sólo los números de lista viajan, con un código seudónimo persistente por plaza (C25, capa 2).
+- **Marco normativo:** el autor descarta la guía de la UACJ y establece que aplica la normativa federal; lo que importa es «el uso estadístico, de investigación, y de procesamiento de datos», posiblemente con una N pequeña, siguiendo «la normatividad ética establecida, tradicional, en la práctica».
+- **Revisión ética y custodia:** propone como vías la mesa de padres de familia, la dirección de la escuela o el comité de ética de The-Sci, y pregunta si la responsabilidad del consentimiento puede recaer en el aplicador, el docente o la escuela, probablemente coautores.
+- **Beta testing:** los niños simulados se usan «con la finalidad exclusiva de perfeccionamiento técnico y detección de errores», de manera complementaria y no sustitutiva.
+- **Red:** «Va siendo tiempo de que probemos la red», empezando por la sala del aula en un servidor local.
+- **Historia:** pide revisar el proyecto «desde donde nació» (etapa ChatGPT/Codex, versiones 0.1.0–0.19.0) e incluir todos los cambios; si falta información, pedírsela a Astra (`HISTORIA-DEL-PROYECTO.md`).
+- **Crítica metodológica:** cuestiona si el acuerdo entre modelos ya es práctica común y propone técnicas creativas, pensamiento complejo, roles independientes, round robin, triple ciego, itinerancia y corridas separadas.
+- **Intención del producto:** «ofrecer una herramienta integral, que sea de verdadera utilidad para la NEM, gratuita, de fácil implementación».
+- Aprobación: «¿Empiezo por las tres capas…? Sí. Suena bien, y, después, lo que te comento arriba.»
+- Autorización de la fusión y publicación de la web 0.28.0, con la migración 0007 que borra los nombres guardados en producción («Si, autorizo. Fusiona.», 11 de diciembre). El autor proporciona el domicilio del responsable para el aviso de privacidad.
+
+### 11 de diciembre de 2026 · Orientación tras C25 [C]
+
+- **Identificación:** pregunta qué ocurre si dos estudiantes usan el mismo número de lista, y si Sendero podría usar cookies «con el mismo tratamiento» que Arcademics, al menos en la versión web.
+- **Validación en ambiente real:** el piloto con una maestra y el informe técnico se dejan «también al final, ya que el desarrollo se considere lo suficientemente maduro, y puesto a punto».
+- **Propiedad intelectual:** «el IMPI regula la propiedad industrial, técnicamente, software cae más en eso que una obra literaria. No se protege el código (aunque se podría proteger) sino el programa.» Pide considerar ambas vías (INDAUTOR e IMPI) y explorar la del IMPI con una búsqueda a profundidad.
+- **Fase 2:** las pruebas con varios modelos y dispositivos reales merecen «su propio plan, harness, prompt maestro y conversación, con entrega de resultados directamente aquí». Ofrece conectar por USB un teléfono, incluido uno de gama baja, con permisos ADB, y usar ChatGPT de escritorio y Antigravity.
+- **Panel docente:** simplificar «no implica quitar opciones, ventajas o beneficios»; toma a Arcademics como equilibrio entre amplitud de configuración y uso intuitivo.
+- **Divulgación:** plantea liberar materiales en repositorios públicos con licencia adecuada (Zenodo, GitHub, ResearchGate) y versiones bilingües u orientadas a poblaciones específicas: comunidad latina en Estados Unidos, Chile, portugués, niños andinos y lenguas indígenas de México (totonaco, maya, náhuatl, zapoteco, tsotsil). Pide valorar impacto, costo, dificultad y compatibilidad con la NEM.
+- **Herramientas:** pide revisar si OpenClaw persiste en su equipo y valorar su utilidad actual.
 
 ## Mantenimiento
 

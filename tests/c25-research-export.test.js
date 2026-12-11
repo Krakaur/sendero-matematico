@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseListRanges, researchSettings, validResearch, researchRows, researchCSV} from '../web/research-export.js';
+
+const q = (a, b, ok, ms) => ({a, b, answer: a * b, attempts: [ok ? a * b : a * b + 1], timingProtocol: 1, activeMs: ms});
+const state = () => ({
+  groupNames: {1: 'Ana', 2: 'Beto', 3: 'Carla'},
+  classroom: {students: [
+    {id: 's1', profile: 'perfil-ana', list: 1, code: 'K7QM2F'},
+    {id: 's2', profile: 'perfil-beto', list: 2, code: 'P3XR8A'},
+    {id: 's3', profile: 'perfil-carla', list: 3, code: 'ZZ4H9C'},
+  ]},
+  teacher: [
+    {profile: 'perfil-ana', trail: 'multi', completedAt: '2026-12-11T15:42:10Z', questions: [q(3, 4, true, 2400), q(6, 7, false, 5000)], notes: 'Ana se distrajo'},
+    {profile: 'perfil-beto', trail: 'multi', completedAt: '2026-12-11T15:45:00Z', questions: [q(2, 5, true, 1800)]},
+    {profile: 'perfil-carla', trail: 'multi', completedAt: '2026-12-11T15:46:00Z', questions: [q(9, 9, true, 3100)]},
+  ],
+});
+
+test('list ranges are read the way teachers write them', () => {
+  assert.deepEqual(parseListRanges('1-3, 7 9;12'), [1, 2, 3, 7, 9, 12]);
+  assert.throws(() => parseListRanges('uno'));
+  assert.throws(() => parseListRanges('5-2'));
+});
+
+test('research needs an explicit attestation that the school holds consent and assent', () => {
+  assert.throws(() => researchSettings({study: 'Estudio piloto', lists: '1', attest: false}), /autorizaciones/);
+  assert.throws(() => researchSettings({study: 'x', lists: '1', attest: true}));
+  assert.throws(() => researchSettings({study: 'Estudio piloto', lists: '', attest: true}));
+  const r = researchSettings({study: 'Piloto NEM 2027', lists: '1, 3', attest: true}, '2026-12-11T00:00:00Z');
+  assert(validResearch(r));
+  assert.deepEqual(r.lists, [1, 3]);
+});
+
+test('without a registered study nothing is exportable', () => {
+  assert.deepEqual(researchRows(state()), []);
+  assert.throws(() => researchCSV(state()));
+});
+
+test('only authorised numbers are exported, by pseudonymous code, without names, profiles, hours or notes', () => {
+  const s = state();
+  s.research = researchSettings({study: 'Piloto NEM 2027', lists: '1, 3', attest: true});
+  const rows = researchRows(s);
+  assert.deepEqual([...new Set(rows.map((r) => r.codigo))].sort(), ['K7QM2F', 'ZZ4H9C']);
+  const csv = researchCSV(s);
+  for (const leak of ['Ana', 'Beto', 'Carla', 'perfil-', 'P3XR8A', '15:42', 'distrajo']) assert(!csv.includes(leak), leak);
+  assert.match(csv, /^esquema,estudio,codigo,fecha/);
+  assert.match(csv, /sendero\.research-csv\.v1,Piloto NEM 2027,K7QM2F,2026-12-11,practica,multi,3,4,1,0,2400/);
+  assert.match(csv, /K7QM2F,2026-12-11,practica,multi,6,7,0,0,\r\n/, 'times of wrong answers are not used');
+});
