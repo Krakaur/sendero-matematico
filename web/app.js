@@ -36,7 +36,7 @@ import {renderFluency} from "./results.js";
 import {narrateLocally, narrate} from "./narration.js";
 import {readInvitation, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
 import {profileList, migrateLegacy, createProfile, loginProfile, updateProfile, profileKey, createOpenProfile, renameOpenProfile, LAST_ACTIVE} from "./profiles.js";
-import {readGroupFragment, validGroupRequest, ROSTER_SCHEMA} from "./groups.js";
+import {readGroupFragment, validGroupRequest, parseNames, seatLabel, ROSTER_SCHEMA} from "./groups.js";
 import { fluency, interruptTiming } from "./fluency.js";
 import { rememberPractice, practiceQuestion } from "./practice.js";
 import { bankQuestion, optionText, reasoningDimensions, reasoningErrors, bankCount } from "./bank.js";
@@ -635,15 +635,16 @@ function groupJoinHTML() {
   if (!r || r.status === 'loading') return `<section class="who"><h1>Abriendo tu grupo…</h1></section>`;
   if (r.status === 'error') return `<section class="who"><h1>No se pudo abrir tu grupo</h1><p>${esc(r.message)}</p><div class="who-actions"><button class="primary" id="group-retry">Intentar otra vez</button><a class="secondary" href="#explorar">Jugar sin grupo</a></div></section>`;
   const seats = r.data.seats;
-  return `<section class="who"><span class="eyebrow">${esc(r.data.name)}</span><h1>¿Quién eres?</h1><p>Toca tu nombre.</p><div class="who-grid">${seats.map(x => `<button type="button" class="who-name" data-seat="${esc(x.id)}" ${x.taken ? 'disabled' : ''}>${x.list ? `<small>${x.list}</small>` : ''}<span>${esc(x.name)}</span>${x.taken ? '<em>ya entró</em>' : ''}</button>`).join('')}</div><p role="status" id="who-status"></p><a class="who-skip" href="#explorar">Jugar sin grupo</a></section>
-  <div class="who-confirm" id="who-confirm" hidden><div><p>¿Eres</p><h2 id="who-confirm-name"></h2><div class="who-actions"><button class="primary" id="who-yes">Sí, soy yo</button><button class="secondary" id="who-no">No</button></div></div></div>`;
+  // Sólo números: los nombres de la lista no viajan al servidor ni aparecen en el enlace.
+  return `<section class="who"><span class="eyebrow">${esc(r.data.name)}</span><h1>¿Cuál es tu número de lista?</h1><p>Toca tu número.</p><div class="who-grid who-numbers">${seats.map(x => `<button type="button" class="who-name" data-seat="${esc(x.id)}" ${x.taken ? 'disabled' : ''} aria-label="Número ${esc(x.list ?? x.name)}${x.taken ? ', ya entró' : ''}"><span>${esc(x.list ?? x.name)}</span>${x.taken ? '<em>ya entró</em>' : ''}</button>`).join('')}</div><p role="status" id="who-status"></p><a class="who-skip" href="#explorar">Jugar sin grupo</a></section>
+  <div class="who-confirm" id="who-confirm" hidden><div><p>¿Tu número es el</p><h2 id="who-confirm-name"></h2><div class="who-actions"><button class="primary" id="who-yes">Sí, es el mío</button><button class="secondary" id="who-no">No</button></div></div></div>`;
 }
 function bindGroupJoin() {
   $('#group-retry')?.addEventListener('click', () => { groupRoster = null; render(false); });
   let chosen = null;
   main.querySelectorAll('[data-seat]').forEach(b => b.addEventListener('click', () => {
     chosen = groupRoster.data.seats.find(x => x.id === b.dataset.seat);
-    $('#who-confirm-name').textContent = chosen.name + '?';
+    $('#who-confirm-name').textContent = (chosen.list ?? chosen.name) + '?';
     $('#who-confirm').hidden = false; $('#who-yes').focus();
   }));
   $('#who-no')?.addEventListener('click', () => { $('#who-confirm').hidden = true; chosen = null; });
@@ -653,24 +654,28 @@ function bindGroupJoin() {
     try {
       // Cada estudiante usa su propio perfil abierto; no se mezcla con el de la docente ni con otro grupo.
       if (!activeProfile || activeProfile.role === 'teacher' || activeProfile.password || (state.classroom?.enabled && state.classroom.classId !== roster.classId)) {
-        const fresh0 = fresh(), p = createOpenProfile(localStorage, chosen.name, 'student', fresh0);
+        const fresh0 = fresh(), p = createOpenProfile(localStorage, seatAlias(chosen), 'student', fresh0);
         enterProfile(p, fresh0, false);
       }
       const r = await fetch(new URL('/groups/' + group.joinId + '/claim', group.endpoint), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seat: chosen.id, profile: state.profile}), signal: AbortSignal.timeout(15000)});
-      if (r.status === 409) { groupRoster = null; render(false); $('#who-status') && ($('#who-status').textContent = 'Ese nombre ya lo eligió alguien. Si es el tuyo, avisa a tu docente.'); return; }
+      if (r.status === 409) { groupRoster = null; render(false); $('#who-status') && ($('#who-status').textContent = 'Ese número ya lo eligió alguien. Si es el tuyo, avisa a tu docente.'); return; }
       if (!r.ok) throw Error('No se pudo entrar. Intenta otra vez.');
       const inv = await r.json();
       const link = readInvitation({schema: inv.schema, role: inv.role, classId: inv.classId, token: inv.token, endpoint: inv.endpoint || group.endpoint}, 'student');
       state.cloudRevision = 0; state.classroom = link; save();
-      activeProfile = renameOpenProfile(localStorage, activeProfile.id, chosen.name) || activeProfile;
+      activeProfile = renameOpenProfile(localStorage, activeProfile.id, seatAlias(chosen)) || activeProfile;
       localStorage.removeItem('sendero.group'); groupRoster = null;
-      announce('¡Listo, ' + chosen.name + '!');
+      announce('¡Listo! Eres el número ' + (chosen.list ?? '') + '.');
       location.hash = '#explorar'; syncClassroom();
     } catch (error) { button.disabled = false; $('#who-status').textContent = error.message || 'No se pudo entrar.'; $('#who-confirm').hidden = true; }
   });
 }
+const seatAlias = (seat) => Number.isInteger(seat?.list) ? seatLabel(seat.list) : String(seat?.name || 'Estudiante').slice(0, 24);
 async function createGroup(name, studentsText, endpoint) {
-  const group = validGroupRequest({name, students: studentsText});
+  // Los nombres se quedan en este dispositivo (llave número → nombre); al servidor sólo viajan los números.
+  const text = String(studentsText ?? '').trim(), count = /^\d{1,2}$/.test(text) ? Number(text) : null;
+  const local = count === null ? parseNames(text) : [];
+  const group = validGroupRequest({name, students: count === null ? local.map(({list}) => ({list})) : {count}});
   const origin = new URL(endpoint).origin;
   if (activeProfile?.role !== 'teacher' || activeProfile.password) {
     const existing = profileList(localStorage).find(p => p.role === 'teacher' && !p.password && !JSON.parse(localStorage.getItem(profileKey(p.id)) || '{}').classroom?.enabled);
@@ -681,7 +686,8 @@ async function createGroup(name, studentsText, endpoint) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Error(data.message || (r.status === 429 ? 'Hoy se crearon muchos grupos. Intenta mañana.' : 'No se pudo crear el grupo.'));
   const link = readInvitation({...data.teacher, endpoint: data.teacher.endpoint || origin}, 'teacher');
-  state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}}; save();
+  state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}};
+  state.groupNames = Object.fromEntries(local.map((s) => [s.list, s.name])); save();
   await syncClassroom();
   location.hash = '#aula'; render(false);
 }
@@ -1538,7 +1544,7 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-division-banco-c24`);
+    const cache = await caches.open(`sendero-${VERSION}-privacidad-c25`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",

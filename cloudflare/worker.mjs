@@ -8,7 +8,7 @@ import { validWorkshop } from "../web/workshop.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
-import { validGroupRequest, newGroupId, parseNames, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
+import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
 import { validEnrollment, normalizeEnrollment } from "../web/enrollment.js";
 import {
   MULTIPLAYER_SCHEMA,
@@ -179,15 +179,17 @@ export default {
           await batch([
             stmt("INSERT INTO rooms(id,name,join_id) VALUES(?,?,?)", id, group.name, joinId),
             stmt("INSERT INTO access(hash,id,room,role) VALUES(?,?,?,'teacher')", await digest(secret), crypto.randomUUID(), id),
-            ...group.students.map((s) => stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), id, s.name, s.list)),
+            // Sin nombres: número de lista y código seudónimo persistente.
+            ...group.students.map((s) => stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), id, newSeatCode(), s.list)),
           ]);
           return respond({ schema: GROUP_SCHEMA, classId: id, name: group.name, joinId, endpoint: url.origin, teacher: { schema: "sendero.invitation.v1", role: "teacher", classId: id, token: secret, endpoint: url.origin } });
         }
         const room = await first("SELECT id,name FROM rooms WHERE join_id=?", groupRoute[1]);
         require(room, 404, "group");
         if (!groupRoute[2]) {
-          const seats = await all("SELECT id,label,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number,label", room.id);
-          return respond({ schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((s) => ({ id: s.id, name: s.label, list: s.list_number, taken: !s.free })) });
+          const seats = await all("SELECT id,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number", room.id);
+          // El código seudónimo no se muestra en el enlace público; «name» sólo conserva compatibilidad.
+          return respond({ schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((s) => ({ id: s.id, list: s.list_number, name: seatLabel(s.list_number), taken: !s.free })) });
         }
         const body = await readBody(request, 1024);
         require(typeof body?.seat === "string" && body.seat.length <= 80 && validProfileId(body?.profile), 400, "claim");
@@ -197,8 +199,8 @@ export default {
           stmt("DELETE FROM join_codes WHERE access_id=? AND EXISTS(SELECT 1 FROM access WHERE id=? AND profile=?)", body.seat, body.seat, body.profile),
         ]);
         require(results[0].meta.changes === 1, 409, "seat_taken");
-        const seat = await first("SELECT label FROM access WHERE id=?", body.seat);
-        return respond({ schema: "sendero.invitation.v1", role: "student", classId: room.id, token: secret, endpoint: url.origin, name: seat.label });
+        const seat = await first("SELECT list_number FROM access WHERE id=?", body.seat);
+        return respond({ schema: "sendero.invitation.v1", role: "student", classId: room.id, token: secret, endpoint: url.origin, list: seat.list_number, name: seatLabel(seat.list_number) });
       }
       const liveSocket = path === '/live/socket' && request.method === 'GET';
       let liveTicket = null;
@@ -394,7 +396,7 @@ export default {
           students: students.map(({ id, profile, label, list_number, body, pending, expires_at }) => ({
             id,
             profile,
-            ...(label ? { name: label, list: list_number } : {}),
+            ...(label ? { code: label, list: list_number, name: seatLabel(list_number) } : {}),
             enrollment: body ? JSON.parse(body) : null,
             ...(pending ? { pending: true, expiresAt: expires_at ? new Date(expires_at).toISOString() : null } : {}),
           })),
@@ -444,7 +446,7 @@ export default {
         });
       }
       if (is("/students/release", "POST")) {
-        // Libera un nombre mal elegido: la plaza vuelve a estar disponible con el mismo nombre.
+        // Libera un número mal elegido: la plaza vuelve a estar disponible con el mismo número y el mismo código seudónimo.
         require(who.role === "teacher", 403, "role");
         const seat = await first("SELECT id,label,list_number FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL", data.id, who.room);
         require(seat, 404, "seat");
@@ -457,15 +459,16 @@ export default {
       }
       if (is("/students/seats", "POST")) {
         require(who.role === "teacher", 403, "role");
-        let names;
-        try { names = parseNames(data.students); } catch (error) { return respond({ error: "names", message: error.message }, 400); }
-        require(names.length > 0);
-        const existing = await all("SELECT lower(label) AS l FROM access WHERE room=? AND role='student'", who.room);
-        require(existing.length + names.length <= GROUP_MAX, 409, "class_limit");
-        const taken = new Set(existing.map((r) => r.l));
-        if (names.some((n) => taken.has(n.name.toLowerCase()))) return respond({ error: "names", message: "Uno de esos nombres ya está en el grupo." }, 409);
-        await batch(names.map((n) => stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), who.room, n.name, n.list)));
-        return respond({ added: names.length });
+        let seats;
+        try { seats = parseSeats(data.students); } catch (error) { return respond({ error: "names", message: error.message }, 400); }
+        require(seats.length > 0);
+        const existing = await all("SELECT list_number AS n FROM access WHERE room=? AND role='student'", who.room);
+        require(existing.length + seats.length <= GROUP_MAX, 409, "class_limit");
+        const taken = new Set(existing.map((r) => r.n).filter(Number.isInteger));
+        const repeated = seats.find((s) => taken.has(s.list));
+        if (repeated) return respond({ error: "names", message: `El número ${repeated.list} ya está en el grupo.` }, 409);
+        await batch(seats.map((s) => stmt("INSERT INTO access(hash,id,room,role,label,list_number) VALUES(?,?,?,'student',?,?)", "pending:" + token().slice(0, 32), crypto.randomUUID(), who.room, newSeatCode(), s.list)));
+        return respond({ added: seats.length });
       }
       if (is("/students/codes", "POST")) {
         require(who.role === "teacher", 403, "role");
