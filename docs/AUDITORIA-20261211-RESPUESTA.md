@@ -4,8 +4,8 @@ La auditoría (Astra, sobre el commit `1c3dcf2`, web 0.29.0) está en la carpeta
 
 ## Estado vigente
 
-- Publicado: web 0.29.0 (`main` = `1c3dcf2`), C26 completo.
-- En la rama `claude/c27-tarjeta-y-sonda`, sin publicar: web 0.29.1 con las correcciones de esta respuesta.
+- Publicado: web 0.29.1, con las correcciones de esta respuesta; el autor autorizó la fusión el 11 de diciembre. La 0.29.0 (C26) quedó en `1c3dcf2`.
+- Lo que falta está en `PENDIENTES.md`.
 - La sonda no existe todavía en el juego. Su especificación está abierta (ver «Sonda»).
 
 ## Observaciones

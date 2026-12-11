@@ -171,6 +171,8 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Piloto:** gestionar una escuela es «difícil en vacaciones, no tengo capital social para ello en este momento»; hay compañeros de posgrado que podrían interesarse, «pero debemos de hacer prueba múltiples para ver que no persistan bugs».
 - **INDAUTOR:** pregunta si conviene registrar en esta etapa y si el registro debe repetirse con versiones posteriores.
 
+- Autorización de la fusión y publicación de la web 0.29.1: «Si, fusiona.» (11 de diciembre, 16:16). El autor pide no olvidar los pendientes y los enumera; quedan asentados en `PENDIENTES.md`.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
