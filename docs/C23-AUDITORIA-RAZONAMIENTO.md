@@ -77,7 +77,7 @@ Método:
   - «**1 semillas**», «**1 bolsas**» (35);
   - «**0 semillas** sueltas» (20; debería ser «ninguna semilla suelta»).
 - **Estilo:** 60 enunciados empiezan con cifra («5 equipos reciben…»).
-- **Signo decimal.** El banco usa coma («0,6 metros», 80 casos). El cuaderno de la SEP usa el punto: <cite index="139-6">escribe «0.8», «1.5 m» y «1.5 = 1.50 = 1.500», y solo señala que en algunos países se escribe con coma, como «0,5».
+- **Signo decimal.** El banco usa coma («0,6 metros», 80 casos). El cuaderno de la SEP usa el punto: escribe «0.8», «1.5 m» y «1.5 = 1.50 = 1.500», y solo señala que en algunos países se escribe con coma, como «0,5».
 - **Léxico:**
   - «tizas» (C9) → en México, «gises»;
   - «baldosas» (80) → «losetas» o «mosaicos».
@@ -98,16 +98,16 @@ Método:
 
 ### 4.5 Ajuste a la NEM (Fase 4, cuaderno SEP 2025)
 
-El cuaderno organiza la fase en seis apartados: <cite index="139-1">Números (naturales, fraccionarios, decimales); Suma y resta como operaciones inversas; Multiplicación y división como operaciones inversas; Cuerpos y figuras geométricas; Medición (longitud, masa y capacidad, tiempo, contorno y superficie); y Organización e interpretación de datos.
+El cuaderno organiza la fase en seis apartados: Números (naturales, fraccionarios, decimales); Suma y resta como operaciones inversas; Multiplicación y división como operaciones inversas; Cuerpos y figuras geométricas; Medición (longitud, masa y capacidad, tiempo, contorno y superficie); y Organización e interpretación de datos.
 
 | Apartado SEP | Qué pide | Qué hace Sendero | Ajuste |
 |---|---|---|---|
-| Suma y resta | <cite index="139-2">Agregar, juntar, igualar, quitar y completar, incluso cuando se desconoce la cantidad inicial | Todos salvo cantidad inicial desconocida (solo en C9 asignado) | Parcial |
-| Multiplicación y división | <cite index="139-3">Cantidad que se repite, reparto equitativo, agrupamiento («cuántas veces cabe»), y el residuo como segundo resultado de la división | Banco: siempre divisiones exactas. La misión sí trabaja el residuo. | Parcial |
-| Fracciones | <cite index="139-4">En 3.º medios, cuartos y octavos; en 4.º se añaden tercios, quintos, sextos, novenos y décimos, con tiras plegadas, figuras partidas y recta numérica | Banco: «una de N partes», sin vocabulario ni notación. Taller del picnic: notación 1/2, 2/8 sobre un pan. Extensión: equivalencias. | Débil en el banco |
-| Tiempo | <cite index="140-1">Escala sexagesimal y lectura del reloj con notación como «6:45 a. m.»; <cite index="140-2">cuartos y medias horas, y calendarios | Solo horas enteras del mismo día (1 a 4 horas), sin minutos ni a. m./p. m. | Débil |
-| Contorno y superficie | <cite index="140-3">Perímetro y área son independientes; comparar superficies antes de medirlas; <cite index="140-4">unidades no convencionales primero; retícula y geoplano | Banco: perímetro por suma de lados y área por filas × columnas. C9 y el taller del jardín distinguen ambas. | Parcial |
-| Datos | <cite index="140-5">Una pregunta concreta e interesante; tablas de frecuencia y pictogramas con escala; la moda se identifica; <cite index="140-6">gráficas de barras con título y ejes | Banco: sumar dos categorías de una lista. Taller: barras y diferencia. | Débil |
+| Suma y resta | Agregar, juntar, igualar, quitar y completar, incluso cuando se desconoce la cantidad inicial | Todos salvo cantidad inicial desconocida (solo en C9 asignado) | Parcial |
+| Multiplicación y división | Cantidad que se repite, reparto equitativo, agrupamiento («cuántas veces cabe»), y el residuo como segundo resultado de la división | Banco: siempre divisiones exactas. La misión sí trabaja el residuo. | Parcial |
+| Fracciones | En 3.º medios, cuartos y octavos; en 4.º se añaden tercios, quintos, sextos, novenos y décimos, con tiras plegadas, figuras partidas y recta numérica | Banco: «una de N partes», sin vocabulario ni notación. Taller del picnic: notación 1/2, 2/8 sobre un pan. Extensión: equivalencias. | Débil en el banco |
+| Tiempo | Escala sexagesimal y lectura del reloj con notación como «6:45 a. m.»; cuartos y medias horas, y calendarios | Solo horas enteras del mismo día (1 a 4 horas), sin minutos ni a. m./p. m. | Débil |
+| Contorno y superficie | Perímetro y área son independientes; comparar superficies antes de medirlas; unidades no convencionales primero; retícula y geoplano | Banco: perímetro por suma de lados y área por filas × columnas. C9 y el taller del jardín distinguen ambas. | Parcial |
+| Datos | Una pregunta concreta e interesante; tablas de frecuencia y pictogramas con escala; la moda se identifica; gráficas de barras con título y ejes | Banco: sumar dos categorías de una lista. Taller: barras y diferencia. | Débil |
 | Números | Naturales, fracciones, decimales | Valor posicional y decimales (con coma) | Parcial |
 | Cuerpos y figuras | — | Ausente | Ausente |
 
