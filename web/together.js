@@ -28,10 +28,11 @@ import {
 } from "./room.js";
 import { RoomLink, readRoomInvitation } from "./room-link.js";
 import {profileKey} from './profiles.js';
+import {rosterLabel} from './groups.js';
 import {CloudRoomLink,cloudAccessFromState} from './cloud-room-link.js';
 import {cloudEntryHTML,cloudSetupHTML,cloudRoomHTML,mountCloudScene} from './cloud-room-view.js';
 import {cloudViewKey,captureCloudUI,restoreCloudUI,cloudFocusIdentity,restoreCloudFocus,patchCloudUI,cloudKeyChoice,cloudRecordsCSV} from './cloud-room-ui.js';
-let cloudLink=null,cloudSnapshot=null,cloudRecords=[],cloudCurrent=null,cloudMessage='',cloudAccess=null,cloudDispose=null;
+let cloudLink=null,cloudSnapshot=null,cloudRecords=[],cloudCurrent=null,cloudMessage='',cloudAccess=null,cloudDispose=null,cloudNames=null;
 let cloudRenderKey='',cloudBusy=false,cloudPendingFocus=null;
 const cloudPositions=new Map();
 const main = document.querySelector("#main"),
@@ -153,7 +154,7 @@ function renderCloud(){
   const rebuilt=key!==cloudRenderKey;
   if(rebuilt){
     cloudDispose?.();cloudDispose=null;
-    main.innerHTML=cloudSnapshot?cloudRoomHTML(cloudSnapshot,{message:cloudMessage,pending:!!pending,records:cloudRecords,connected}):cloudSetupHTML(cloudAccess,cloudCurrent,cloudMessage);
+    main.innerHTML=cloudSnapshot?cloudRoomHTML(cloudSnapshot,{message:cloudMessage,pending:!!pending,records:cloudRecords,connected,nameFor:cloudNames}):cloudSetupHTML(cloudAccess,cloudCurrent,cloudMessage);
     cloudRenderKey=key;
     if(cloudSnapshot)cloudDispose=mountCloudScene(main,cloudSnapshot,{reduced:getReduced(),previous:cloudPositions});
     restoreCloudUI(main,saved,{focus:false});
@@ -183,6 +184,8 @@ async function openCloud(){
   try{
     const id=sessionStorage.getItem('sendero.active'),state=id&&JSON.parse(localStorage.getItem(profileKey(id)));
     cloudAccess=cloudAccessFromState(state);kind='cloud';cloudCurrent=null;
+    // La docente reconoce a cada estudiante con la llave número → nombre de su propio dispositivo.
+    cloudNames=state?.classroom?.role==='teacher'?(profile=>rosterLabel(state,profile)):null;
     let channel;
     const currentChannel=()=>kind==='cloud'&&cloudLink===channel;
     channel=new CloudRoomLink(cloudAccess,{

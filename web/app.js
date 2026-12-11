@@ -1069,6 +1069,7 @@ function render(persistState = true) {
     const pausedContent=[...main.children].filter(node=>node!==overlay);pausedContent.forEach(node=>node.inert=true);
     overlay.querySelector('button')?.addEventListener('click',()=>{resumeRequired=false;pausedContent.forEach(node=>node.inert=false);overlay.remove();delete main.dataset.resumePending;startTimer();main.querySelector('.equation,[data-answer]')?.focus({preventScroll:true});});
     overlay.querySelector('button,a')?.focus({preventScroll:true});
+    requestAnimationFrame(()=>{if(overlay.isConnected&&overlay.getBoundingClientRect().top<0)overlay.scrollIntoView({block:'start'});});
   }else delete main.dataset.resumePending;
   document.querySelectorAll("[data-nav]").forEach((a) => {
     const active = a.dataset.nav === route;
@@ -1089,10 +1090,25 @@ function render(persistState = true) {
     save();
     location.hash = "#explorar";
   });
+  // Toques repetidos (C25, hallazgo EMI-01): en pantalla táctil «detail» no cuenta los toques, y
+  // el segundo o tercer toque caía en el reto siguiente como error no cometido. Se ignoran los
+  // toques y clics durante 350 ms tras mostrar los botones, y la ráfaga de toques en el mismo
+  // lugar (menos de 600 ms entre uno y otro). El teclado no se limita.
+  const answersShownAt = performance.now();
   main
     .querySelectorAll("[data-answer]")
     .forEach((b) =>
-      b.addEventListener("click", (e) => { if(e.detail < 2) answer(Number(b.dataset.answer)); }),
+      b.addEventListener("click", (e) => {
+        if (e.detail >= 2) return;
+        if (e.pointerType) {
+          // El navegador puede fundir toques seguidos en un gesto sin «click»; por eso la ráfaga
+          // se mide con los «pointerdown», que llegan siempre.
+          const [prev, cur] = tapHistory;
+          const repeated = prev && cur && cur.t - prev.t < 600 && Math.hypot(cur.x - prev.x, cur.y - prev.y) < 40;
+          if (repeated || performance.now() - answersShownAt < 350) return;
+        }
+        answer(Number(b.dataset.answer));
+      }),
     );
   main.querySelector("#assigned-next")?.addEventListener("click",next);
   main.querySelector("#hint")?.addEventListener("click", () => {
@@ -1230,6 +1246,11 @@ function begin(trail,bankOnly=false,task=null) {
   save();
   goGame();
 }
+let tapHistory = [null, null];
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  tapHistory = [tapHistory[1], {x: e.clientX, y: e.clientY, t: performance.now()}];
+}, true);
 function answer(n) {
   const s = state.current;
   if (!s || s.taskProtocol===5 || needsRaceStart(s)) return;
@@ -1324,6 +1345,10 @@ function next() {
   render();
   main.querySelector(".equation, .word-problem")?.setAttribute("tabindex", "-1");
   main.querySelector(".equation, .word-problem")?.focus({preventScroll:true});
+  // C25 (hallazgo F3): en pantallas bajas, el reto nuevo conservaba el desplazamiento del anterior
+  // y el enunciado y 🔊 quedaban fuera de la vista.
+  const problem = main.querySelector(".word-problem");
+  if (problem && problem.getBoundingClientRect().top < 0) main.querySelector(".game-shell,.word-problem")?.scrollIntoView({block:"start"});
 }
 function download(name, text, type) {
   if (android) {

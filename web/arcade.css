@@ -1,5 +1,6 @@
 /* Río rápido: pantalla completa, sin texto durante el juego. */
-body.rio-playing { overflow: hidden; }
+/* C25 (hallazgo F1): sólo la ronda en curso bloquea el desplazamiento; la preparación se desplaza. */
+body.rio-running { overflow: hidden; }
 body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; }
 
 /* Elección previa */
@@ -190,3 +191,6 @@ body.reduced-motion .rio-ripples, body.reduced-motion .rio-boat .boat-bob, body.
 @keyframes rio-surge { 30% { width: 120%; opacity: 1; } }
 .rio-boat.finished .rio-name::after { content: " 🏁"; }
 @media (max-width: 560px) { .rio-track { max-width: none; } }
+/* C25 (hallazgo F1): el botón fijo «¡Al agua!» no debe tapar lo último de la preparación. */
+html:has(body.rio-playing:not(.rio-running)) { scroll-padding-bottom: 110px; }
+.rio-setup { padding-bottom: 110px; }

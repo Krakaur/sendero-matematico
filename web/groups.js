@@ -121,3 +121,13 @@ export function readGroupFragment(hash, defaultEndpoint) {
 export function whatsappLink(link, groupName) {
   return 'https://wa.me/?text=' + encodeURIComponent(`Sendero matemático · ${groupName}\nToca este enlace y luego tu número de lista:\n${link}`);
 }
+
+// Etiqueta local para la docente: «12. Ana» con la llave guardada en su dispositivo, o «Nº 12».
+// Nunca consulta al servidor: el nombre sólo existe en este dispositivo.
+export function rosterLabel(state, profile) {
+  const s = (state?.classroom?.students || []).find((x) => x.profile === profile);
+  if (!s) return '';
+  const list = Number.isInteger(s.list) ? s.list : Number(s.enrollment?.listNumber) || null;
+  const name = s.code ? state.groupNames?.[s.list] : (state.rosterLabels?.[s.id]?.name || s.name);
+  return name ? `${list ? list + '. ' : ''}${name}` : list ? `Nº ${list}` : '';
+}
