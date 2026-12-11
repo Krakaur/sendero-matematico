@@ -143,6 +143,13 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Divulgación:** plantea liberar materiales en repositorios públicos con licencia adecuada (Zenodo, GitHub, ResearchGate) y versiones bilingües u orientadas a poblaciones específicas: comunidad latina en Estados Unidos, Chile, portugués, niños andinos y lenguas indígenas de México (totonaco, maya, náhuatl, zapoteco, tsotsil). Pide valorar impacto, costo, dificultad y compatibilidad con la NEM.
 - **Herramientas:** pide revisar si OpenClaw persiste en su equipo y valorar su utilidad actual.
 
+### 11 de diciembre de 2026 · Seguimiento individual y plan integrado [C]
+
+- **Problema científico planteado por el autor:** con una N grande el seguimiento estadístico por grupos basta; con un solo grupo de 5 a 8 niños, sin seguimiento individual no se detectan atípicos y «la relevancia y utilidad es muy limitada». El interés de las cookies no es comercial: es «técnico, estadístico, científico y pedagógico», para «ver el desarrollo de cada niño en función de la cantidad de veces que usa cada juego, que es el quid de la cuestión».
+- **Exigencia de identidad:** «necesitamos más certeza que un número de lista».
+- **Crítica al diseño de la 0.28.0:** «la densidad de datos se los queda la maestra, no yo». De ahí surge el canal de investigación (`PLAN-INTEGRADO-C26-C29.md`).
+- **Decisión:** llevar a cabo en paralelo el seguimiento longitudinal y la divulgación.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
