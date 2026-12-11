@@ -110,3 +110,7 @@ body.rio-playing .profile-bar { display: none; }
   body .rio-results .rio-footnote { display: none; }
   body .rio-results h2 { font-size: 1.5rem; margin: 0; }
 }
+/* C23: on results pages the fixed bottom navigation is visible; the action row
+   sits above it instead of over it (regression of C21). */
+body:not(.arcade-playing):not(.rio-playing):not(.project-playing) .finish-actions,
+body:not(.arcade-playing):not(.rio-playing):not(.project-playing) .button-row:has(> #play-again) { bottom: 92px; background: #fbf8ec; }

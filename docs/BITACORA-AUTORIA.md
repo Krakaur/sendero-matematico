@@ -95,6 +95,13 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 
 - Autorización para publicar C20 y C21 («Si, fusiona, publica») y encargo de rediseñar talleres y misión con el criterio de mínimos pasos y poca lectura («Adelante»).
 
+### 10 de diciembre de 2026 · Auditoría del razonamiento (C23) [C]
+
+- Pregunta de diseño del autor: integrar la división mezclando habilidades en un mismo juego o en una sección aritmética separada.
+- Encargo de revisar los planteamientos de razonamiento: lógica, *non sequiturs*, ajuste a la NEM, clasificación y vigencia de su implementación.
+- Propuesta del autor: añadir música a la sección de razonamiento.
+- Encargo de revisar King of Math (mathgames.com).
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
