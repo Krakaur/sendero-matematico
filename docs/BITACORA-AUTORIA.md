@@ -160,6 +160,8 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **DOI:** «la idea no es generar un nuevo DOI cada vez, sino solo al llegar a un hito notable»; el siguiente, «hasta lograr una meta que permita elevar el TRL». Delega la decisión del momento: «Decide que es lo más conveniente en función de lo humilde y limitado del desarrollo que actualmente tenemos, el camino por seguir, y el historial que necesito construir.»
 - **Pruebas en teléfono:** después de C27 y probablemente de C28 o C29; entonces «habrá que actualizar el apk en github, lo instalaré en el teléfono y entonces lo conecto para que hagas las pruebas».
 
+- Autorización de la fusión y publicación de la web 0.29.0, con la migración 0008 (tabla nueva, sin borrar datos): «Si, autorizo.» (11 de diciembre, 15:40). Pregunta qué pasos siguen, «considerando lo que llevamos y las intenciones».
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

@@ -1,6 +1,6 @@
 # C26 · Bases de primer grado y continuidad del seguimiento
 
-Web 0.29.0 (rama `claude/c26-bases-y-vinculos`, sin fusionar). Atiende las decisiones del autor del 11 de diciembre de 2026: empezar por primer grado, porque en las primarias rurales y de la periferia los grupos de segundo y tercero tienen que retomar esas prácticas antes de avanzar, y no perder la trayectoria de una niña o un niño cuando cambia de dispositivo.
+Web 0.29.0, publicada el 11 de diciembre de 2026 (`main` = `1c3dcf2`). Atiende las decisiones del autor del 11 de diciembre de 2026: empezar por primer grado, porque en las primarias rurales y de la periferia los grupos de segundo y tercero tienen que retomar esas prácticas antes de avanzar, y no perder la trayectoria de una niña o un niño cuando cambia de dispositivo.
 
 ## 1. Historial de vínculos
 
@@ -67,6 +67,6 @@ No se probó en un teléfono físico, en Firefox ni en WebKit, ni con lector de 
 - Segundo grado, que el autor pidió tratar por separado.
 - Partidas abandonadas y contexto técnico (C27).
 
-## 6. Para publicar
+## 6. Publicación
 
-La fusión a `main` despliega la web 0.29.0 y aplica la migración 0008 en la base de datos de producción. Requiere autorización expresa del autor.
+El autor autorizó la fusión y la migración 0008 el 11 de diciembre («Si, autorizo.»). GitHub Actions 48891335605 terminó con éxito; se comprobó `/health`, la versión 0.29.0 en GitHub Pages, la página de hojas y, con una consulta de sólo lectura, que la migración 0008 quedó registrada y la tabla `seat_links` existe vacía.
