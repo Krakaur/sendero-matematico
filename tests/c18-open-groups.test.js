@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
-import {parseNames, parseSeats, validGroupRequest, newGroupId, newSeatCode, SEAT_CODE, GROUP_ID, groupLink, readGroupFragment, whatsappLink} from '../web/groups.js';
+import {parseNames, parseSeats, validGroupRequest, newGroupId, newSeatCode, profilesOfSeat, SEAT_CODE, GROUP_ID, groupLink, readGroupFragment, whatsappLink} from '../web/groups.js';
 import {openDatabase, receiver} from '../server/receiver.mjs';
 
 test('Group lists accept plain names or numbered lines and reject duplicates', () => {
@@ -67,13 +67,25 @@ async function exercise(call, label) {
   const seat = students.data.students.find((s) => s.list === 1);
   assert.match(seat.code, /^[0-9A-Z]{6}$/);
   assert(!seat.pending && seat.profile === 'perfil-uno-01');
-  assert.equal((await call('/students/release', {id: seat.id}, teacher.token)).status, 200);
+  assert.equal((await call('/students/release', {id: seat.id, reason: 'same_child'}, teacher.token)).status, 200);
   const again = (await call('/groups/' + joinId, null, null)).data.seats.find((s) => s.list === 1);
   assert.equal(again.taken, false);
   const after = (await call('/students', null, teacher.token)).data.students.find((s) => s.list === 1);
   assert.equal(after.code, seat.code, 'the pseudonymous code survives a release');
   assert.equal((await call('/capabilities', null, claim.data.token)).status, 401, 'the released device loses access');
+  assert.deepEqual(after.previous.map((l) => [l.profile, l.reason]), [['perfil-uno-01', 'same_child']], 'C26: the released link is kept with its reason');
   assert.equal((await call(`/groups/${joinId}/claim`, {seat: again.id, profile: 'perfil-uno-03'}, null)).status, 200);
+  // C26: otro niño tomó el número 2 por error; al liberarlo, su perfil queda aparte. Sin motivo (cliente anterior) queda «unspecified».
+  const two = (await call('/groups/' + joinId, null, null)).data.seats.find((s) => s.list === 2);
+  assert.equal((await call(`/groups/${joinId}/claim`, {seat: two.id, profile: 'perfil-intruso-9'}, null)).status, 200);
+  assert.equal((await call('/students/release', {id: two.id, reason: 'other_child'}, teacher.token)).status, 200);
+  const twoAgain = (await call('/groups/' + joinId, null, null)).data.seats.find((s) => s.list === 2);
+  assert.equal((await call(`/groups/${joinId}/claim`, {seat: twoAgain.id, profile: 'perfil-dos-0001'}, null)).status, 200);
+  assert.equal((await call('/students/release', {id: twoAgain.id}, teacher.token)).status, 200);
+  const history = (await call('/students', null, teacher.token)).data.students;
+  assert.deepEqual(history.find((s) => s.list === 2).previous.map((l) => [l.profile, l.reason]), [['perfil-intruso-9', 'other_child'], ['perfil-dos-0001', 'unspecified']]);
+  assert.deepEqual(profilesOfSeat(history.find((s) => s.list === 1)), ['perfil-uno-03', 'perfil-uno-01'], 'same-child profiles join the trajectory');
+  assert.deepEqual(profilesOfSeat(history.find((s) => s.list === 2)), [], 'another child and unspecified links stay out');
   assert.equal((await call('/students/seats', {students: [{list: 4}]}, teacher.token)).status, 200);
   assert.equal((await call('/students/seats', {students: [{list: 2}]}, teacher.token)).status, 409, 'no duplicate numbers');
   assert.equal((await call('/students/seats', {students: [{name: 'Daniel', list: 9}]}, teacher.token)).status, 200, 'legacy names are accepted and dropped');
@@ -108,7 +120,7 @@ test('C18 Worker/D1: open groups, claims, release and their own daily budget', a
   try {
     const db = await runtime.getD1Database('DB');
     let sql = '';
-    for (const f of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + f, import.meta.url), 'utf8');
+    for (const f of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + f, import.meta.url), 'utf8');
     for (const s of sql.match(/CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g)) await db.prepare(s).run();
     await exercise(call, 'worker');
     assert.equal((await call('/groups', {name: 'B', students: 'Uno'}, null)).status, 200);

@@ -48,3 +48,16 @@ test('only authorised numbers are exported, by pseudonymous code, without names,
   assert.match(csv, /sendero\.research-csv\.v1,Piloto NEM 2027,K7QM2F,2026-12-11,practica,multi,3,4,1,0,2400/);
   assert.match(csv, /K7QM2F,2026-12-11,practica,multi,6,7,0,0,\r\n/, 'times of wrong answers are not used');
 });
+
+test('C26: a child who changed device keeps one trajectory; another child who took the number stays out', () => {
+  const s = state();
+  s.classroom.students[0] = {id: 's1b', profile: 'perfil-ana-nuevo', list: 1, code: 'K7QM2F', previous: [
+    {profile: 'perfil-ana', releasedAt: '2026-12-12T10:00:00Z', reason: 'same_child'},
+    {profile: 'perfil-beto', releasedAt: '2026-12-12T09:00:00Z', reason: 'other_child'},
+  ]};
+  s.classroom.students[1] = {id: 's2', profile: null, list: 2, code: 'P3XR8A', previous: []};
+  s.teacher.push({profile: 'perfil-ana-nuevo', trail: 'multi', completedAt: '2026-12-13T15:00:00Z', questions: [q(4, 4, true, 2000)]});
+  s.research = researchSettings({study: 'Piloto', lists: '1, 2', attest: true});
+  const rows = researchRows(s);
+  assert.deepEqual(rows.map((r) => [r.codigo, r.fecha, r.a, r.b]), [['K7QM2F', '2026-12-11', 3, 4], ['K7QM2F', '2026-12-11', 6, 7], ['K7QM2F', '2026-12-13', 4, 4]]);
+});

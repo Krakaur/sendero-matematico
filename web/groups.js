@@ -131,3 +131,16 @@ export function rosterLabel(state, profile) {
   const name = s.code ? state.groupNames?.[s.list] : (state.rosterLabels?.[s.id]?.name || s.name);
   return name ? `${list ? list + '. ' : ''}${name}` : list ? `Nº ${list}` : '';
 }
+
+// C26 · Motivos al liberar un número. Deciden si la trayectoria anterior se une o se separa.
+export const RELEASE_REASONS = ['same_child', 'other_child'];
+export const releaseReason = (value) => RELEASE_REASONS.includes(value) ? value : 'unspecified';
+
+// Perfiles que pertenecen a un código seudónimo: el actual y los anteriores del mismo niño.
+// Los vínculos de otro niño, o sin motivo, quedan fuera.
+export function profilesOfSeat(seat) {
+  const out = [];
+  if (seat?.profile) out.push(seat.profile);
+  for (const link of seat?.previous || []) if (link.reason === 'same_child' && link.profile && !out.includes(link.profile)) out.push(link.profile);
+  return out;
+}

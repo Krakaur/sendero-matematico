@@ -121,7 +121,7 @@ function grupoHTML(state) {
       : s.pending ? `<span class="aula-pill pending">Pendiente</span>${card ? '' : ' <span class="micro">código no guardado aquí</span>'}` : s.profile ? '<span class="aula-pill ok">Unido</span>' : '<span class="aula-pill">Invitación por archivo</span>';
     const nameCell = s.server ? (s.code ? `<input class="aula-name" maxlength="40" value="${esc(s.label.name)}" placeholder="Nombre (sólo aquí)" data-group-name="${esc(s.list)}" aria-label="Nombre del número ${esc(s.list)}, sólo en este dispositivo">` : `<strong>${esc(s.label.name)}</strong>`) : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
     const listCell = s.server ? (s.list ?? '') : `<input class="aula-list" type="number" min="1" max="999" value="${s.list ?? ''}" data-roster-list="${esc(s.id)}" aria-label="Número de lista">`;
-    const actions = `${s.server && !s.pending ? `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar número</button>` : ''}${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
+    const actions = `${s.server && !s.pending ? (view.releasing === s.id ? `<span class="aula-release" role="group" aria-label="¿Por qué liberas el número ${esc(s.list)}?"><strong>¿Por qué?</strong><button type="button" class="soft-button" data-release-reason="same_child">Es la misma persona, cambió de dispositivo</button><button type="button" class="soft-button" data-release-reason="other_child">Lo eligió otra persona por error</button><button type="button" class="soft-button" data-release-reason="cancel">Cancelar</button></span>` : `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar número</button>`) : ''}${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
     return `<tr><td>${listCell}</td><td>${nameCell}</td><td>${status}</td><td class="aula-actions">${actions}</td></tr>`;
   }).join('');
   return `${linkCardHTML(state)}<section class="aula-card"><div class="aula-head"><div><h2>Tu grupo</h2><p>${list.length} en la lista · ${joined} ya entraron</p></div></div>
@@ -283,9 +283,14 @@ export function bindAula(root, initial, ctx) {
     catch {setNotice('Mantén presionado el enlace para copiarlo.');}
   });
   root.querySelectorAll('[data-seat-release]').forEach((b) => b.addEventListener('click', async () => {
-    const s = students(current()).find((x) => x.id === b.dataset.seatRelease);
-    if (!confirm(`¿Liberar el número ${s?.list ?? ''}${s?.label?.name ? ' (' + s.label.name + ')' : ''}? Quien lo eligió dejará de enviar resultados con ese número y podrá volver a elegir.`)) return;
-    try {await ctx.request('/students/release', {id: b.dataset.seatRelease}); await ctx.sync(); ctx.rerender();}
+    // C26: en vez de una confirmación, la docente dice por qué libera el número.
+    view.releasing = b.dataset.seatRelease; ctx.rerender();
+  }));
+  root.querySelectorAll('[data-release-reason]').forEach((b) => b.addEventListener('click', async () => {
+    const id = view.releasing, reason = b.dataset.releaseReason;
+    view.releasing = null;
+    if (reason === 'cancel') return ctx.rerender();
+    try {await ctx.request('/students/release', {id, reason}); await ctx.sync(); view.notice = reason === 'same_child' ? 'Número liberado. Su avance anterior se conserva unido.' : 'Número liberado. Lo que jugó la otra persona queda aparte.'; ctx.rerender();}
     catch (error) {setNotice(error.message);}
   }));
   root.querySelector('#seats-add')?.addEventListener('submit', async (e) => {
