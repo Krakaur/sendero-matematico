@@ -6,7 +6,12 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles, corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Falta:
 
-- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada: primero la modalidad «solo» con marca personal; rivales virtuales y equipo después.
+- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`). Falta, en este orden:
+  1. Pantalla del reto en modalidad «solo»: teclado numérico, reloj de dos minutos, señal breve, tres retos de ensayo, explicación al terminar y marca personal.
+  2. Guardado y envío: formato nuevo de informes, que incluye de una vez las partidas abandonadas y el contexto técnico.
+  3. Opciones de la docente (reloj, corrección) y gráfica por serie en el panel.
+  4. Forma en papel y rúbrica oral provisional.
+  5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
@@ -44,7 +49,12 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 
 ## Gestiones y decisiones abiertas
 
-- **Lenguas indígenas.** El autor propuso integrar traducciones automáticas a cinco lenguas. Evaluación y ruta sugerida en `EVALUACION-LENGUAS-20261211.md`; falta su decisión.
+- **Lenguas indígenas: en pausa por decisión del autor, no descartado.** Cuando haya una versión más madura, el autor actualizará las bases de traducción (hoy generadas sobre una versión anterior), hará una revisión a fondo de los errores y las someterá a inspección antes de integrarlas. Aprobó «enfáticamente» cuatro condiciones, que son requisito de la integración:
+  1. **Las cifras no cambian.** Si las cifras de una traducción difieren del original, se descarta y queda el español.
+  2. **Las dos lenguas a la vista.** Se muestra la traducción junto al español; no lo sustituye.
+  3. **Canal para corregir.** Un control de «esta traducción está mal» que guarde el reporte en el dispositivo y lo exporte, también sin conexión.
+  4. **Se elige a propósito y dice lo que es.** Opción desactivada por omisión, rotulada como traducción automática en revisión; los textos legales, sólo en español.
+  Primer alcance sugerido: las consignas de «El nido de los números». Queda por aclarar la vía de acceso al traductor antes de publicar con licencia abierta. Detalle en `EVALUACION-LENGUAS-20261211.md`.
 - **Zenodo, hojas y guía docente.** Autorizado por el autor, sin afiliación institucional y con la declaración de IA y la bitácora adjuntas (`PROTOCOLO-DE-PUBLICACION.md`). Falta que lea los tres PDF y confirme, porque el registro es permanente.
 - **Pruebas múltiples.** Decisión del autor: sólo después de actualizar la APK, y eso sólo después de terminar de configurar bien los juegos.
 - **INDAUTOR.** Sin decidir. Elementos: el registro es declarativo; se sugirió registrar la versión que cierre C29 y consultar antes a un especialista por el criterio de la Suprema Corte sobre obras generadas con IA (Amparo Directo 6/2025) y por la titularidad si el proyecto se vincula con la UdG.
