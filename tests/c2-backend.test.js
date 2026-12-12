@@ -59,6 +59,7 @@ async function makeBackend(kind) {
       const sql = (await readFile(new URL("../cloudflare/migrations/0001_classroom.sql", import.meta.url),"utf8")) + (await readFile(new URL("../cloudflare/migrations/0002_school_multiplayer.sql", import.meta.url),"utf8"));
       for (const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|CREATE (?:TABLE|INDEX)[\s\S]*?;/g))
         await db.prepare(statement).run();
+      await db.prepare('ALTER TABLE rooms ADD COLUMN reto TEXT').run(); /* migración 0010 */
       request = async (path, body, token) => {
         const response = await runtime.dispatchFetch("https://c2-local.test" + path, {
           method:body ? "POST" : "GET", headers:{ Authorization:"Bearer " + token, ...(body ? {"Content-Type":"application/json"} : {}) }, body:body ? JSON.stringify(body) : undefined,

@@ -215,6 +215,8 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 
 - **Autorización de la web 0.31.0:** a la pregunta «¿Fusiono la rama `claude/c27-identidad-y-medicion` a `main` y publico la web 0.31.0, con la migración 0009 de la base del aula y el aviso de privacidad versión 2026-12-12 tal como está redactado?», el autor respondió: «Fusiono» (12 de diciembre, 07:30). La respuesta cubre las tres cosas que la pregunta nombraba: la fusión, la migración y el texto del aviso.
 - El borrador del aviso de privacidad lo redactó el asistente; el autor lo aprobó en esos términos como responsable del tratamiento.
+- **Paso 3:** tras la publicación de la 0.31.0, el autor autoriza seguir con las opciones del grupo y la gráfica por serie: «ok, adelante» (12 de diciembre, 07:51).
+- **Autorización de la web 0.32.0:** a la pregunta «¿Fusiono la rama `claude/c27-identidad-y-medicion` a `main` y publico la web 0.32.0, con la migración 0010 de la base del aula?», el autor respondió: «si» (12 de diciembre, 08:24).
 
 ## Mantenimiento
 

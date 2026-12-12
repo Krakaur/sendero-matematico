@@ -11,6 +11,8 @@ import {groupLink, whatsappLink, GROUP_MAX} from './groups.js';
 import {validResearch, researchRows, researchCSV, researchSettings, researchRetoRows, researchRetoCSV, researchUseRows, researchUseCSV} from './research-export.js';
 import {retoPlacementState} from './reto-run.js';
 import {usageDose} from './usage.js';
+import {retoSeries, retoSeriesLabel, retoChartSVG, niceMax, RETO_CHART_COLORS} from './reto-series.js';
+import {RETO_ITEMS_FREE} from './reto.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const PUBLIC_APP_URL = 'https://krakaur.github.io/sendero-matematico/';
@@ -147,7 +149,7 @@ function tareasHTML(state) {
   const link = state.classroom;
   const tasks = latestTasks(link.tasks || []).filter(isAssignedTask).reverse();
   const list = tasks.length ? tasks.map((t) => `<article class="aula-task"><div class="aula-task-top"><span class="aula-task-kind ${t.contentId === 'game-round' ? 'game' : ''}">${t.contentId === 'game-round' ? 'Juego' : 'Práctica'}</span><strong>${esc(t.title)}</strong><span class="micro">v${t.version}</span></div><p>${esc(taskDescription(t))}</p>${taskProgressHTML(state, t)}</article>`).join('') : '<p>Todavía no hay tareas publicadas.</p>';
-  return `<section class="aula-card"><h2>Tareas publicadas</h2>${list}</section><section class="aula-card aula-task-form"><h2>Nueva tarea</h2><p class="micro">Una tarea es <strong>contenido</strong> (qué hechos) más <strong>modo de juego</strong> (cómo se practican). Con tablas, sumas o restas puedes elegir Río rápido o Carrera a la meta.</p>${taskFormHTML(state)}</section>`;
+  return `${retoOptionsHTML(state)}<section class="aula-card"><h2>Tareas publicadas</h2>${list}</section><section class="aula-card aula-task-form"><h2>Nueva tarea</h2><p class="micro">Una tarea es <strong>contenido</strong> (qué hechos) más <strong>modo de juego</strong> (cómo se practican). Con tablas, sumas o restas puedes elegir Río rápido o Carrera a la meta.</p>${taskFormHTML(state)}</section>`;
 }
 
 export const referenceRate = (state) => validReferenceRate(state.aulaSettings?.referenceRate) ? state.aulaSettings.referenceRate : THRESHOLDS.referenceRate;
@@ -205,14 +207,63 @@ function resultadosHTML(state) {
   return `${readingGuideHTML(state)}
   <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${profiles.length} estudiantes · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${profiles.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
   <section class="aula-card"><h2>Mapa por operación</h2><p class="micro">Toca una celda para ver sus hechos abajo.</p>${table}</section>
-  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${retoUsoHTML(state, profiles)}${researchHTML(state)}`;
+  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${retoSeriesHTML(state, profiles)}${retoUsoHTML(state, profiles)}${researchHTML(state)}`;
 }
 
-// C27 · Reto de la semana y uso, por estudiante. Lectura sencilla; la gráfica por serie llega con las
-// opciones de la docente. Sólo se comparan retos de la misma serie, así que aquí se muestra el más reciente.
+// C27 · Opciones del reto de la semana para el grupo (pestaña Tareas). La docente puede fijar reloj y
+// corrección para todos, o dejar que cada dispositivo elija. Cambiarlas abre una serie nueva.
+const RETO_FEEDBACK_NAMES = {signal: 'Señal breve al responder y explicación al terminar', none: 'Sin señal al responder; explicación al terminar', full: 'Respuesta correcta después de cada reto'};
+function retoOptionsHTML(state) {
+  const link = state.classroom;
+  if (!link?.capabilities?.includes('reto-options-v1')) return '';
+  const o = link.retoOptions || null, shown = o || {clock: true, feedback: 'signal'};
+  const radio = (name, value, label, current) => `<label class="aula-radio"><input type="radio" name="${name}" value="${value}" ${String(current) === String(value) ? 'checked' : ''}><span>${label}</span></label>`;
+  const now = o ? `Ahora: <strong>${o.clock ? 'dos minutos' : `sin reloj (${RETO_ITEMS_FREE} retos)`} · ${RETO_FEEDBACK_NAMES[o.feedback].toLowerCase()}</strong>, para todo el grupo.` : 'Ahora: <strong>cada dispositivo elige</strong> (por omisión, dos minutos y señal breve).';
+  return `<section class="aula-card" id="aula-reto-options"><h2>Reto de la semana: opciones del grupo</h2><p>${now}</p>
+  <form id="reto-options-form" class="aula-form">
+    <fieldset><legend>¿Quién elige el reloj y la corrección?</legend>${radio('who', 'group', 'Yo, para todo el grupo', o ? 'group' : 'device')}${radio('who', 'device', 'Cada familia, en su dispositivo', o ? 'group' : 'device')}</fieldset>
+    <div id="reto-options-detail" ${o ? '' : 'hidden'}>
+      <fieldset><legend>Reloj</legend>${radio('clock', 'true', 'Dos minutos, con el tiempo a la vista', shown.clock)}${radio('clock', 'false', `Sin reloj: ${RETO_ITEMS_FREE} retos`, shown.clock)}</fieldset>
+      <fieldset><legend>Corrección</legend>${Object.entries(RETO_FEEDBACK_NAMES).map(([value, label]) => radio('feedback', value, label, shown.feedback)).join('')}</fieldset>
+    </div>
+    <button type="submit" class="primary">Guardar opciones del reto</button>
+  </form>
+  <p class="micro">Los dispositivos del grupo reciben estas opciones la próxima vez que se conecten. Cambiar el reloj o la corrección abre una serie nueva: los retos anteriores se conservan, pero no se unen con los nuevos en la misma gráfica. El nivel no se fija aquí: lo encuentra la prueba de nivel o lo elige la persona adulta en cada dispositivo.</p></section>`;
+}
+
+// C27 · Gráfica por serie (ficha, secciones 3 y 11). Una serie es un mismo nivel con las mismas opciones;
+// cada serie va en su propio bloque y nunca se une con otra. Por estudiante: aciertos por minuto por
+// semana y, al lado, la precisión, cada una con su escala. Los datos están también en tabla.
+function retoSeriesHTML(state, profiles) {
+  const retos = state.teacherRetos || [], series = retoSeries(retos);
+  const order = new Map(profiles.map((p, i) => [p, i]));
+  if (!series.length) return `<section class="aula-card" id="aula-reto-series"><h2>Reto de la semana</h2><p>${retos.length ? 'Ya llegaron retos, pero ninguno completo todavía: los incompletos, con pausas o repetidos no entran en la gráfica.' : 'Todavía no llega ningún reto de la semana. Aparecerán aquí cuando tus estudiantes lo respondan con conexión.'}</p></section>`;
+  const key = (color) => `<svg class="reto-key" viewBox="0 0 18 8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke="${color}" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const blocks = series.map((s) => {
+    const max = niceMax(Math.max(...s.students.flatMap((st) => st.points.map((p) => p.ritmo)), 1));
+    const students = [...s.students].sort((a, b) => (order.get(a.profile) ?? 999) - (order.get(b.profile) ?? 999));
+    const rows = students.map((st) => {
+      const who = esc(displayName(state, st.profile)), opt = {firstWeek: s.firstWeek, lastWeek: s.lastWeek, max, who};
+      // En pantallas angostas el encabezado de columnas se oculta y cada gráfica lleva su rótulo.
+      const chart = (measure, label) => `<div class="reto-series-chart"><span class="reto-chart-cap" aria-hidden="true">${key(RETO_CHART_COLORS[measure])} ${label}</span>${retoChartSVG(st.points, {...opt, measure})}</div>`;
+      return `<div class="reto-series-row"><strong class="reto-series-name">${who}</strong>${chart('ritmo', 'Aciertos por minuto')}${chart('precision', 'Precisión')}</div>`;
+    }).join('');
+    const table = students.map((st) => st.points.map((p) => `<tr><th scope="row">${esc(displayName(state, st.profile))}</th><td>${p.week}</td><td>${p.ritmo}</td><td>${p.correct}</td><td>${p.answered}</td><td>${p.precision === null ? '—' : Math.round(p.precision * 100) + '%'}</td><td>${p.date}</td></tr>`).join('')).join('');
+    const n = students.length, weeks = s.lastWeek - s.firstWeek + 1;
+    return `<section class="reto-series" aria-label="${esc(retoSeriesLabel(s))}"><h3>${esc(retoSeriesLabel(s))}</h3><p class="micro">${n} ${n === 1 ? 'estudiante' : 'estudiantes'} · ${weeks === 1 ? `semana ${s.firstWeek}` : `semanas ${s.firstWeek} a ${s.lastWeek}`}</p>
+    <div class="reto-series-head" aria-hidden="true"><span></span><span>${key(RETO_CHART_COLORS.ritmo)} Aciertos por minuto</span><span>${key(RETO_CHART_COLORS.precision)} Precisión</span></div>
+    ${rows}
+    <details class="reto-series-data"><summary>Ver los datos de esta serie</summary><div class="aula-table-wrap"><table class="aula-map"><thead><tr><th>Estudiante</th><th>Semana</th><th>Aciertos por minuto</th><th>Aciertos</th><th>Respondidos</th><th>Precisión</th><th>Fecha</th></tr></thead><tbody>${table}</tbody></table></div></details></section>`;
+  }).join('');
+  const skipped = retos.filter((r) => !r.counted && r.purpose !== 'colocacion').length;
+  return `<section class="aula-card" id="aula-reto-series"><div class="aula-head"><div><h2>Reto de la semana</h2><p>Cada bloque es una serie: el mismo nivel con las mismas opciones. Series distintas no se comparan entre sí.</p></div></div>${blocks}<div class="reto-tip" id="reto-tip" role="status" hidden></div>
+  <p class="micro">«S» es la semana del reto. La línea une sólo semanas seguidas; una semana sin reto deja un hueco. Dentro de una serie, todas las gráficas de aciertos por minuto usan la misma escala. ${skipped ? `${skipped} ${skipped === 1 ? 'reto no entra' : 'retos no entran'} en las gráficas por estar incompletos, con pausas, sin terminar o repetidos en la misma semana. ` : ''}Con pocos estudiantes, cada trayectoria se lee por separado: no es una muestra ni una calificación.</p></section>`;
+}
+
+// C27 · Uso por estudiante: retos, prueba de nivel y partidas (terminadas o dejadas) con sus minutos.
 function retoUsoHTML(state, profiles) {
   const retos = state.teacherRetos || [], usage = state.teacherUsage || [];
-  if (!retos.length && !usage.length) return `<section class="aula-card" id="aula-reto"><h2>Reto de la semana y uso</h2><p>Todavía no llega ningún reto de la semana. Aparecerán aquí cuando tus estudiantes lo respondan con conexión.</p></section>`;
+  if (!retos.length && !usage.length) return '';
   const all = [...new Set([...profiles, ...retos.map((r) => r.profile), ...usage.map((u) => u.profile)])];
   const minutes = (ms) => (ms ? Math.round(ms / 60000) : 0);
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -222,11 +273,11 @@ function retoUsoHTML(state, profiles) {
     const dose = usageDose(usage.filter((u) => u.profile === profile));
     const finished = Object.values(dose).reduce((n, d) => n + d.finished, 0), abandoned = Object.values(dose).reduce((n, d) => n + d.abandoned, 0), active = Object.values(dose).reduce((n, d) => n + d.activeMs, 0);
     if (!mine.length && !finished && !abandoned) return '';
-    return `<tr><th scope="row">${esc(displayName(state, profile))}</th><td>${last ? `Semana ${last.week} · nivel ${last.level}` : '—'}</td><td>${last ? last.score.correct + ' de ' + last.score.answered : '—'}</td><td>${last?.score.ritmo.value ?? '—'}</td><td>${last && last.score.precision.value !== null ? Math.round(last.score.precision.value * 100) + '%' : '—'}</td><td>${counted.length}${left ? ` (+${left} sin terminar)` : ''}</td><td>${placed.decided ? 'Nivel ' + placed.level : placed.started ? 'En curso' : '—'}</td><td>${finished}</td><td>${abandoned}</td><td>${minutes(active)}</td></tr>`;
+    return `<tr><th scope="row">${esc(displayName(state, profile))}</th><td>${last ? `Semana ${last.week} · nivel ${last.level}` : '—'}</td><td>${counted.length}${left ? ` (+${left} sin terminar)` : ''}</td><td>${placed.decided ? 'Nivel ' + placed.level : placed.started ? 'En curso' : '—'}</td><td>${finished}</td><td>${abandoned}</td><td>${minutes(active)}</td></tr>`;
   }).join('');
-  return `<section class="aula-card" id="aula-reto"><div class="aula-head"><div><h2>Reto de la semana y uso</h2><p>${count(retos.filter((r) => r.counted).length, 'reto completo', 'retos completos')} · ${count(usage.length, 'partida registrada', 'partidas registradas')}</p></div></div>
-  <div class="aula-table-wrap"><table class="aula-map aula-reto-table"><thead><tr><th>Estudiante</th><th>Último reto</th><th>Aciertos</th><th>Aciertos por minuto</th><th>Precisión</th><th>Retos completos</th><th>Prueba de nivel</th><th>Partidas terminadas</th><th>Partidas dejadas</th><th>Minutos de juego</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="micro">«Aciertos por minuto» y «Precisión» son del reto de la semana más reciente de cada quien; sólo se comparan retos con el mismo nivel y las mismas opciones. Las partidas incluyen los caminos, Río rápido y el reto, terminadas o dejadas a medias; los minutos son tiempo de respuesta, no tiempo con el juego abierto. No son una calificación.</p></section>`;
+  return `<section class="aula-card" id="aula-reto"><div class="aula-head"><div><h2>Uso de los juegos</h2><p>${count(retos.filter((r) => r.counted).length, 'reto completo', 'retos completos')} · ${count(usage.length, 'partida registrada', 'partidas registradas')}</p></div></div>
+  <div class="aula-table-wrap"><table class="aula-map aula-reto-table"><thead><tr><th>Estudiante</th><th>Último reto</th><th>Retos completos</th><th>Prueba de nivel</th><th>Partidas terminadas</th><th>Partidas dejadas</th><th>Minutos de juego</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="micro">Las partidas incluyen los caminos, Río rápido y el reto, terminadas o dejadas a medias; los minutos son tiempo de respuesta, no tiempo con el juego abierto. No son una calificación.</p></section>`;
 }
 
 function researchHTML(state) {
@@ -436,6 +487,34 @@ export function bindAula(root, initial, ctx) {
     try {const st = current(); st.research = researchSettings({study: f.study.value, lists: f.lists.value, attest: f.attest.checked}); ctx.save(); view.notice = 'Estudio guardado en este dispositivo.'; ctx.rerender();}
     catch (error) {setNotice(error.message);}
   });
+  // C27 · Opciones del reto para el grupo.
+  const retoForm = root.querySelector('#reto-options-form');
+  retoForm?.addEventListener('change', () => { root.querySelector('#reto-options-detail').hidden = new FormData(retoForm).get('who') !== 'group'; });
+  retoForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(retoForm), options = data.get('who') === 'group' ? {clock: data.get('clock') === 'true', feedback: String(data.get('feedback'))} : null;
+    const before = JSON.stringify(current().classroom.retoOptions || null);
+    try {
+      const result = await ctx.request('/reto', {options});
+      current().classroom.retoOptions = result.reto ?? null; ctx.save();
+      view.notice = JSON.stringify(result.reto ?? null) === before ? 'Las opciones del reto no cambiaron.' : result.reto ? 'Opciones del reto guardadas para todo el grupo. Desde ahora los retos forman una serie nueva.' : 'Listo: cada dispositivo elige sus opciones del reto.';
+      ctx.rerender();
+    } catch (error) {setNotice(error.message);}
+  });
+  // Lectura de un punto de la gráfica: al pasar el puntero o al enfocarlo con el teclado.
+  const tip = root.querySelector('#reto-tip');
+  if (tip) {
+    const show = (point) => {
+      const card = tip.parentElement.getBoundingClientRect(), dot = point.querySelector('.dot').getBoundingClientRect();
+      tip.textContent = point.dataset.tip; tip.hidden = false;
+      const left = Math.min(Math.max(8, dot.left - card.left + dot.width / 2 - tip.offsetWidth / 2), card.width - tip.offsetWidth - 8);
+      tip.style.left = left + 'px'; tip.style.top = (dot.top - card.top - tip.offsetHeight - 10) + 'px';
+    };
+    root.querySelectorAll('.reto-chart-point').forEach((point) => {
+      point.addEventListener('pointerenter', () => show(point)); point.addEventListener('focus', () => show(point));
+      point.addEventListener('pointerleave', () => { if (document.activeElement !== point) tip.hidden = true; }); point.addEventListener('blur', () => { tip.hidden = true; });
+    });
+  }
   for (const [id, name, make] of [['#research-export-retos', 'sendero-investigacion-retos-sin-nombres.csv', researchRetoCSV], ['#research-export-uso', 'sendero-investigacion-uso-sin-nombres.csv', researchUseCSV]])
     root.querySelector(id)?.addEventListener('click', () => {
       try {ctx.download(name, '\ufeff' + make(current()), 'text/csv');}

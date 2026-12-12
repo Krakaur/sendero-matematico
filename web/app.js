@@ -1631,7 +1631,7 @@ async function offline() {
       "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
       "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js","./reasoning-support.js","./buffered-reflection.js","./teaching-insights.js","./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
       "./index.html",
-      "./app.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css", "./usage.js",
+      "./app.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css", "./usage.js", "./reto-series.js",
       "./core.js",
       "./style.css",
       "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js", "./music.js",

@@ -5,7 +5,7 @@ import {assignmentSnapshot,validateAssignedSession,equivalent,sessionKey} from '
 import {validEnrollment} from './enrollment.js';
 import { validBankQuestion } from "./bank.js";
 import {makeBasesQuestion, validBasesQuestion} from "./bases.js";
-export const VERSION = "0.31.0";
+export const VERSION = "0.32.0";
 export const SCHEMA = "sendero.report.v3";
 export const TRAILS = {
   // C26: estudio del número de primer grado. Va primero porque es la base de

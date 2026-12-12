@@ -132,6 +132,15 @@ export function validRetoItem(q) {
   return q.options === undefined;
 }
 
+// Opciones que la docente fija para su grupo: reloj y corrección. `null`: el grupo no fija nada y cada
+// dispositivo usa sus propias opciones. El nivel no es del grupo: lo decide la colocación o la persona adulta.
+export function retoGroupOptions(x) {
+  if (x === null || x === undefined) return null;
+  if (typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 2 || typeof x.clock !== 'boolean' || !FEEDBACK.includes(x.feedback))
+    throw Error('Las opciones del reto para el grupo no son válidas.');
+  return {clock: x.clock, feedback: x.feedback};
+}
+
 // Semana de calendario, de lunes a domingo, contada desde el lunes 4 de enero de 2027 (semana 1).
 // Sirve para proponer la forma; la docente puede fijar otra.
 export function retoWeek(date = new Date()) {

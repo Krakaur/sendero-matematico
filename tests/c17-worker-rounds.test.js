@@ -18,7 +18,7 @@ test('C17 Worker/D1: one-time join codes, game-round tasks and immutable rounds'
   try {
     const db = await runtime.getD1Database('DB');
     let sql = '';
-    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
+    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql', '0010_reto_options.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
     for (const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g)) await db.prepare(statement).run();
     const room = await req('/admin-api/rooms', {name: 'C17 sintética'});
     const teacher = room.data.token, classId = room.data.classId;
