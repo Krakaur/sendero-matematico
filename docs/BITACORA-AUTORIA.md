@@ -209,7 +209,7 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - **Continuidad:** el autor reinicia el trabajo en una conversación nueva con el handover del repositorio y un archivo aparte de datos operativos, y pide arrancar «el paso 1: la pantalla del «Reto de la semana» en modalidad «solo»». Reitera: «No fusiones a `main` sin mi autorización.»
 - **Señal breve por omisión:** confirmada. A la pregunta de si la señal breve al responder queda activada por omisión, eligió la opción «Sí, por omisión».
 - Autorización de la fusión y publicación de la web 0.30.0: a la pregunta de fusionar ahora o seguir con el paso 2, eligió «Fusionar y publicar ya» y escribió «Publica» (11 de diciembre, 21:26).
-- Queda pendiente de su decisión la elección del nivel mientras no exista la colocación (`C27-BARRIDO-Y-SONDA.md`, sección 7). Es propuesta del asistente, no decisión suya.
+- **Nivel y sonido del reto:** tras la publicación, sobre que el nivel lo elija la persona adulta (por omisión, nivel 1) y que la señal sólo suene si el sonido general está encendido: «Nivel y sonido están bien como dices, por default.» (11 de diciembre, 21:52). Autoriza seguir con el paso 2 y la colocación: «Ok, adelante.»
 
 ## Mantenimiento
 

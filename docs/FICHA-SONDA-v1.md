@@ -1,6 +1,6 @@
 # Ficha del «Reto de la semana» (sonda de seguimiento) · versión 1
 
-Estado: **especificación cerrada con el autor el 11 de diciembre de 2026.** Sustituye al borrador 0. Construido hasta ahora: el generador de formas y el cálculo de resultados (`web/reto.js`), y la pantalla en modalidad «solo» (`web/reto-view.js`, `web/reto-run.js`), con pruebas. Faltan la colocación, el envío, las opciones desde el panel, el papel y las otras modalidades.
+Estado: **especificación cerrada con el autor el 11 de diciembre de 2026.** Sustituye al borrador 0. Construido hasta ahora: el generador de formas y el cálculo de resultados (`web/reto.js`), la pantalla en modalidad «solo» (`web/reto-view.js`, `web/reto-run.js`) y, en rama, la colocación, el envío al aula y la exportación (`web/usage.js`), con pruebas. Faltan las opciones desde el panel y la gráfica, la forma del grado al inicio y al final, el papel y las otras modalidades.
 
 ## Qué cambió respecto del borrador 0 y por qué
 

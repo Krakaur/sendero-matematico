@@ -93,9 +93,10 @@ Archivos: `web/reto-run.js` (partida, funciones puras), `web/reto-view.js` (pant
 
 ### Decisiones
 
-1. **Señal breve por omisión: confirmada por el autor** el 11 de diciembre, al autorizar la publicación. El sonido depende del botón general de sonido del juego, que está apagado por omisión; la marca visual aparece siempre. Queda por decidir si el sonido del reto debe encenderse solo.
+1. **Señal breve por omisión: confirmada por el autor** el 11 de diciembre, al autorizar la publicación. El sonido depende del botón general de sonido del juego, que está apagado por omisión; la marca visual aparece siempre.
+2. **Nivel y sonido: confirmados por el autor** el 11 de diciembre, después de publicar («están bien como dices, por default»): el nivel lo elige la persona adulta, con nivel 1 por omisión, y el sonido del reto depende del sonido general.
 
-Propuestas del asistente que el autor aún no ha confirmado:
+Detalle de lo confirmado y propuesta aún sin confirmar:
 
 - **Nivel.** Lo elige la persona adulta en el desplegable (por omisión, nivel 1). La colocación de la semana 0 (sección 13: forma de 24 sin reloj desde N1, avanzar con 20 o más) no se construyó en este paso.
 - **Opciones en el dispositivo.** El desplegable para la docente o la familia anticipa una parte del paso 3, porque sin él una familia no podría cambiar el reloj ni la corrección. El paso 3 añadirá las opciones del grupo desde el panel docente.
@@ -116,4 +117,66 @@ Propuestas del asistente que el autor aún no ha confirmado:
 - Un solo navegador (Chromium). Sin teléfono físico, sin lector de pantalla, sin Firefox ni WebKit.
 - El barrido de controles (`tools/qa-botones`) no se volvió a correr; la pantalla nueva no está en su recorrido.
 - El reto no se envía todavía al aula ni se exporta: el formato de informes es el paso 2.
+
+## 8. Tercera entrega: guardado y envío del reto, registro de uso y colocación
+
+En la rama `claude/c27-identidad-y-medicion`, **sin publicar**. Versión preparada: 0.31.0. Paso 2 de los cinco, más la colocación de la ficha (sección 13). El autor autorizó seguir el 11 de diciembre («Ok, adelante»).
+
+**Publicar esta entrega requiere tres cosas del autor:** su autorización expresa; saber que incluye la **migración 0009** de la base del aula (una tabla nueva, sin tocar las existentes); y leer el **aviso de privacidad modificado**, que cambia de versión y volverá a mostrarse a quien ya lo aceptó.
+
+### Formato nuevo de informes: `sendero.informe-uso.v1`
+
+Un solo informe por perfil con dos listas:
+
+- **`retos`**: los registros del «Reto de la semana» (`sendero.reto-registro.v1`), completos, incompletos, interrumpidos o abandonados. Ahora llevan el perfil y el propósito (`semanal` o `colocacion`).
+- **`usage`**: un registro por cada partida que se empieza (`sendero.uso.v1`): juego (`camino`, `rio`, `reto`), camino, modo, nivel, versión, inicio, fin, estado (`terminada` o `abandonada`), respuestas, tiempo de respuesta y contexto técnico.
+
+**Partidas abandonadas.** Antes, una aventura que se dejaba por otra se borraba sin rastro y una ronda de Río rápido de la que se salía no se guardaba. Ahora queda constancia de que se empezó, cuántas respuestas hubo y cuánto tiempo, sin las respuestas mismas. Una carrera que nunca salió de la pantalla de preparación no cuenta como partida. Si la página se cierra a media ronda, al volver el registro se cierra como abandonado, sin fecha de fin.
+
+**Contexto técnico grueso.** Siete categorías, ninguna identifica un aparato: plataforma (web, web instalada, Android, escritorio), familia del sistema, clase de pantalla (teléfono, tableta, computadora), control (táctil, ratón, mixto), rango de núcleos, rango de memoria y si había conexión. No se guarda el agente de usuario, el modelo, la resolución ni ningún identificador. El validador rechaza cualquier campo de más.
+
+### Validación
+
+`validRetoRecord` reconstruye la forma con la semilla del registro y compara cada respuesta con el reto de su posición; recalcula los resultados con `retoScore` y exige que coincidan. `validUsage` y `validContext` sólo admiten valores de listas cerradas. No cabe texto libre. La misma validación corre en el dispositivo, en el servidor y al recibir en el panel docente.
+
+### Envío al aula
+
+- Servidor: ruta `/use` y capacidad `use-v1`. Tabla nueva `use_records` (migración `0009_use_records.sql`), inmutable por aula, perfil, tipo e identificador, igual que las rondas. Hasta 4 retos y 20 registros de uso por envío.
+- Estudiante: al terminar un reto y en cada sincronización se envía lo pendiente; el dispositivo anota el acuse. Un rechazo de contenido no bloquea las demás entregas.
+- Docente: recibe por páginas y conserva en su dispositivo (`teacherRetos`, `teacherUsage`). En «Resultados» hay una tabla «Reto de la semana y uso» por estudiante: último reto, aciertos, aciertos por minuto, precisión, retos completos, prueba de nivel, partidas terminadas, partidas dejadas y minutos de juego. La gráfica por serie es el paso 3.
+- Sin grupo: en «Mi progreso», el botón «Exportar retos y uso JSON» entrega el mismo informe.
+
+### Investigación
+
+Dos archivos nuevos en «Investigación», sólo para los números con autorización, con código seudónimo, sin nombres, sin perfil y sin hora exacta:
+
+- `sendero.research-retos-csv.v1`: un renglón por respuesta del reto; cada renglón repite los resultados del reto con identificador, numerador y denominador (ficha, sección 11).
+- `sendero.research-uso-csv.v1`: una partida por renglón, con estado, respuestas, tiempo y contexto técnico.
+
+### Colocación (opcional)
+
+En «Para la docente o la familia», «Buscar el nivel»: forma propia de 24 retos sin reloj por nivel (semana 0), empezando en el nivel 1. Con 20 aciertos o más se ofrece seguir con el nivel siguiente, en la misma sentada (sin repetir el ensayo) u otro día. El nivel de seguimiento es el primero en que se queda por debajo de 20 y queda elegido para el reto de la semana; la persona adulta puede cambiarlo. Una forma incompleta o abandonada no cuenta. La colocación no es marca personal ni ocupa el reto de la semana. Las formas de colocación tienen su propia semilla: generarlas no altera las formas semanales ya publicadas.
+
+No construido: aplicar al inicio y al final la forma que corresponde al grado (ficha, sección 13), que depende del grado anotado por la docente.
+
+### Aviso de privacidad (borrador para lectura del autor)
+
+Versión nueva `2026-12-12` en `web/privacidad.txt` y `web/condiciones.txt` (sólo cambia la versión de las condiciones). Tres cambios en el aviso: (1) en el dispositivo se guarda el registro de partidas empezadas con datos técnicos generales; (2) al unirse a un grupo también viajan el reto de la semana, el registro de partidas y esos datos técnicos, con la lista de categorías y la aclaración de que no se registra el modelo ni un identificador; (3) los proveedores operan servidores fuera de México. La frase del aviso inicial pasa a «sólo viajan tu número de lista, tus resultados y datos generales del dispositivo». `web/terminos.html` describe lo mismo.
+
+### Verificación
+
+- `npm test`: 419 pruebas, 418 aprobadas, 1 omitida por diseño, 0 fallidas. Nuevas: `tests/c27-uso.test.js` (contexto, registro de uso, validación de retos con 14 alteraciones rechazadas, informe, colocación, exportaciones de investigación) y `tests/c27-worker-use.test.js` (Worker y D1 locales: aceptación, repetición idéntica, inmutabilidad, contenido alterado, perfil ajeno, límites, lectura docente e intercambio completo con el cliente).
+- La migración 0009 se aplicó con `wrangler` sobre una base local.
+- Recorrido en Chromium sin aula: camino dejado por otro, Río rápido abandonado, prueba de nivel de dos niveles, exportación validada y recarga. 14 comprobaciones, sin fallas.
+- Recorrido de extremo a extremo con el aula local (`wrangler dev --local`): la docente crea el grupo, un estudiante entra por el enlace, responde el reto, el envío llega, la docente lo ve en «Resultados» y exporta los dos CSV. 9 comprobaciones, sin fallas; ningún nombre viajó.
+- Todo en local. Cuotas de Cloudflare leídas después: sin cambio atribuible.
+
+### Límites
+
+- El registro de uso cubre los caminos, Río rápido y el reto. No cubre talleres, misiones ni «Jugar juntos».
+- Del contexto técnico del plan (A4) faltan los cuadros por segundo de la carrera y el tiempo entre toque y respuesta.
+- La pantalla docente del reto es una tabla; sin gráfica ni opciones del grupo (paso 3).
+- Una partida en pausa sigue «en curso» y no se envía hasta que se termina o se deja por otra.
+- El respaldo cifrado conserva estos registros, pero su validación al restaurar no los revisa todavía.
+- Un solo navegador (Chromium), sin teléfono físico. El barrido de controles no se volvió a correr.
 

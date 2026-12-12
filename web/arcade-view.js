@@ -26,6 +26,11 @@ export function rioActive() {
 
 export function disposeRio() {
   if (!live) return;
+  if (!live.round.completedAt && live.ctx.usage) {
+    // C27: una ronda que se deja a medias queda anotada como abandonada, con lo respondido.
+    live.ctx.usage.close(live.round.id, 'abandonada', {answered: live.round.questions.filter((q) => q.attempts.length).length, activeMs: live.round.elapsedMs});
+    live.ctx.save();
+  }
   cancelAnimationFrame(live.frame);
   clearTimeout(live.revealTimer);
   clearTimeout(live.countdownTimer);
@@ -180,6 +185,7 @@ function buildRound(state, ctx) {
 function start(root, state, ctx, rebuilt = null) {
   disposeRio();
   const {round, task} = rebuilt || buildRound(state, ctx);
+  if (ctx.usage) { ctx.usage.begin('rio', {trail: round.trail, mode: round.kind, level: round.level, ref: round.id}); ctx.save(); }
   root.innerHTML = stageHTML(round, ctx.alias);
   document.body.classList.add('rio-playing', 'rio-running');
   const $ = (s) => root.querySelector(s);
@@ -351,6 +357,7 @@ function end() {
   // La sincronización del aula puede reemplazar el objeto de estado durante la ronda.
   const state = ctx.getState?.() || live.state;
   state.rounds = [...(state.rounds || []), round].slice(-MAX_LOCAL_ROUNDS);
+  ctx.usage?.close(round.id, 'terminada', {answered: round.questions.filter((q) => q.attempts.length).length, activeMs: round.elapsedMs});
   ctx.save();
   ctx.sync?.();
   ctx.river?.(false);
