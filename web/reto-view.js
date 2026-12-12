@@ -4,7 +4,8 @@
 // explicación de cada error al terminar. Marca personal: se compite con el resultado anterior de la misma
 // serie. Sin pistas ni solución durante el reto; el botón Escuchar sí está permitido y se anota.
 import {RETO_SECONDS, RETO_ITEMS_FREE, retoConfig, retoSeriesKey, retoWeek} from './reto.js';
-import {newRetoRun, retoCurrentItem, retoAnswerTrial, retoNextTrial, retoBeginTest, retoRespond, retoFinish, retoSnapshot, retoRecover, retoAddRecord, retoPrevious, retoImproved, retoErrors, retoWeekRecord, retoValidAnswer, RETO_MAX_DIGITS} from './reto-run.js';
+import {newRetoRun, retoCurrentItem, retoAnswerTrial, retoNextTrial, retoBeginTest, retoRespond, retoFinish, retoSnapshot, retoRecover, retoAddRecord, retoPrevious, retoImproved, retoErrors, retoWeekRecord, retoValidAnswer, retoPlacementState, RETO_MAX_DIGITS} from './reto-run.js';
+import {RETO_PLACEMENT_CUT} from './reto.js';
 import {basesPrompt, basesSpeech, basesExplanation, basesLabel, basesDrawingHTML} from './bases.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -27,11 +28,11 @@ export function retoSettings(state) {
 
 // Si la página se cerró a media partida, el reto queda anotado como abandonado con lo respondido.
 export function retoRecoverPending(state) {
-  if (!state?.retoLive || live) return false;
+  if (!state?.retoLive || live) return null;
   const record = retoRecover(state.retoLive);
   if (record) state.retos = retoAddRecord(state.retos, record);
   delete state.retoLive;
-  return true;
+  return record;
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -80,8 +81,43 @@ function setupHTML(state) {
         <fieldset><legend>Reloj</legend>${radios('clock', [['true', 'Dos minutos, con el tiempo a la vista'], ['false', `Sin reloj: ${RETO_ITEMS_FREE} retos`]], s.clock)}</fieldset>
         <fieldset><legend>Corrección</legend>${radios('feedback', Object.entries(FEEDBACK_NAMES), s.feedback)}</fieldset>
       </form>
+      ${placementHTML(state)}
       <p class="micro">Por omisión: nivel 1, reloj de dos minutos y señal breve. Cambiar una opción abre una serie nueva: el reto ya no se compara con los anteriores. Se permite el botón Escuchar o que una persona adulta lea en voz alta; no se permiten pistas, ayuda de otra persona ni objetos para contar. Matriz reto-numero-1.</p>
     </details>
+  </div>
+</section>`;
+}
+
+// Colocación (ficha, sección 13): opcional. Forma de 24 retos sin reloj desde el nivel 1; con 20 aciertos o
+// más se pasa al siguiente. El nivel encontrado queda elegido; la persona adulta puede cambiarlo.
+function placementHTML(state) {
+  const p = retoPlacementState(state.retos);
+  const detail = Object.entries(p.correct).map(([level, n]) => `nivel ${level}: ${n} de ${RETO_ITEMS_FREE}`).join(' · ');
+  const status = p.decided ? `Nivel encontrado: <strong>nivel ${p.level}</strong> (${detail}).`
+    : p.started ? `Va en el nivel ${p.level} (${detail}).` : `${RETO_ITEMS_FREE} retos sin reloj por nivel, empezando en el nivel 1. Con ${RETO_PLACEMENT_CUT} aciertos o más se pasa al nivel siguiente.`;
+  return `<fieldset class="reto-placement"><legend>Buscar el nivel (opcional)</legend><p>${status}</p>${p.decided ? '' : `<button type="button" class="reto-secondary" id="reto-placement-start">${p.started ? `Seguir con el nivel ${p.level}` : 'Empezar la prueba de nivel'}</button>`}</fieldset>`;
+}
+
+function placementResultsHTML(record, history) {
+  const p = retoPlacementState(history), sc = record.score, errors = retoErrors(record);
+  const done = record.status === 'completa', passed = done && sc.correct >= RETO_PLACEMENT_CUT && record.level < 4;
+  const title = !done ? 'Prueba sin terminar' : p.decided ? '¡Ya tienes tu nivel!' : '¡Muy bien! Hay más';
+  const note = !done ? 'Faltaron respuestas, así que esta prueba no cuenta. Puedes hacerla otra vez cuando quieras.'
+    : p.decided ? `Tu reto de la semana será con números ${RETO_LEVEL_NAMES[p.level]}.`
+      : `Acertaste ${sc.correct}. Ahora siguen los números ${RETO_LEVEL_NAMES[p.level]}.`;
+  const review = errors.map((r) => { const q = {...r, level: record.level}; return `<li><strong>${esc(basesLabel(q))}</strong><span>${verb(r)} ${r.written} · Es <b>${r.answer}</b></span><p>${esc(basesExplanation(q))}</p></li>`; }).join('');
+  return `<section class="reto-screen reto-results" aria-labelledby="reto-results-title">
+  <div class="reto-results-card">
+    <span class="reto-kicker">Prueba de nivel · nivel ${record.level}</span>
+    ${done ? `<div class="reto-medals">${medal('finish')}</div>` : ''}
+    <h1 id="reto-results-title" tabindex="-1">${title}</h1>
+    <div class="reto-stats reto-stats-two">
+      <div><strong>${sc.correct}</strong><span>Aciertos</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
+      <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>Precisión</span><small>bien a la primera</small></div>
+    </div>
+    <p class="reto-compare">${esc(note)}</p>
+    ${errors.length ? `<section class="reto-review" aria-labelledby="reto-review-title"><h2 id="reto-review-title">Para aprender de cada error</h2><ol>${review}</ol></section>` : ''}
+    <div class="reto-actions">${passed && !p.decided ? `<button type="button" class="reto-go" id="reto-placement-next">Seguir con el nivel ${p.level}</button><a class="reto-quiet" href="#explorar">Seguir otro día</a>` : `<a class="reto-go" href="#reto" id="reto-back-setup">${p.decided ? 'Ir al reto de la semana' : 'Volver'}</a><a class="reto-quiet" href="#explorar">Volver al inicio</a>`}</div>
   </div>
 </section>`;
 }
@@ -94,6 +130,7 @@ function medal(kind) {
 }
 
 function resultsHTML(record, history) {
+  if (record.purpose === 'colocacion') return placementResultsHTML(record, history);
   const previous = retoPrevious(history, record.seriesKey, record.id), improved = retoImproved(record, previous);
   const errors = retoErrors(record), sc = record.score;
   const title = record.status === 'completa' ? (improved ? '¡Lo superaste!' : '¡Reto cumplido!') : record.status === 'abandonada' ? 'Reto sin terminar' : 'Reto guardado';
@@ -128,7 +165,7 @@ export function retoHistoryHTML(state) {
   const list = (state?.retos || []).slice(-8).reverse();
   if (!list.length) return '';
   const status = {completa: 'completo', interrumpida: 'con pausas', incompleta: 'incompleto', abandonada: 'sin terminar'};
-  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>Semana ${r.week} · nivel ${r.level} · ${r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span></div>`).join('')}</section>`;
+  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? 'Prueba de nivel' : `Semana ${r.week}`} · nivel ${r.level} · ${r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.purpose === 'colocacion' ? 'prueba de nivel' : r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span></div>`).join('')}<button class="secondary" id="export-use">Exportar retos y uso JSON</button><p class="micro">El archivo lleva tus retos de la semana y el registro de partidas empezadas, terminadas o no, con datos técnicos generales del dispositivo. No lleva tu nombre.</p></section>`;
 }
 
 // ── Partida ──────────────────────────────────────────────────────────────────────────────────────────
@@ -137,7 +174,7 @@ export function bindReto(root, ctx) {
   const screen = root.querySelector('.reto-screen');
   if (!screen) return;
   if (screen.classList.contains('reto-results')) {
-    root.querySelector('#reto-results-title')?.focus({preventScroll: true});
+    bindResults(root, ctx);
     return;
   }
   const form = root.querySelector('#reto-settings');
@@ -151,6 +188,14 @@ export function bindReto(root, ctx) {
     root.querySelector(`#reto-settings input[name="${changed.name}"][value="${changed.value}"]`)?.focus({preventScroll: true});
   });
   root.querySelector('#reto-start')?.addEventListener('click', () => start(root, ctx));
+  root.querySelector('#reto-placement-start')?.addEventListener('click', () => start(root, ctx, {placement: true}));
+}
+
+function bindResults(root, ctx) {
+  root.querySelector('#reto-results-title')?.focus({preventScroll: true});
+  // Al seguir con el nivel siguiente en la misma sentada no se repite el ensayo.
+  root.querySelector('#reto-placement-next')?.addEventListener('click', () => start(root, ctx, {placement: true, skipTrial: true}));
+  root.querySelector('#reto-back-setup')?.addEventListener('click', (e) => { e.preventDefault(); shownResult = null; ctx.rerender(); });
 }
 
 function playHTML(run) {
@@ -171,10 +216,12 @@ const read = (m) => m.acc + (m.since === null ? 0 : now() - m.since);
 const run_ = (m) => { if (m.since === null) m.since = now(); };
 const stop = (m) => { if (m.since !== null) { m.acc += now() - m.since; m.since = null; } };
 
-function start(root, ctx) {
+function start(root, ctx, {placement = false, skipTrial = false} = {}) {
   disposeReto(false);
   const state = ctx.getState(), s = retoSettings(state);
-  const run = newRetoRun({level: s.level, week: retoWeek(), config: s, version: ctx.version, history: state.retos});
+  const level = placement ? retoPlacementState(state.retos).level : s.level;
+  const run = newRetoRun({level, week: retoWeek(), config: s, version: ctx.version, profile: ctx.profile?.() ?? null, history: state.retos, placement, skipTrial});
+  ctx.usage?.begin('reto', {trail: 'bases', mode: placement ? 'colocacion' : 'solo', level, ref: run.id});
   shownResult = null;
   root.innerHTML = playHTML(run);
   document.body.classList.add('reto-running');
@@ -193,7 +240,7 @@ function start(root, ctx) {
     location.hash = '#explorar';
   });
   snapshot(true);
-  showItem();
+  if (run.phase === 'ready') showReady(); else showItem();
 }
 
 // Si se cambió de perfil durante la partida, nada se anota: el reto pertenece a quien lo empezó.
@@ -211,8 +258,8 @@ function snapshot(force = false) {
 function phaseText() {
   const {run} = live;
   if (run.phase === 'trial') return `Práctica ${run.trialIndex + 1} de ${run.trial.length}`;
-  if (run.phase === 'ready') return 'Práctica terminada';
-  return run.config.clock ? 'Reto de la semana' : `Reto ${run.index + 1} de ${run.items.length}`;
+  if (run.phase === 'ready') return run.trial.length ? 'Práctica terminada' : `Prueba de nivel · nivel ${run.level}`;
+  return run.config.clock ? 'Reto de la semana' : `${run.purpose === 'colocacion' ? 'Prueba de nivel · ' : ''}Reto ${run.index + 1} de ${run.items.length}`;
 }
 
 function questionHTML(q) {
@@ -368,9 +415,9 @@ function showReady() {
   const {run} = live;
   live.busy = false;
   live.phaseEl.textContent = phaseText();
-  const good = run.trialResults.filter((r) => r.correct).length;
-  live.body.innerHTML = `<div class="reto-ready"><span class="reto-kicker">${good === run.trial.length ? '¡Muy bien!' : 'Ya conoces el reto'}</span><h1 tabindex="-1">Ahora va el reto de verdad</h1><p>${run.config.clock ? 'Tienes dos minutos. Responde todos los que puedas; no importa si no llegas al final.' : `Son ${run.items.length} retos. Tómate tu tiempo.`}</p><p class="reto-ready-small">${run.config.feedback === 'signal' ? 'Un sonido y una marca te dirán si acertaste. Al terminar verás cada error explicado.' : run.config.feedback === 'none' ? 'Al terminar verás tus aciertos y cada error explicado.' : 'Después de cada reto verás la respuesta correcta.'}${run.repeated ? ' Este ya lo hiciste esta semana: es de práctica y no cambia tu marca.' : ''}</p><button type="button" class="reto-go" id="reto-begin">¡Empezar!</button></div>`;
-  live.say.textContent = 'Práctica terminada. Ahora va el reto de verdad.';
+  const good = run.trialResults.filter((r) => r.correct).length, placing = run.purpose === 'colocacion';
+  live.body.innerHTML = `<div class="reto-ready"><span class="reto-kicker">${!run.trial.length ? `Números ${RETO_LEVEL_NAMES[run.level]}` : good === run.trial.length ? '¡Muy bien!' : 'Ya conoces el reto'}</span><h1 tabindex="-1">${placing ? (run.trial.length ? 'Ahora va la prueba de nivel' : 'Sigue la prueba de nivel') : 'Ahora va el reto de verdad'}</h1><p>${run.config.clock ? 'Tienes dos minutos. Responde todos los que puedas; no importa si no llegas al final.' : `Son ${run.items.length} retos. Tómate tu tiempo.`}</p><p class="reto-ready-small">${run.config.feedback === 'signal' ? 'Un sonido y una marca te dirán si acertaste. Al terminar verás cada error explicado.' : run.config.feedback === 'none' ? 'Al terminar verás tus aciertos y cada error explicado.' : 'Después de cada reto verás la respuesta correcta.'}${run.repeated ? ' Este ya lo hiciste esta semana: es de práctica y no cambia tu marca.' : ''}</p><button type="button" class="reto-go" id="reto-begin">¡Empezar!</button></div>`;
+  live.say.textContent = placing ? 'Ahora va la prueba de nivel.' : 'Práctica terminada. Ahora va el reto de verdad.';
   const begin = live.body.querySelector('#reto-begin');
   begin.addEventListener('click', () => {
     if (!live || !retoBeginTest(live.run)) return;
@@ -460,14 +507,21 @@ function finish() {
   if (sameProfile()) {
     state.retos = retoAddRecord(state.retos, record);
     delete state.retoLive;
+    if (record.purpose === 'colocacion') {
+      // El nivel encontrado queda elegido para el reto de la semana.
+      const placed = retoPlacementState(state.retos);
+      if (placed.decided) state.reto = {...retoSettings(state), level: placed.level};
+    }
+    ctx.usage?.close(run.id, 'terminada', {answered: record.responses.length, activeMs: usedMs(record)});
     ctx.save();
+    ctx.sync?.();
   }
   ctx.sound('finish');
   shownResult = record.id;
   teardown();
   live.root.innerHTML = resultsHTML(record, state.retos);
   document.body.classList.remove('reto-running');
-  live.root.querySelector('#reto-results-title')?.focus({preventScroll: true});
+  bindResults(live.root, ctx);
   window.scrollTo(0, 0);
   ctx.announce?.(`Reto terminado: ${record.score.correct} aciertos.`);
   live = null;
@@ -483,8 +537,12 @@ function abandon() {
   const state = ctx.getState();
   state.retos = retoAddRecord(state.retos, record);
   delete state.retoLive;
+  ctx.usage?.close(run.id, 'abandonada', {answered: record.responses.length, activeMs: usedMs(record)});
   ctx.save();
 }
+
+// Tiempo de respuesta de un reto: el reloj usado o, sin reloj, la suma de los tiempos de cada respuesta.
+const usedMs = (record) => record.clockMs ?? record.responses.reduce((sum, r) => sum + (r.ms || 0), 0);
 
 function teardown() {
   if (!live) return;

@@ -1,13 +1,13 @@
 SENDERO MATEMÁTICO · AVISO DE PRIVACIDAD INTEGRAL
-Versión 2026-12-11
+Versión 2026-12-12
 
 Responsable
 El Dr. Hans Krakaur Floranes es responsable del tratamiento de los datos personales que se describen en este aviso, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Domicilio para oír y recibir notificaciones: Cerro de la Capilla s/n, frente a la UABCS, C.P. 23080, La Paz, Baja California Sur, México. Correo de contacto: dirk.krakaur6506@alumnos.udg.mx. El proyecto no está adscrito a ninguna institución.
 
 Datos que se tratan
-1. En el dispositivo, sin salir de él: alias del perfil, progreso, respuestas, errores, ayudas usadas, tiempos de respuesta y preferencias. Si una persona docente crea un grupo, la lista de nombres de su grupo también se guarda sólo en su dispositivo.
+1. En el dispositivo, sin salir de él: alias del perfil, progreso, respuestas, errores, ayudas usadas, tiempos de respuesta y preferencias. También un registro de las partidas que se empiezan, se terminen o no (juego, fecha, cuántas respuestas y cuánto tiempo), con datos técnicos generales del dispositivo. Si una persona docente crea un grupo, la lista de nombres de su grupo también se guarda sólo en su dispositivo.
 2. Si una persona docente crea un grupo: el nombre del grupo, los números de lista y, por cada número, un código seudónimo aleatorio. Los nombres de las niñas y los niños no se envían al servidor.
-3. Si el dispositivo de una niña o un niño se une a un grupo: un código de perfil, su número de lista y los resultados de las actividades (retos, respuestas, ayudas y tiempos), además de grado, grupo o escuela si se escriben. En una partida por enlace o en una sala del aula, quienes juegan ven el alias, la conexión y el avance de los demás.
+3. Si el dispositivo de una niña o un niño se une a un grupo: un código de perfil, su número de lista y los resultados de las actividades (retos, respuestas, ayudas y tiempos), incluido el «Reto de la semana», además de grado, grupo o escuela si se escriben. También viaja el registro de las partidas empezadas, se terminen o no, con datos técnicos generales del dispositivo en categorías amplias: si se usa la página, la aplicación de Android o la de escritorio; familia del sistema; si es teléfono, tableta o computadora; si se toca la pantalla o se usa ratón; rango de memoria y de procesador, y si había conexión. No se registra el modelo del aparato, su número de serie ni ningún otro identificador del dispositivo. En una partida por enlace o en una sala del aula, quienes juegan ven el alias, la conexión y el avance de los demás.
 4. Si alguien crea una cuenta recuperable: una copia cifrada en el propio dispositivo antes de enviarse. El servidor no recibe la contraseña ni puede leer el contenido.
 5. Datos técnicos que tratan los proveedores de alojamiento (GitHub Pages y Cloudflare), como la dirección IP, conforme a sus propias condiciones.
 Sendero no solicita datos personales sensibles, no usa publicidad ni rastreadores y no vende ni comparte datos con fines comerciales.
@@ -20,7 +20,7 @@ Niñas, niños y adolescentes
 Sendero está dirigido a estudiantes de primaria. El tratamiento de sus datos se apoya en la aceptación de una persona adulta responsable (madre, padre, tutor o tutora, o la escuela por medio de su personal docente). Se recaban sólo los datos mínimos necesarios y se prioriza el interés superior de la niñez.
 
 Transferencias y encargados
-Los datos se alojan con proveedores que actúan como encargados del servicio (Cloudflare para el servidor del aula y GitHub Pages para los archivos del juego). No se realizan transferencias a terceros, salvo las que exija una autoridad competente conforme a la ley.
+Los datos se alojan con proveedores que actúan como encargados del servicio (Cloudflare para el servidor del aula y GitHub Pages para los archivos del juego). Estos proveedores operan servidores fuera de México, por lo que los datos pueden almacenarse y procesarse en otros países. No se realizan transferencias a terceros, salvo las que exija una autoridad competente conforme a la ley.
 
 Derechos ARCO y revocación
 Puedes solicitar acceso, rectificación, cancelación u oposición, y revocar tu consentimiento, por correo a la dirección de contacto. Indica el nombre del grupo y el número de lista o el código de perfil, sin enviar contraseñas ni enlaces de invitación. Se responderá en los plazos que establece la ley. La persona docente puede liberar un número o retirar a un estudiante del grupo, y en el dispositivo puede borrarse el progreso local.

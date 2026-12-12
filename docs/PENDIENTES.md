@@ -6,9 +6,9 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles, corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Falta:
 
-- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`) y pantalla en modalidad «solo» (web 0.30.0; `C27-BARRIDO-Y-SONDA.md`, sección 7). La señal breve por omisión quedó confirmada por el autor. Por confirmar: que el nivel lo elija la persona adulta mientras no exista la colocación, y si el sonido del reto debe encenderse solo. Falta, en este orden:
-  1. ~~Pantalla del reto en modalidad «solo».~~ Hecho. Queda la colocación de la semana 0 (ficha, sección 13).
-  2. Guardado y envío: formato nuevo de informes, que incluye de una vez las partidas abandonadas y el contexto técnico.
+- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`) y pantalla en modalidad «solo» (web 0.30.0; `C27-BARRIDO-Y-SONDA.md`, sección 7). Confirmado por el autor: la señal breve por omisión, que el nivel lo elija la persona adulta (por omisión, nivel 1) y que el sonido del reto dependa del sonido general. Falta, en este orden:
+  1. ~~Pantalla del reto en modalidad «solo».~~ Hecho y publicado (0.30.0).
+  2. ~~Guardado y envío: formato nuevo de informes, con partidas abandonadas y contexto técnico; colocación.~~ Hecho y publicado (0.31.0, con la migración 0009; `C27-BARRIDO-Y-SONDA.md`, sección 8). Queda aplicar la forma del grado al inicio y al final (ficha, sección 13).
   3. Opciones de la docente (reloj, corrección) y gráfica por serie en el panel.
   4. Forma en papel y rúbrica oral provisional.
   5. Rivales virtuales y equipo.
@@ -16,9 +16,9 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.
-- Registro de partidas abandonadas y contexto técnico grueso.
+- ~~Registro de partidas abandonadas y contexto técnico grueso.~~ Hecho (0.31.0) para caminos, Río rápido y reto. Faltan talleres, misiones y «Jugar juntos», y los cuadros por segundo y el tiempo entre toque y respuesta.
 - Canal de investigación, por el que el autor descarga las series de los códigos autorizados.
-- Aviso de privacidad actualizado en consecuencia, incluida la mención de servidores en el extranjero.
+- ~~Aviso de privacidad con el registro de uso, los datos técnicos y la mención de servidores fuera de México.~~ Publicado (versión 2026-12-12), aprobado por el autor. Habrá que volver a tocarlo con el canal de investigación.
 
 ## C28 · Lectura de los datos
 

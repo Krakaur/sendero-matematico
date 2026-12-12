@@ -6,6 +6,7 @@ const liveEnabled = env => env.LIVE_ROOMS_ENABLED === 'true' && !!env.CLASSROOM_
 import { isAssignedTask, validateTasks, mergeTaskHistory, visibleTasks, validateAssignedSession } from "../web/assignments.js";
 import { validWorkshop } from "../web/workshop.js";
 import { validateRoundReport } from "../web/arcade.js";
+import { validateUseReport, USE_REPORT_SCHEMA } from "../web/usage.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
 import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, releaseReason, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
@@ -17,7 +18,8 @@ import {
 
 const CHUNK = 65536,
   MAX_COPY = 9 * 1024 * 1024,
-  PAGE = 4;
+  PAGE = 4,
+  USE_PAGE = 20;
 const validId = (x) => typeof x === "string" && /^[a-zA-Z0-9-]{1,60}$/.test(x);
 const canonical = (x) =>
   Array.isArray(x)
@@ -347,7 +349,7 @@ export default {
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1",
             ...(liveEnabled(env)?['classroom-live-four-v1','classroom-live-websocket-v1']:[]),
           ],
           pageSize: PAGE,
@@ -543,6 +545,35 @@ export default {
         ]);
         require(results[0].meta.changes === 1, 401, "revoked");
         return respond({ classId: who.room, profile: report.profile, accepted: report.rounds.map((r) => r.id), receivedAt: new Date().toISOString() });
+      }
+      if (path === "/use") {
+        // C27 · Retos de la semana y registro de uso (partidas terminadas o abandonadas, contexto técnico grueso).
+        if (request.method === "GET") {
+          require(who.role === "teacher", 403, "role");
+          const after = Number(url.searchParams.get("after") || 0);
+          require(Number.isSafeInteger(after) && after >= 0);
+          const rows = await all("SELECT seq,profile,kind,body FROM use_records WHERE room=? AND seq>? ORDER BY seq LIMIT ?", who.room, after, USE_PAGE);
+          const groups = new Map();
+          for (const row of rows) {
+            if (!groups.has(row.profile)) groups.set(row.profile, { schema: USE_REPORT_SCHEMA, profile: row.profile, retos: [], usage: [] });
+            groups.get(row.profile)[row.kind === "reto" ? "retos" : "usage"].push(JSON.parse(row.body));
+          }
+          return respond({ reports: [...groups.values()], cursor: rows.at(-1)?.seq || after, more: rows.length === USE_PAGE, confirmedAt: new Date().toISOString(), confirmationSource: "server-read" });
+        }
+        require(who.role === "student", 403, "role");
+        let report;
+        try { report = validateUseReport(data, { maxRetos: PAGE, maxUsage: USE_PAGE }); } catch { require(false); }
+        require(report.retos.length + report.usage.length > 0);
+        require(!who.profile || who.profile === report.profile, 403, "profile");
+        const entries = [...report.retos.map((r) => ["reto", r]), ...report.usage.map((u) => ["uso", u])];
+        const results = await batch([
+          stmt("UPDATE access SET profile=? WHERE hash=?", report.profile, hash),
+          ...entries.map(([kind, x]) => stmt(
+            "INSERT INTO use_records(room,profile,kind,id,body) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM access WHERE hash=? AND profile=?) ON CONFLICT(room,profile,kind,id) DO UPDATE SET body=excluded.body WHERE use_records.body <> excluded.body",
+            who.room, report.profile, kind, x.id, JSON.stringify(canonical(x)), hash, report.profile)),
+        ]);
+        require(results[0].meta.changes === 1, 401, "revoked");
+        return respond({ classId: who.room, profile: report.profile, accepted: { retos: report.retos.map((r) => r.id), usage: report.usage.map((u) => u.id) }, receivedAt: new Date().toISOString() });
       }
       if (["/reports", "/projects", "/multiplayer"].includes(path)) {
         const table =

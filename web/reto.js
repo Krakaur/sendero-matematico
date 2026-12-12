@@ -59,8 +59,8 @@ function draw(level, skill, cycle, rng) {
 
 const same = (x, y) => x && y && x.kind === y.kind && x.a === y.a && x.b === y.b;
 
-function build(level, week, previous) {
-  const rng = seeded(level * 1000003 + week * 7919 + 17), cycle = CYCLES[level], items = [], seen = new Set();
+function build(level, week, previous, seed = level * 1000003 + week * 7919 + 17) {
+  const rng = seeded(seed), cycle = CYCLES[level], items = [], seen = new Set();
   for (let position = 0; position < RETO_ITEMS_CLOCK; position++) {
     const skill = cycle[position % RETO_CYCLE], c = Math.floor(position / RETO_CYCLE);
     let q = null;
@@ -93,11 +93,22 @@ export function retoForm(level, week, config = {}) {
   return retoConfig(config).clock ? items : items.slice(0, RETO_ITEMS_FREE);
 }
 
+// Colocación (ficha, sección 13): en la semana 0, la forma de 24 retos sin reloj de cada nivel. Tiene su
+// propia semilla y su propia memoria: no altera las formas semanales ni depende de ellas.
+const placementCache = new Map();
+export function retoPlacementForm(level) {
+  if (![1, 2, 3, 4].includes(level)) throw Error('Nivel no válido.');
+  if (!placementCache.has(level)) placementCache.set(level, build(level, 0, null, level * 2750159 + 4099).slice(0, RETO_ITEMS_FREE));
+  return placementCache.get(level).map((q) => ({...q, ...(q.options ? {options: [...q.options]} : {})}));
+}
+// Retos de una partida: la forma de la semana o, en la semana 0, la de colocación.
+export const retoItems = (level, week, config = {}) => (week === 0 ? retoPlacementForm(level) : retoForm(level, week, config));
+
 // Tres retos de ensayo antes del primero (ficha, sección 9): con corrección y sin contar. Uno de escribir,
 // uno de tocar un número (mayor) y otro de escribir, para conocer las dos formas de responder. Salen de
 // otra semilla y no repiten ningún reto de la forma de esa semana.
 export function retoTrial(level, week) {
-  const form = retoForm(level, week), taken = new Set(form.map((q) => `${q.kind}:${q.a}:${q.b}`));
+  const form = week === 0 ? retoPlacementForm(level) : retoForm(level, week), taken = new Set(form.map((q) => `${q.kind}:${q.a}:${q.b}`));
   const rng = seeded(level * 15485863 + week * 104729 + 31337), cycle = CYCLES[level], items = [];
   for (const skill of [cycle[0], 'mayor', cycle[1]]) {
     let q = null;

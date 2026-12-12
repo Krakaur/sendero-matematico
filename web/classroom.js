@@ -10,6 +10,8 @@ import {
   mergeMultiplayer,
 } from "./multiplayer-records.js";
 import {validateRoundReport, mergeRounds} from './arcade.js';
+import {validateUseReport, validUsage, mergeById, USE_REPORT_SCHEMA} from './usage.js';
+import {retoSendable, validRetoRecord} from './reto-run.js';
 export const DELIVERY_ATTEMPT_SCHEMA = "sendero.delivery-attempt.v1";
 export const ROUND_REPORT_SCHEMA = "sendero.round-report.v1";
 const deliveryTime = (value) => typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
@@ -155,7 +157,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1",
           ].includes(f),
         );
       capabilitiesAt = Date.now();
@@ -234,6 +236,16 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       rounds = response.reports.flatMap((r) => validateRoundReport(r).rounds);
       roundCursor = response.cursor;
     }
+    let use = null, useCursor = link.useCursor || 0;
+    if (capabilities.includes("use-v1")) {
+      // C27 · Retos de la semana y registro de uso de cada perfil del grupo.
+      const response = await classroomRequest(link, "/use?after=" + useCursor, null, fetcher);
+      if (!Array.isArray(response.reports) || !Number.isSafeInteger(response.cursor) || response.cursor < useCursor)
+        throw Error("Informe de uso o cursor no válidos.");
+      const reports = response.reports.map((r) => validateUseReport(r));
+      use = { retos: reports.flatMap((r) => r.retos), usage: reports.flatMap((r) => r.usage) };
+      useCursor = response.cursor;
+    }
     if (capabilities.includes("projects")) {
       const response = await classroomRequest(
         link,
@@ -292,6 +304,8 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       multiplayerCursor,
       rounds,
       roundCursor,
+      use,
+      useCursor,
       capabilities,
       capabilitiesAt,
       ...(paged
@@ -350,6 +364,30 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
             || pendingRounds.some((r) => !receipt.accepted.includes(r.id)))
           throw Error("La recepción de rondas no coincide.");
         extra.roundsReceived = receipt.accepted;
+      }
+    }
+  }
+  if (capabilities.includes("use-v1")) {
+    // C27 · Retos de la semana (también los abandonados) y registro de partidas con contexto técnico grueso.
+    const sent = link.useReceived || { retos: [], usage: [] };
+    const retos = (state.retos || []).map((r) => retoSendable(r, state.profile)).filter((r) => !sent.retos.includes(r.id) && validRetoRecord(r)).slice(0, 4);
+    const usage = (state.usage || []).filter((u) => u.profile === state.profile && !sent.usage.includes(u.id) && validUsage(u)).slice(0, 20);
+    if (retos.length || usage.length) {
+      const report = validateUseReport({ schema: USE_REPORT_SCHEMA, profile: state.profile, retos, usage });
+      let receipt;
+      try { receipt = await classroomRequest(link, "/use", report, fetcher); }
+      catch (error) {
+        // Un rechazo de contenido no debe bloquear la entrega de las demás evidencias.
+        if (error.status !== 400 && error.status !== 403) throw error;
+        receipt = null;
+        extra.useReceived = { retos: retos.map((r) => r.id), usage: usage.map((u) => u.id) };
+        extra.useRejected = extra.useReceived;
+      }
+      if (receipt) {
+        if (receipt.profile !== state.profile || receipt.classId !== link.classId || !Array.isArray(receipt.accepted?.retos) || !Array.isArray(receipt.accepted?.usage)
+            || retos.some((r) => !receipt.accepted.retos.includes(r.id)) || usage.some((u) => !receipt.accepted.usage.includes(u.id)))
+          throw Error("La recepción del informe de uso no coincide.");
+        extra.useReceived = { retos: receipt.accepted.retos, usage: receipt.accepted.usage };
       }
     }
   }
@@ -474,6 +512,19 @@ export function applyExchange(state, result) {
     state.classroom.roundsRejected = [...new Set([...(state.classroom.roundsRejected || []), ...result.roundsRejected])];
   if (result.roundsReceived)
     state.classroom.roundsReceived = [...new Set([...(state.classroom.roundsReceived || []), ...result.roundsReceived])];
+  if (result.use) {
+    state.teacherRetos = mergeById(state.teacherRetos || [], result.use.retos).list;
+    state.teacherUsage = mergeById(state.teacherUsage || [], result.use.usage).list.slice(-5000);
+  }
+  if (Number.isSafeInteger(result.useCursor) && result.useCursor >= 0) state.classroom.useCursor = result.useCursor;
+  if (result.useReceived) {
+    const old = state.classroom.useReceived || { retos: [], usage: [] };
+    state.classroom.useReceived = { retos: [...new Set([...old.retos, ...result.useReceived.retos])].slice(-400), usage: [...new Set([...old.usage, ...result.useReceived.usage])].slice(-800) };
+  }
+  if (result.useRejected) {
+    const old = state.classroom.useRejected || { retos: [], usage: [] };
+    state.classroom.useRejected = { retos: [...new Set([...old.retos, ...result.useRejected.retos])].slice(-400), usage: [...new Set([...old.usage, ...result.useRejected.usage])].slice(-800) };
+  }
   if (result.projects)
     state.teacherProjects = mergedProjects;
   if (result.students) state.classroom.students = result.students;

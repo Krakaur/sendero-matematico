@@ -28,6 +28,10 @@ Sendero guarda un código de perfil generado localmente, ejercicios, respuestas,
 
 Estos registros sirven para continuar la práctica y producir informes locales. El desarrollo no recibe automáticamente respuestas ni informes, no integra publicidad ni analítica y no lleva a cabo investigación con datos infantiles. La APK Android no declara permiso de internet. Los datos se conservan en el dispositivo hasta que se borren, se eliminen los datos de la aplicación o se desinstale; la conservación también depende del sistema y del espacio disponible.
 
+## Registro de uso y contexto técnico (C27, desde la 0.31.0)
+
+Cada partida que se empieza en los caminos, en Río rápido o en el reto de la semana deja un registro en el dispositivo: juego, fechas de inicio y fin, si se terminó o se dejó, número de respuestas y tiempo de respuesta. Lleva siete categorías técnicas amplias (plataforma, familia del sistema, clase de pantalla, tipo de control, rango de núcleos, rango de memoria y si había conexión). No se guarda el agente de usuario, el modelo, la resolución ni un identificador del aparato, y el formato no admite texto libre. Con un aula vinculada, ese registro y los retos de la semana se envían al servidor del aula (ruta `/use`); sin aula, sólo salen si se exportan a mano.
+
 ## Exportación y recepción
 
 En web/Windows, una invitación docente puede activar entrega automática de sesiones completas al servidor que identifica. La interfaz pide confirmación del destino. El servidor recibe códigos persistentes, fechas, respuestas y tiempos; no recibe alias ni contraseñas del perfil. La clave de invitación queda localmente almacenada y debe tratarse como privada. Puede desvincularse desde Docentes. La recepción técnica no confirma lectura ni evaluación del docente. No existe actualmente alojamiento público provisto por el proyecto; solo se probó el servicio local con registros sintéticos. La edición Android mantiene entrega manual y no solicita acceso a internet.

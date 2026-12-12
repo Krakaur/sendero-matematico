@@ -28,6 +28,8 @@ import {CIRCUITS} from './circuit.js';
 import {learningReviewHTML,mathSupportHTML} from './learning-review.js';
 import {basesPrompt,basesSpeech,basesExplanation,basesStageHTML} from './bases.js';
 import {retoEntryHTML,retoHTML,bindReto,retoActive,disposeReto,retoRecoverPending,retoHistoryHTML} from './reto-view.js';
+import {retoSendable} from './reto-run.js';
+import {techContext,browserEnv,usageStart,usageEnd,usageOpen,usageAdd,usageSweep,validUsage,validateUseReport,USE_REPORT_SCHEMA} from './usage.js';
 import {RiverMotion} from "./race-motion.js";
 import {RiverAudio} from "./race-audio.js";
 import {raceFinishHTML} from "./race-finish.js";
@@ -180,17 +182,37 @@ function syncRaceAudio() {
 }
 function rioContext() {
   return {
-    getState: () => state, save, sync: () => syncClassroom(), reducedMotion, alias: activeProfile?.name || '',
+    getState: () => state, save, sync: () => syncClassroom(), reducedMotion, alias: activeProfile?.name || '', usage: usageHooks,
     sound: (event) => riverAudio.play(event, state.sound, state.effectsVolume ?? .65),
     river: (on) => riverAudio.river(!!on && !!state.sound && !document.hidden, state.riverVolume ?? .2),
     rerender: () => render(false),
   };
 }
+// C27 · Registro de uso: cada partida que empieza deja constancia, se termine o no, con su contexto técnico grueso.
+function usageBegin(game, {trail, mode, level, ref}) {
+  if (!activeProfile) return;
+  state.usage = usageAdd(state.usage, usageStart({profile: state.profile, game, trail, mode, level: [1, 2, 3, 4].includes(level) ? level : null, version: VERSION, ref, context: techContext(browserEnv())}));
+}
+function usageClose(ref, status, detail = {}) {
+  const open = usageOpen(state.usage, ref);
+  if (open) usageEnd(open, {status, ...detail});
+}
+const usageHooks = {begin: usageBegin, close: usageClose};
+const sessionAnswered = (s) => (s?.questions || []).filter((q) => q?.attempts?.length).length;
+const sessionActive = (s) => (s?.questions || []).reduce((sum, q) => sum + (Number.isFinite(q?.activeMs) ? q.activeMs : 0), 0);
+function usageCloseSession(s, status) {
+  // Una carrera que nunca salió de la pantalla de preparación no es una partida: su registro se retira.
+  if (status === 'abandonada' && needsRaceStart(s)) { state.usage = (state.usage || []).filter((u) => !(u.status === 'en-curso' && u.ref === s.id)); return; }
+  usageClose(s.id, status, {answered: sessionAnswered(s), activeMs: sessionActive(s)});
+}
+function useReport() {
+  return {schema: USE_REPORT_SCHEMA, profile: state.profile, retos: (state.retos || []).map((r) => retoSendable(r, state.profile)), usage: (state.usage || []).filter(validUsage)};
+}
 function retoContext() {
   // La sincronización puede reemplazar el objeto de estado durante el reto: se pide el actual.
   return {
     getState: () => state, save, reducedMotion, version: VERSION, announce, rerender: () => render(false),
-    profile: () => activeProfile?.id || null,
+    profile: () => activeProfile?.id || null, usage: usageHooks, sync: () => syncClassroom(),
     sound: (event) => riverAudio.play(event, state.sound, state.effectsVolume ?? .65),
     narrate: (text, onEnd) => narrate(text, onEnd),
   };
@@ -329,7 +351,11 @@ async function syncPortable() {
 }
 window.addEventListener('online',()=>schedulePortableSync(1000));
 // C27: un «Reto de la semana» que quedó a medias (página cerrada) se anota como abandonado.
-if (storageOK && activeProfile) retoRecoverPending(state);
+if (storageOK && activeProfile) {
+  const lost = retoRecoverPending(state);
+  if (lost) usageClose(lost.id, 'abandonada', {answered: lost.responses.length, activeMs: lost.clockMs ?? lost.responses.reduce((sum, r) => sum + (r.ms || 0), 0), now: null});
+  usageSweep(state.usage, [state.current?.id]);
+}
 if (!storageOK) storageWarning();
 else save();
 if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state.current.index]);
@@ -1071,7 +1097,8 @@ function render(persistState = true) {
   document.body.classList.toggle('project-active',!!main.querySelector('.project-game'));
   if(route==='rapido')bindRio(main,state,rioContext());
   if(route==='reto')bindReto(main,retoContext());
-  if(route==='progreso'){const retos=retoHistoryHTML(state);if(retos)main.insertAdjacentHTML('beforeend',retos);}
+  if(route==='progreso'){const retos=retoHistoryHTML(state);if(retos)main.insertAdjacentHTML('beforeend',retos);
+    $('#export-use')?.addEventListener('click',()=>{const report=useReport();try{validateUseReport(report);download('sendero-retos-y-uso.json',JSON.stringify(report,null,2),'application/json');}catch(error){announce('No se pudo preparar el archivo: '+error.message);}});}
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',division:'División',tablas20:'Tablas ampliadas'};
     const recent=state.rounds.slice(-6).reverse();
@@ -1225,7 +1252,7 @@ function render(persistState = true) {
     $('#export-multiplayer').addEventListener('click',()=>download('sendero-multijugador.json',JSON.stringify({schema:MULTIPLAYER_SCHEMA,profile:state.profile,multiplayer:state.multiplayerHistory||[]},null,2),'application/json'));
     $('#import-multiplayer')?.addEventListener('change',async e=>{const id=state.profile;try{const incoming=[];for(const file of e.target.files){if(file.size>10*1024*1024)throw Error('El informe supera 10 MB.');incoming.push(...validateMultiplayerReport(JSON.parse(await file.text())).multiplayer);}if(state.profile!==id)return;importMultiplayerCopies(state,incoming);save();render(false);$('#multiplayer-import-status').textContent='Copias incorporadas, sin duplicados. La importación no acredita recepción del servidor.';}catch(error){if(state.profile===id)$('#multiplayer-import-status').textContent=error.message;}});
   }
-  if(route==='jugar'&&state.current?.taskProtocol===5)bindAssignedWorkshop(main,state.current,{save,render:()=>render(false),finish:()=>{const session=state.current;advanceAssignedSession(session);state.sessions.push(session);state.current=null;save();syncClassroom();location.hash='#logro';}});
+  if(route==='jugar'&&state.current?.taskProtocol===5)bindAssignedWorkshop(main,state.current,{save,render:()=>render(false),finish:()=>{const session=state.current;advanceAssignedSession(session);usageCloseSession(session,'terminada');state.sessions.push(session);state.current=null;save();syncClassroom();location.hash='#logro';}});
   if(route==='taller')bindWorkshop(main,state,{save,render:()=>render(false),bank:()=>begin('razonar',true),download});
   if(route==='mision')bindMission(main,state,{save,render:()=>render(false),download,sound:tone});
   const cloudProfileId=activeProfile?.id;
@@ -1256,12 +1283,14 @@ function begin(trail,bankOnly=false,task=null) {
     )
       return;
   }
+  if (state.current) usageCloseSession(state.current, 'abandonada');
   const a = state.adaptive[trail] || { level: 1, streak: 0, support: 0 };
   state.current = task?newAssignedSession(task,state.profile):trail === "razonar" ? {id:uid(),profile:state.profile,trail,level:a.level,version:VERSION,startedAt:new Date().toISOString(),completedAt:null,index:0,questions:[bankQuestion(state,a.level)]} : newSession(trail, a.level, state.profile);
   if(!task&&trail !== "razonar"){state.current.questions[0]=practiceQuestion(state,trail,a.level);if(state.playMode==='calm'&&trail!=='bases'){state.current.responseMode='write';state.current.questions[0].responseMode='write';}}
   if(state.current.taskProtocol!==5)state.current.adaptation = { ...a };
   state.current.enrollment=normalizeEnrollment(state.enrollment);
   if(!task&&trail!=="razonar"&&trail!=="bases"&&(state.playMode||"race")==="race")state.current.race={...newRace(state.sessions,trail,a.level,undefined,state.raceChallenge),circuit:state.raceCircuit||'bosque',launch:'ready'};
+  usageBegin('camino', {trail, mode: task ? 'tarea' : state.current.race ? 'carrera' : 'exploracion', level: state.current.level, ref: state.current.id});
   save();
   goGame();
 }
@@ -1342,6 +1371,7 @@ function next() {
   if(s.assignment){
     stopTimer();
     if(advanceAssignedSession(s)){
+      usageCloseSession(s,'terminada');
       state.sessions.push(s);state.current=null;save();syncClassroom();location.hash='#logro';
     }else{save();render();main.querySelector('.word-problem,.equation,.solution-callout')?.focus({preventScroll:true});}
     return;
@@ -1349,6 +1379,7 @@ function next() {
   rememberPractice(state,s.trail,s.questions[s.index]);
   if (s.index === 7) {
     s.completedAt = new Date().toISOString();
+    usageCloseSession(s, 'terminada');
     state.sessions.push(s);
     if(s.race)s.adaptation={level:raceLevel(s),streak:0,support:0};
     state.adaptive[s.trail] = { ...s.adaptation };
@@ -1600,7 +1631,7 @@ async function offline() {
       "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
       "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js","./reasoning-support.js","./buffered-reflection.js","./teaching-insights.js","./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
       "./index.html",
-      "./app.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css",
+      "./app.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css", "./usage.js",
       "./core.js",
       "./style.css",
       "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js", "./music.js",

@@ -8,7 +8,9 @@ import {PORTABLE_ENDPOINT} from './portable-account.js';
 import {validateRoundReport, mergeRounds} from './arcade.js';
 import {taskFormHTML} from './assignment-view.js';
 import {groupLink, whatsappLink, GROUP_MAX} from './groups.js';
-import {validResearch, researchRows, researchCSV, researchSettings} from './research-export.js';
+import {validResearch, researchRows, researchCSV, researchSettings, researchRetoRows, researchRetoCSV, researchUseRows, researchUseCSV} from './research-export.js';
+import {retoPlacementState} from './reto-run.js';
+import {usageDose} from './usage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const PUBLIC_APP_URL = 'https://krakaur.github.io/sendero-matematico/';
@@ -203,7 +205,28 @@ function resultadosHTML(state) {
   return `${readingGuideHTML(state)}
   <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${profiles.length} estudiantes · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${profiles.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
   <section class="aula-card"><h2>Mapa por operación</h2><p class="micro">Toca una celda para ver sus hechos abajo.</p>${table}</section>
-  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${researchHTML(state)}`;
+  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${retoUsoHTML(state, profiles)}${researchHTML(state)}`;
+}
+
+// C27 · Reto de la semana y uso, por estudiante. Lectura sencilla; la gráfica por serie llega con las
+// opciones de la docente. Sólo se comparan retos de la misma serie, así que aquí se muestra el más reciente.
+function retoUsoHTML(state, profiles) {
+  const retos = state.teacherRetos || [], usage = state.teacherUsage || [];
+  if (!retos.length && !usage.length) return `<section class="aula-card" id="aula-reto"><h2>Reto de la semana y uso</h2><p>Todavía no llega ningún reto de la semana. Aparecerán aquí cuando tus estudiantes lo respondan con conexión.</p></section>`;
+  const all = [...new Set([...profiles, ...retos.map((r) => r.profile), ...usage.map((u) => u.profile)])];
+  const minutes = (ms) => (ms ? Math.round(ms / 60000) : 0);
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const rows = all.map((profile) => {
+    const mine = retos.filter((r) => r.profile === profile), counted = mine.filter((r) => r.counted);
+    const last = counted.at(-1), left = mine.filter((r) => r.status === 'abandonada').length, placed = retoPlacementState(mine);
+    const dose = usageDose(usage.filter((u) => u.profile === profile));
+    const finished = Object.values(dose).reduce((n, d) => n + d.finished, 0), abandoned = Object.values(dose).reduce((n, d) => n + d.abandoned, 0), active = Object.values(dose).reduce((n, d) => n + d.activeMs, 0);
+    if (!mine.length && !finished && !abandoned) return '';
+    return `<tr><th scope="row">${esc(displayName(state, profile))}</th><td>${last ? `Semana ${last.week} · nivel ${last.level}` : '—'}</td><td>${last ? last.score.correct + ' de ' + last.score.answered : '—'}</td><td>${last?.score.ritmo.value ?? '—'}</td><td>${last && last.score.precision.value !== null ? Math.round(last.score.precision.value * 100) + '%' : '—'}</td><td>${counted.length}${left ? ` (+${left} sin terminar)` : ''}</td><td>${placed.decided ? 'Nivel ' + placed.level : placed.started ? 'En curso' : '—'}</td><td>${finished}</td><td>${abandoned}</td><td>${minutes(active)}</td></tr>`;
+  }).join('');
+  return `<section class="aula-card" id="aula-reto"><div class="aula-head"><div><h2>Reto de la semana y uso</h2><p>${count(retos.filter((r) => r.counted).length, 'reto completo', 'retos completos')} · ${count(usage.length, 'partida registrada', 'partidas registradas')}</p></div></div>
+  <div class="aula-table-wrap"><table class="aula-map aula-reto-table"><thead><tr><th>Estudiante</th><th>Último reto</th><th>Aciertos</th><th>Aciertos por minuto</th><th>Precisión</th><th>Retos completos</th><th>Prueba de nivel</th><th>Partidas terminadas</th><th>Partidas dejadas</th><th>Minutos de juego</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="micro">«Aciertos por minuto» y «Precisión» son del reto de la semana más reciente de cada quien; sólo se comparan retos con el mismo nivel y las mismas opciones. Las partidas incluyen los caminos, Río rápido y el reto, terminadas o dejadas a medias; los minutos son tiempo de respuesta, no tiempo con el juego abierto. No son una calificación.</p></section>`;
 }
 
 function researchHTML(state) {
@@ -211,13 +234,14 @@ function researchHTML(state) {
   const r = validResearch(state.research) ? state.research : null;
   const lists = r ? r.lists.join(', ') : '';
   const n = r ? researchRows(state).length : 0;
+  const nRetos = r ? new Set(researchRetoRows(state).map((x) => x.reto)).size : 0, nUso = r ? researchUseRows(state).length : 0;
   return `<details class="aula-card aula-more" id="aula-research"${r ? ' open' : ''}><summary>Investigación (sólo con autorización de las familias)</summary>
   <p>Jugar no inscribe a nadie en un estudio. Usa esto sólo si tu escuela participa en un estudio con revisión ética. El archivo no lleva nombres: cada estudiante aparece con un código. La lista de números y nombres se queda en la escuela.</p>
   <form id="research-form" class="aula-add"><label>Nombre o folio del estudio<input name="study" maxlength="80" value="${esc(r?.study || '')}" required></label>
   <label>Números de lista con carta firmada y asentimiento<input name="lists" inputmode="numeric" placeholder="1-5, 7, 9" value="${esc(lists)}" required></label>
   <label class="aula-check"><input type="checkbox" name="attest" ${r ? 'checked' : ''} required> La escuela conserva las cartas de autorización de madres, padres o tutores y el asentimiento de cada estudiante incluido.</label>
   <div class="button-row"><button class="primary">Guardar</button>${r ? '<button type="button" class="soft-button danger" id="research-stop">Dejar de participar</button>' : ''}</div></form>
-  ${r ? `<button type="button" class="secondary" id="research-export">Exportar datos sin nombres (${n} retos)</button>` : ''}
+  ${r ? `<div class="button-row"><button type="button" class="secondary" id="research-export">Exportar datos sin nombres (${n} retos)</button><button type="button" class="secondary" id="research-export-retos">Exportar retos de la semana (${nRetos})</button><button type="button" class="secondary" id="research-export-uso">Exportar registro de uso (${nUso} partidas)</button></div>` : ''}
   <p role="status" id="aula-status">${esc(view.notice)}</p>
   <p class="micro">Quien no tiene autorización no aparece en el archivo y sigue jugando igual. Puedes quitar un número en cualquier momento.</p></details>`;
 }
@@ -412,6 +436,11 @@ export function bindAula(root, initial, ctx) {
     try {const st = current(); st.research = researchSettings({study: f.study.value, lists: f.lists.value, attest: f.attest.checked}); ctx.save(); view.notice = 'Estudio guardado en este dispositivo.'; ctx.rerender();}
     catch (error) {setNotice(error.message);}
   });
+  for (const [id, name, make] of [['#research-export-retos', 'sendero-investigacion-retos-sin-nombres.csv', researchRetoCSV], ['#research-export-uso', 'sendero-investigacion-uso-sin-nombres.csv', researchUseCSV]])
+    root.querySelector(id)?.addEventListener('click', () => {
+      try {ctx.download(name, '\ufeff' + make(current()), 'text/csv');}
+      catch (error) {setNotice(error.message);}
+    });
   root.querySelector('#research-stop')?.addEventListener('click', () => {const st = current(); delete st.research; ctx.save(); ctx.rerender();});
   root.querySelector('#research-export')?.addEventListener('click', () => {
     try {ctx.download('sendero-investigacion-sin-nombres.csv', '﻿' + researchCSV(current()), 'text/csv');}
