@@ -6,7 +6,8 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles, corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Falta:
 
-- **Decisiones del autor sobre `FICHA-SONDA-v0.md`** (cinco, al final de la ficha). Sin ellas no se construye la sonda.
+- **`FICHA-SONDA-v1.md`**: acordada con el autor salvo dos puntos (corrección al terminar como valor por omisión; orden de construcción de rivales y equipo). Con eso se construye el «Reto de la semana».
+- Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.

@@ -55,7 +55,7 @@ Un recorrido completo tarda cerca de una hora en este equipo.
 
 ## 3. Ficha de la sonda
 
-`docs/FICHA-SONDA-v0.md`. Propone una forma fija de 24 reactivos sin reloj a la vista, respuesta escrita, sin corrección durante la forma y tres resultados con nombre propio. Cierra con cinco decisiones que necesita el autor. La sonda no se construye hasta que la ficha quede cerrada.
+`docs/FICHA-SONDA-v1.md`. El borrador 0 proponía quitar el reloj y la corrección; el autor lo objetó y la versión 1 adopta su criterio: reloj activado por omisión y configurable, corrección configurable, tres modalidades de compañía, rango amplio en lugar de exigencia rebajada, y una regla de serie para no comparar configuraciones distintas. Quedan dos puntos por confirmar.
 
 ## 4. Publicación formal
 

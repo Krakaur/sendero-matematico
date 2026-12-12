@@ -181,6 +181,18 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Exigencia de prueba:** «Cada juego debe de probarse de múltiples maneras: ¿revisaste que TODOS los botones, de todas las secciones funcionen? o es un detalle que podría haber permanecido oculto, un bug persistente.» Hasta esa fecha no se había hecho un barrido exhaustivo de controles; se construye en C27.
 - **Declaración de IA:** «es importante acompañarla de mi bitácora, en un archivo adjunto, que señale mi participación crítica, en cada release.» Se asienta como regla en `PROTOCOLO-DE-PUBLICACION.md`.
 
+### 11 de diciembre de 2026 · Crítica del autor al borrador de la sonda [C]
+
+El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La versión 1 adopta sus criterios.
+
+- **Corrige una atribución:** el borrador decía que él había objetado el límite de tiempo. «¿Cuándo sugerí yo esto?» Lo que objetó fue la dificultad de tres cifras bajo tiempo, no el reloj.
+- **Propósito del proyecto:** «La idea de esta iniciativa surge del planteamiento de llevar la tecnología, enfoques, ventajas de la pedagogía del norte global sin la comercialización, mercantilización y las barreras del lenguaje.»
+- **Criterio de fondo:** «Si la población tiene dificultades de aprendizaje, hay que tomar todas las medidas necesarias para facilitarlo, pero eso no significa poner un techo a priori, un handicap.» Y sobre el reloj: «la solución no es disminuir la exigencia, sino ampliar el rango de la misma. Permitir que ganen aunque solo puedan contestar 4 preguntas correctas en 3 a 8 minutos.»
+- **Lo debatible, configurable:** reloj «en default como "Activado", pero con libertad para que el profesor (o el padre) lo quite»; competencia en tres modalidades, «el niño solo como opción por default»; corrección configurable, porque «"Entrenar" es parte del proceso de aprendizaje» y «si no das feedback, el niño tampoco tiene apoyo para razonar». «Lo correcto es permitir que el usuario decida.»
+- **Advertencia de uso:** un módulo no gamificado, en la dinámica del aula, se convierte en tarea. La versión 1 lo presenta como reto con marca personal.
+- **Acepta:** respuesta escrita con teclado en pantalla; interrupciones, puntuación, registro y colocación por 20 de 24 (provisional); rúbrica oral de la docente «de manera provisional»; el límite de contar hasta 20 en esta versión, con la observación de que semillas más pequeñas permitirían contar más.
+- **Pregunta de control:** si se revisó cómo puntúa Arcademics. No se había revisado; se consultó entonces.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
