@@ -168,10 +168,18 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Repositorio:** informa que no hay colaboradores, llaves ni webhooks ajenos.
 - **DOI:** confirma el plan («Va, adelante.»): citar el DOI de concepto, primer DOI del programa al cerrar C29, ninguna publicación formal antes.
 - **Hojas y guía docente en Zenodo:** «ok. podemos actualizarlo después.»
-- **Piloto:** gestionar una escuela es «difícil en vacaciones, no tengo capital social para ello en este momento»; hay compañeros de posgrado que podrían interesarse, «pero debemos de hacer prueba múltiples para ver que no persistan bugs».
+- **Piloto:** gestionar una escuela no es viable por ahora, en periodo de vacaciones; podría invitarse a compañeros de posgrado, «pero debemos de hacer prueba múltiples para ver que no persistan bugs».
 - **INDAUTOR:** pregunta si conviene registrar en esta etapa y si el registro debe repetirse con versiones posteriores.
 
 - Autorización de la fusión y publicación de la web 0.29.1: «Si, fusiona.» (11 de diciembre, 16:16). El autor pide no olvidar los pendientes y los enumera; quedan asentados en `PENDIENTES.md`.
+
+### 11 de diciembre de 2026 · Arranque de C27 y reglas de publicación [C]
+
+- **Arranque:** «Arranca C27. Soluciona, en este mismo ciclo, lo que veas factible, de realizar bien, con tu esfuerzo actual y carga de trabajo del ciclo, lo que sea posible de los pendientes.»
+- **Afiliación:** el registro en Zenodo no lleva afiliación institucional; «es un proyecto independiente».
+- **Pruebas múltiples:** «Solo después de actualizar el APK, y eso, solo después de terminar de configurar bien los juegos.»
+- **Exigencia de prueba:** «Cada juego debe de probarse de múltiples maneras: ¿revisaste que TODOS los botones, de todas las secciones funcionen? o es un detalle que podría haber permanecido oculto, un bug persistente.» Hasta esa fecha no se había hecho un barrido exhaustivo de controles; se construye en C27.
+- **Declaración de IA:** «es importante acompañarla de mi bitácora, en un archivo adjunto, que señale mi participación crítica, en cada release.» Se asienta como regla en `PROTOCOLO-DE-PUBLICACION.md`.
 
 ## Mantenimiento
 
