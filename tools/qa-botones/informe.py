@@ -1,6 +1,7 @@
 """Resume los resultados del barrido de controles. Uso: python3 tools/qa-botones/informe.py CARPETA [CARPETA…]"""
 import json, sys, collections
-rows = [json.loads(l) for d in sys.argv[1:] for l in open(d + "/barrido.jsonl")]
+import glob
+rows = [json.loads(l) for d in sys.argv[1:] for f in sorted(glob.glob(d + "/barrido*.jsonl")) for l in open(f)]
 st = [r for r in rows if r["kind"] == "estado"]; cs = [r for r in rows if r["kind"] == "control"]
 QUIET = {"focus", "scroll"}
 def klass(r):

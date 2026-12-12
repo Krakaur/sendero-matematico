@@ -24,6 +24,7 @@ Límites conocidos del inventario: no se recuperaron las imágenes de cuatro tur
 - **Publicado:** web 0.29.1, con la fusión de `claude/c27-tarjeta-y-sonda` en `main` autorizada por el autor el 11 de diciembre («Si, fusiona.»). Corrige tres hallazgos de la auditoría externa de ese día (`docs/AUDITORIA-20261211-RESPUESTA.md`). La 0.29.0 (C26) quedó en `1c3dcf2`. Los identificadores de cada despliegue y sus verificaciones están en las lecturas de cuotas de la sesión.
 - **Servidor del aula:** Worker `sendero-aula`; `/health` responde `{"service":"sendero-aula","version":4,"enabled":true}`. D1 `sendero-aula-db` con migraciones 0001 a 0008; la 0.29.1 no agrega migraciones.
 - **Lo que falta, en una sola lista:** `docs/PENDIENTES.md`.
+- **C27 en curso** (rama `claude/c27-identidad-y-medicion`, web 0.29.2 sin publicar): barrido de todos los controles (`tools/qa-botones/`), corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Detalle en `docs/C27-BARRIDO-Y-SONDA.md`. La sonda espera cinco decisiones del autor (`docs/FICHA-SONDA-v0.md`).
 - **Pruebas:** 392 pruebas Node (391 aprobadas, 1 omitida por diseño).
 - **Cuotas de Cloudflare:** plan Workers Free. Lecturas antes y después de cada corrida en `qa-private/c25-2026-12-11/cuotas.md` (carpeta privada de la sesión en la nube; no está en el repositorio).
 - **Ramas vivas:** `main` (0.29.1). Las ramas `claude/c26-*` y `claude/c27-tarjeta-y-sonda` están fusionadas hasta ese punto; C27 continúa en una rama nueva a partir de `main`.

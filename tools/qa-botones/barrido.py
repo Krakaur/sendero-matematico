@@ -7,9 +7,13 @@ Los estados nuevos que aparecen al pulsar (una partida, un panel) se recorren ta
 la profundidad indicada.
 
 Uso: QA_APP=http://127.0.0.1:8768/ [QA_AULA=http://127.0.0.1:4180] python3 tools/qa-botones/barrido.py SALIDA [profundidad]
-Sólo servidores locales; las solicitudes externas se bloquean.
+Cada llamada trabaja QA_SECONDS segundos (500 por omisión) y guarda dónde se quedó; repetir la misma
+orden continúa el recorrido. QA_SEEDS limita las semillas y QA_TAG nombra el archivo de salida, para
+correr dos procesos a la vez sobre la misma carpeta. Informe: tools/qa-botones/informe.py SALIDA.
+Sólo servidores locales; las solicitudes externas se bloquean. El aula local necesita en
+cloudflare/.dev.vars (ignorado por Git) el origen del juego y límites diarios altos.
 """
-import hashlib, json, os, re, sys, time
+import collections, hashlib, json, os, re, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -19,6 +23,9 @@ OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 DEPTH = int(sys.argv[2]) if len(sys.argv) > 2 else 2
 MAX_STATES = int(os.environ.get("QA_MAX_STATES", "90"))
 MAX_CONTROLS = 70
+BUDGET = int(os.environ.get("QA_SECONDS", "500"))  # cada llamada se detiene sola y la siguiente continúa
+T0 = time.time()
+TAG = os.environ.get("QA_TAG", "a")
 ROUTES = os.environ.get("QA_ROUTES", "#explorar,#progreso,#docentes,#acerca,#perfiles,#rapido,#taller,#mision,#aula,#grupo").split(",")
 PAGES = ["juntos.html", "hojas.html", "terminos.html", "docentes.html", "actualizar.html"]
 
@@ -119,12 +126,23 @@ def act(page, c):
             # El juego puede volver a dibujar la pantalla y borrar la marca: se busca de nuevo por su texto.
             again = [x for x in page.evaluate(ENUM) if x["type"] == c["type"] and norm(x["label"]) == norm(c["label"])]
             if attempt == 2 or not again:
-                return "no se pudo pulsar: " + str(e).splitlines()[0][:110]
+                # Un control que se mueve sin parar (las boyas del Río rápido) nunca está «quieto» para
+                # la herramienta, aunque una persona sí puede tocarlo: se toca en su centro, como un dedo.
+                box = loc.bounding_box() if loc.count() else None
+                top = box and page.evaluate("([x, y, n]) => { const el = document.elementFromPoint(x, y), me = document.querySelector(`[data-qa-n='${n}']`); return !!(el && me && (el === me || me.contains(el))); }", [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, c["n"] if attempt == 1 else again[0]["n"] if again else c["n"]])
+                if top:
+                    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); return "pulsado"
+                return "no se pudo pulsar: " + ("otro elemento lo cubre" if box else str(e).splitlines()[0][:110])
             loc = page.locator(f'[data-qa-n="{again[0]["n"]}"]').first
 
 
 def reach(page, url, path):
     page.goto(url); page.wait_for_timeout(450); accept_terms(page)
+    if AULA:
+        # Las secciones del aula se completan con datos del servidor: se espera a que la red quede en calma.
+        try: page.wait_for_load_state("networkidle", timeout=2500)
+        except Exception: pass
+        page.wait_for_timeout(200)
     for step in path:
         cs = page.evaluate(ENUM)
         match = [c for c in cs if c["n"] == step["n"] and norm(c["label"]) == norm(step["label"])] or [c for c in cs if norm(c["label"]) == norm(step["label"]) and c["type"] == step["type"]]
@@ -145,8 +163,12 @@ RESTORE = "(s) => { localStorage.clear(); sessionStorage.clear(); for (const k i
 def sweep(browser, name, store, urls, viewport, log):
     """Un contexto por semilla. Antes de cada control se restaura el almacenamiento desde una
     página sin scripts (terminos.html) y se vuelve a cargar la sección: estado limpio sin el
-    costo de abrir un navegador nuevo cada vez."""
-    queue = [(u, []) for u in urls]; seen = set(); states = 0
+    costo de abrir un navegador nuevo cada vez. Devuelve (estados, terminado)."""
+    resume = OUT / f"pendiente-{name}.json"
+    if resume.exists():
+        saved = json.loads(resume.read_text()); queue = [tuple(x) for x in saved["queue"]]; seen = set(saved["seen"]); states = saved["states"]; partial = saved.get("partial")
+    else:
+        queue = [(u, []) for u in urls]; seen = set(); states = 0; partial = None
     ctx, page, ev = new_page(browser, None, viewport)
     def fresh(url, path):
         page.goto(APP + "terminos.html"); page.evaluate(RESTORE, store)
@@ -154,7 +176,12 @@ def sweep(browser, name, store, urls, viewport, log):
         return reach(page, url, path)
     try:
         while queue and states < MAX_STATES:
+            if time.time() - T0 > BUDGET:
+                resume.write_text(json.dumps(dict(queue=queue, seen=sorted(seen), states=states, partial=None))); return states, False
             url, path = queue.pop(0)
+            start = 0
+            if partial and partial["url"] == url and partial["path"] == path:
+                start = partial["next"]
             try:
                 controls = fresh(url, path)
             except Exception as e:
@@ -162,18 +189,41 @@ def sweep(browser, name, store, urls, viewport, log):
             if controls is None:
                 continue
             sig = signature(page, controls)
-            if sig in seen:
+            if sig in seen and not start:
                 continue
-            seen.add(sig); states += 1
+            labels = collections.Counter(norm(c["type"] + ":" + c["label"]) for c in controls)
+            if path:
+                # Si casi todos los controles son los de la pantalla anterior (se encendió el sonido,
+                # se abrió un desplegable), no es una pantalla nueva: no se vuelve a recorrer entera.
+                parent = collections.Counter(path[-1].get("labels", []))
+                common = sum((labels & parent).values()); total = max(1, sum((labels | parent).values()))
+                if common / total >= 0.8:
+                    extra = [c for c in controls if (labels - parent)[norm(c["type"] + ":" + c["label"])] > 0]
+                    if not extra and not start:
+                        continue
+                    controls = extra or controls  # sólo lo que apareció
+            if not start:
+                seen.add(sig); states += 1
             where = url.split("/")[-1] + (" › " + " › ".join(s["label"][:30] for s in path) if path else "")
             title = page.evaluate("() => (document.querySelector('h1')?.textContent || document.title).slice(0, 60)")
-            log(dict(kind="estado", seed=name, where=where, title=title, controls=len(controls), errors=list(ev["errors"])))
-            for c in controls[:MAX_CONTROLS]:
+            if not start:
+                log(dict(kind="estado", seed=name, where=where, title=title, controls=len(controls), errors=list(ev["errors"])))
+            partial = None
+            all_controls = page.evaluate(ENUM)
+            for i, c in enumerate(controls[:MAX_CONTROLS]):
+                if i < start:
+                    continue
+                if time.time() - T0 > BUDGET:
+                    resume.write_text(json.dumps(dict(queue=[(url, path)] + queue, seen=sorted(seen), states=states, partial=dict(url=url, path=path, next=i)))); return states, False
                 if c["disabled"]:
                     log(dict(kind="control", seed=name, where=where, **c, result="deshabilitado", changed=[], errors=[])); continue
                 try:
                     cs = fresh(url, path)
-                    cur = next((x for x in (cs or []) if x["n"] == c["n"] and norm(x["label"]) == norm(c["label"])), None)
+                    # Mismo control aunque cambie su número: el enésimo con el mismo tipo y texto.
+                    key = lambda x: (x["type"], norm(x["label"]))
+                    occ = [x["n"] for x in all_controls if key(x) == key(c)].index(c["n"])
+                    same = [x for x in (cs or []) if key(x) == key(c)]
+                    cur = same[occ] if occ < len(same) else None
                     if cur is None:
                         log(dict(kind="control", seed=name, where=where, **c, result="no reproducible (el control cambió al recargar)", changed=[], errors=[])); continue
                     for k in ev: ev[k].clear()
@@ -189,7 +239,7 @@ def sweep(browser, name, store, urls, viewport, log):
                     log(dict(kind="control", seed=name, where=where, **c, result=result, changed=changed, errors=list(ev["errors"]), dialogs=list(ev["dialogs"]), downloads=list(ev["downloads"]), popups=list(ev["popups"]), failed=list(ev["failed"])))
                     moved = any(k in changed for k in ("url", "html", "dialogs", "body"))
                     if result == "pulsado" and moved and len(path) < DEPTH and not ev["dialogs"] and after["url"].startswith(APP):
-                        queue.append((url, path + [dict(n=c["n"], label=c["label"], type=c["type"], wait=1400 if slow else 420)]))
+                        queue.append((url, path + [dict(n=c["n"], label=c["label"], type=c["type"], wait=1400 if slow else 420, labels=sorted(labels.elements()))]))
                 except Exception as e:
                     log(dict(kind="control", seed=name, where=where, **c, result="excepción del barrido: " + str(e).splitlines()[0][:140], changed=[], errors=list(ev["errors"])))
                     try:
@@ -202,7 +252,10 @@ def sweep(browser, name, store, urls, viewport, log):
             ctx.close()
         except Exception:
             pass
-    return states
+    if resume.exists():
+        resume.unlink()
+    (OUT / f"hecho-{name}").write_text(str(states))
+    return states, True
 
 
 def play_bases(page):
@@ -218,37 +271,43 @@ def play_bases(page):
 
 
 def main():
-    t0 = time.time(); f = open(OUT / "barrido.jsonl", "w")
+    f = open(OUT / f"barrido-{TAG}.jsonl", "a")
     def log(rec):
         f.write(json.dumps(rec, ensure_ascii=False) + "\n"); f.flush()
     phone, desk = dict(width=360, height=740), dict(width=1280, height=720)
     only = os.environ.get("QA_SEEDS", "").split(",") if os.environ.get("QA_SEEDS") else None
+    cache = OUT / "semillas.json"; stores = json.loads(cache.read_text()) if cache.exists() else {}
     with sync_playwright() as p:
         b = p.chromium.launch()
-        # Semilla 1: perfil nuevo (lo que ve quien abre el juego por primera vez).
-        ctx, page, _ = new_page(b, None, phone); page.goto(APP + "index.html#explorar"); page.wait_for_timeout(800); accept_terms(page); fresh = page.evaluate(STORE); ctx.close()
-        # Semilla 2: con una partida terminada (progreso, logro y repaso tienen más controles).
-        ctx, page, _ = new_page(b, fresh, phone); play_bases(page); played = page.evaluate(STORE); ctx.close()
-        seeds = [("nuevo", fresh, [APP + "index.html" + r for r in ROUTES] + ([] if os.environ.get("QA_ROUTES") else [APP + x for x in PAGES]), phone),
-                 ("con-partida", played, [APP + "index.html" + r for r in ("#logro", "#progreso", "#explorar")], phone),
-                 ("escritorio", played, [APP + "index.html" + r for r in ("#explorar", "#progreso", "#docentes", "#rapido")], desk)]
-        if AULA:
-            # Semilla 3: docente con grupo en el aula local; semilla 4: estudiante que entró por el enlace.
+        if "nuevo" not in stores:
+            # Perfil nuevo (lo que ve quien abre el juego por primera vez) y perfil con una partida terminada.
+            ctx, page, _ = new_page(b, None, phone); page.goto(APP + "index.html#explorar"); page.wait_for_timeout(800); accept_terms(page); stores["nuevo"] = page.evaluate(STORE); ctx.close()
+            ctx, page, _ = new_page(b, stores["nuevo"], phone); play_bases(page); stores["con-partida"] = page.evaluate(STORE); ctx.close()
+        if AULA and "docente-con-grupo" not in stores:
+            # Docente con grupo en el aula local, y estudiante que entró por el enlace y jugó una partida.
             ctx, page, _ = new_page(b, None, desk); page.goto(APP + "index.html#aula"); page.wait_for_timeout(800); accept_terms(page)
             page.wait_for_selector("#group-create", timeout=15000)
             page.fill("#group-create [name=name]", "Barrido C27"); page.fill("#group-create [name=students]", "Ana\nBeto\nCarla\nDavid")
             page.click("#group-create details.aula-server summary"); page.fill("#group-create [name=endpoint]", AULA); page.click("#group-create button.primary")
-            page.wait_for_selector("#group-copy", timeout=20000); link = page.get_attribute("#group-copy", "data-link"); teacher = page.evaluate(STORE); ctx.close()
+            page.wait_for_selector("#group-copy", timeout=20000); link = page.get_attribute("#group-copy", "data-link"); stores["docente-con-grupo"] = page.evaluate(STORE); ctx.close()
             ctx, page, _ = new_page(b, None, phone); page.goto(link); page.wait_for_timeout(800); accept_terms(page)
             page.wait_for_selector("text=¿Cuál es tu número de lista?", timeout=20000); page.click(".who-name:has-text('1') >> nth=0"); page.click("#who-yes"); page.wait_for_url(re.compile(r"#explorar$"), timeout=20000)
-            play_bases(page); page.wait_for_timeout(1500); student = page.evaluate(STORE); ctx.close()
-            seeds = [("docente-con-grupo", teacher, [APP + "index.html" + r for r in ("#aula", "#docentes", "#explorar", "#progreso")], desk),
-                      ("estudiante-en-grupo", student, [APP + "index.html" + r for r in ("#explorar", "#progreso", "#aula", "#grupo")], phone)] + seeds
-        for name, store, urls, vp in seeds:
-            if only and name not in only: continue
-            n = sweep(b, name, store, urls, vp, log)
-            log(dict(kind="semilla", seed=name, states=n, seconds=round(time.time() - t0)))
-            print(name, n, "estados", round(time.time() - t0), "s", flush=True)
+            play_bases(page); page.wait_for_timeout(1500); stores["estudiante-en-grupo"] = page.evaluate(STORE); ctx.close()
+        cache.write_text(json.dumps(stores))
+        route = lambda rs: [APP + "index.html" + r for r in rs]
+        seeds = [("nuevo", route(ROUTES) + [APP + x for x in PAGES], phone),
+                 ("con-partida", route(("#logro", "#progreso", "#explorar")), phone),
+                 ("escritorio", route(("#explorar", "#progreso", "#docentes", "#rapido")), desk),
+                 ("docente-con-grupo", route(("#aula", "#docentes", "#explorar", "#progreso")), desk),
+                 ("estudiante-en-grupo", route(("#explorar", "#progreso", "#aula", "#grupo")), phone)]
+        for name, urls, vp in seeds:
+            if (only and name not in only) or (name != "escritorio" and name not in stores) or (OUT / f"hecho-{name}").exists():
+                continue
+            store = stores["con-partida"] if name == "escritorio" else stores[name]
+            n, done = sweep(b, name, store, urls, vp, log)
+            print(name, n, "estados", "terminado" if done else "continúa en la siguiente llamada", round(time.time() - T0), "s", flush=True)
+            if not done:
+                break
         b.close()
     f.close()
 

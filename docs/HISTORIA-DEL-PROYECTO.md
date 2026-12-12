@@ -48,6 +48,7 @@ El repositorio conserva lo que se hizo en ambas etapas. No conserva las instrucc
 | 11 dic | 0.28.0 | C25 | ebe46bb → aeaa270 | Aceptación por persona adulta, nombres sólo en el dispositivo docente, investigación con autorización, correcciones de la fase 1 de beta testing y prueba de red local. Sin publicar. |
 | 11 dic | 0.29.0 | C26 | b450daa → 1c3dcf2 | Historial de vínculos entre código y perfil; camino «El nido de los números» (bases de primer grado) y hojas para imprimir con guía docente. |
 | 11 dic | 0.29.1 | C26 (correcciones) | 873d45e | Tras una auditoría externa: audio sin pista de orden, exportación de investigación con todos los caminos y sin tablas de rapidez en el camino de números. |
+| 11 dic | 0.29.2 | C27 (primera entrega) | rama `claude/c27-identidad-y-medicion` | Barrido de 2 163 controles; corrección de «Quitar» en lugares libres; ficha de la sonda en borrador; protocolo de publicación con bitácora adjunta. Sin publicar al corte. |
 
 ## Documentos de cada etapa
 

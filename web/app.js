@@ -1282,6 +1282,10 @@ function answer(n) {
     );
   } else {
     $(".solution-callout")?.focus({preventScroll:true});
+    // C27: en pantallas bajas (teléfono apaisado), la solución empujaba fuera de la vista el control
+    // con el que se sigue: el botón Comprobar o la respuesta destacada.
+    const follow = main.querySelector('#written-answer') || main.querySelector('.answer.correct');
+    if (follow) { const box = follow.getBoundingClientRect(); if (box.bottom > innerHeight || box.top < 0) follow.scrollIntoView({block:'nearest'}); }
     announce(
       q.bankId ? (q.solutionShown?`Mira la solución: ${q.solution}. ${q.explanation}`:`Revisa qué pide la situación. Puedes pedir una pista o abrir la solución explicada.`) : `Mira la solución: ${q.kind?basesExplanation(q):`${q.a} ${TRAILS[s.trail].symbol} ${q.b} es ${q.answer}.`} ${requiresAssignedFinish(s)?'Puedes corregir o pulsar Terminar tarea sin corregir.':`Ahora toca ${q.answer}.`}`,
     );
