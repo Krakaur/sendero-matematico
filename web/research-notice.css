@@ -17,3 +17,4 @@
 .terms-check input{width:28px;height:28px;flex:none;margin:0;accent-color:#0b6b57}
 .research-actions button:disabled{opacity:.5;cursor:not-allowed}
 .legal-text{white-space:pre-wrap;font:inherit;font-size:.95rem;max-height:55dvh;overflow:auto;background:#fff;border:1px solid #cfe0d6;border-radius:12px;padding:1rem;margin:0}
+@media(max-height:700px){.research-notice{max-height:94dvh;padding:16px;line-height:1.45}.research-notice h2{margin:.2rem 0 .6rem}.research-notice p{margin:.5rem 0}.terms-check{margin-top:.6rem;padding:.7rem}.research-actions{margin-top:12px}}

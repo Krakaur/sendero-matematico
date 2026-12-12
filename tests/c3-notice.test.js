@@ -26,3 +26,10 @@ test('the privacy notice states that names do not travel and research is separat
   assert.match(PRIVACIDAD,/Ningún dato se usa para investigación por el hecho de jugar/);
   assert.match(CONDICIONES,/no inscribe a nadie en una investigación/);
 });
+test('on short screens the notice is compact so the accept button fits a 360×629 phone',async()=>{
+  const css=await readFile(new URL('../web/research-notice.css',import.meta.url),'utf8');
+  const rule=css.match(/@media\(max-height:700px\)\{(.*)\}\n?$/m);
+  assert(rule,'falta la regla para pantallas bajas');
+  assert.match(rule[1],/\.research-notice\{max-height:94dvh;padding:16px/);
+  assert(!/position:sticky/.test(css),'el botón no debe tapar la casilla');
+});

@@ -224,3 +224,22 @@ El panel docente se desbordaba a lo ancho en teléfono: en «Resultados», la p�
 - La gráfica se probó con datos sintéticos de varias semanas; con datos reales sólo hay una semana.
 - Un solo navegador (Chromium), sin teléfono físico ni lector de pantalla. El barrido de controles no se volvió a correr.
 
+## 10. Primera prueba en un teléfono real
+
+El 12 de diciembre de 2026, a petición del autor, se probó la web 0.32.0 publicada en un teléfono suyo conectado por USB: un Moto G7 Power (Android 10, Snapdragon 632, 3.66 GB de memoria, pantalla de 720 × 1520 que Chrome presenta como 360 × 629 con la barra de direcciones a la vista, Chrome 153). El recorrido lo hizo un guion desde la computadora, con toques inyectados por las herramientas de depuración de Chrome y de Android; no sustituye la prueba con el dedo de una niña o un niño, ni se oyó el sonido.
+
+**Resultado: 28 comprobaciones bien y 2 por revisar, sin errores de página y sin una sola petición al servidor del aula.**
+
+- El aviso es la versión 2026-12-12 y se acepta con dos toques. Con autorización expresa del autor para estas pruebas, el guion marcó la casilla de persona adulta; al terminar se borraron los datos de prueba y el aviso volvió a quedar sin aceptar.
+- Reto de la semana: la pregunta y el teclado caben sin deslizar (teclas de 99 × 52 px); dos minutos de reloj midieron 118.5 s; salir de Chrome pausa el reto y el ítem a la vista queda como interrumpido; el registro, el resumen y el informe de uso pasan la validación, y el contexto técnico del aparato real se clasifica como teléfono, Android, táctil, 5 a 8 núcleos y 4 GB.
+- Río rápido a 59 cuadros por segundo (mediana de 16.7 ms por cuadro, 3 cuadros de más de 33 ms). La partida abandonada queda registrada como tal.
+- Del toque al cuadro siguiente: mediana de 15 ms, máximo de 44 ms en 27 toques.
+- Ninguna sección se desborda a lo ancho.
+- Primera carga con una conexión que Chrome clasificó como 3G (1.5 Mbps): primera pintura en 1.1 s y carga completa en 7.1 s, con 898 kB transferidos. La copia para jugar sin conexión (115 archivos, 10 MB) tardó entre 31 s y 2 min en completarse; después, la carga toma 0.6 s y la aplicación abre con la red apagada (red apagada por emulación, no con el modo avión).
+
+**Por revisar 1, corregido en la 0.32.1.** En esa pantalla el botón «Aceptar y jugar» del aviso se veía a la mitad (53 %) y había que deslizar el aviso para alcanzarlo. En pantallas de menos de 700 px de alto el aviso ahora ocupa hasta 94 % del alto y lleva menos márgenes: en 360 × 629 el botón queda entero a la vista. En pantallas aún más bajas (320 × 568, teléfono apaisado) sigue haciendo falta deslizar; la casilla sí queda a la vista. Se descartó fijar el botón al borde inferior porque en esas pantallas tapaba la casilla.
+
+**Por revisar 2, descartado.** El reloj pareció avanzar 2 s durante una ausencia de 8 s. Una segunda medición, tomada dentro de la página en el instante en que se oculta y en el que vuelve, dio el mismo valor en ambos (1:55) y un tiempo activo de 7.8 s en el registro tras 7.7 s de ausencia: el reloj se detiene al ocultarse. La diferencia de la primera medición era la demora de la orden enviada desde la computadora.
+
+**Instalación.** No existe una APK al día: la última publicada es la nativa 0.4.0, de septiembre, y la envoltura de `android/` se compiló por última vez el 15 de septiembre (su verificación exige menos de 5 MB y `web/` pesa hoy 10.5 MB). Chrome reconoce la web como instalable, pero la instalación como aplicación (ventana propia) no se completó: la tienda del teléfono la rechazó con el mensaje «WebAPK service unknown_account». Quedó un acceso directo «Sendero» en la pantalla principal, que abre la web en Chrome con su barra y funciona sin conexión.
+

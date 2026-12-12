@@ -218,6 +218,12 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - **Paso 3:** tras la publicación de la 0.31.0, el autor autoriza seguir con las opciones del grupo y la gráfica por serie: «ok, adelante» (12 de diciembre, 07:51).
 - **Autorización de la web 0.32.0:** a la pregunta «¿Fusiono la rama `claude/c27-identidad-y-medicion` a `main` y publico la web 0.32.0, con la migración 0010 de la base del aula?», el autor respondió: «si» (12 de diciembre, 08:24).
 
+### 12 de diciembre de 2026 · Primera prueba en un teléfono [C]
+
+- **Prueba en su teléfono:** con el aparato conectado por USB y la depuración autorizada por él en la pantalla del teléfono, el autor pidió: «Listo! ok, puedes instalar sendero? y llevar a cabo la primera prueba?» y «Revisa el espacio disponible, la capacidad del teléfono, etc.» (12 de diciembre). La decisión anterior de dejar las pruebas en varios modelos para después de actualizar la APK sigue en pie; ésta es una primera prueba en un solo aparato.
+- **Casilla de persona adulta durante las pruebas:** «Sería posible pedirte que autorizaras nuestra propia solicitud, de "adulto" mientras haces el testing en el teléfono? te autorizo a ello.» (12 de diciembre). La autorización se usó sólo dentro de las corridas de prueba; al terminar se borraron los datos y el aviso quedó sin aceptar para quien use el teléfono.
+- El asistente dejó un acceso directo de la web en la pantalla principal del teléfono, dentro de la petición de instalar, y preparó en la rama la web 0.32.1, que no se publica sin autorización del autor.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

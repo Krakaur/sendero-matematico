@@ -1,4 +1,4 @@
-const VERSION = "0.32.0";
+const VERSION = "0.32.1";
 const CACHE = `sendero-${VERSION}-reto-c27`;
 const FILES = [
   "./arcade.js",
