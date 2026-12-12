@@ -6,7 +6,7 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles, corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Falta:
 
-- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`) y pantalla en modalidad «solo» (en rama, sin publicar; `C27-BARRIDO-Y-SONDA.md`, sección 7). Por confirmar con el autor: la señal breve por omisión y que el nivel lo elija la persona adulta mientras no exista la colocación. Falta, en este orden:
+- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`) y pantalla en modalidad «solo» (web 0.30.0; `C27-BARRIDO-Y-SONDA.md`, sección 7). La señal breve por omisión quedó confirmada por el autor. Por confirmar: que el nivel lo elija la persona adulta mientras no exista la colocación, y si el sonido del reto debe encenderse solo. Falta, en este orden:
   1. ~~Pantalla del reto en modalidad «solo».~~ Hecho. Queda la colocación de la semana 0 (ficha, sección 13).
   2. Guardado y envío: formato nuevo de informes, que incluye de una vez las partidas abandonadas y el contexto técnico.
   3. Opciones de la docente (reloj, corrección) y gráfica por serie en el panel.

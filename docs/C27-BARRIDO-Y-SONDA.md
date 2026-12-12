@@ -76,7 +76,7 @@ Con la ficha cerrada: sonda en pantalla y en papel, tarjeta personal como enlace
 
 ## 7. Segunda entrega: pantalla del «Reto de la semana» en modalidad «solo»
 
-En la rama `claude/c27-identidad-y-medicion`, sin publicar. Versión preparada: 0.30.0. Paso 1 de los cinco de `PENDIENTES.md`, según `FICHA-SONDA-v1.md`.
+Web 0.30.0, publicada el 11 de diciembre de 2026 con autorización del autor («Publica»). Paso 1 de los cinco de `PENDIENTES.md`, según `FICHA-SONDA-v1.md`.
 
 ### Qué hace
 
@@ -91,11 +91,14 @@ En la rama `claude/c27-identidad-y-medicion`, sin publicar. Versión preparada: 
 
 Archivos: `web/reto-run.js` (partida, funciones puras), `web/reto-view.js` (pantalla), `web/reto.css`; `web/reto.js` añade `retoTrial`; `web/bases.js` añade `basesDrawingHTML` para dibujar retos que se responden escribiendo.
 
-### Decisiones del asistente que el autor debe confirmar
+### Decisiones
 
-1. **Señal breve por omisión.** Queda activada por omisión, como dice la ficha, pendiente de su visto bueno. El sonido depende del botón general de sonido del juego, que está apagado por omisión; la marca visual aparece siempre.
-2. **Nivel.** Lo elige la persona adulta en el desplegable (por omisión, nivel 1). La colocación de la semana 0 (sección 13: forma de 24 sin reloj desde N1, avanzar con 20 o más) no se construyó en este paso.
-3. **Opciones en el dispositivo.** El desplegable para la docente o la familia anticipa una parte del paso 3, porque sin él una familia no podría cambiar el reloj ni la corrección. El paso 3 añadirá las opciones del grupo desde el panel docente.
+1. **Señal breve por omisión: confirmada por el autor** el 11 de diciembre, al autorizar la publicación. El sonido depende del botón general de sonido del juego, que está apagado por omisión; la marca visual aparece siempre. Queda por decidir si el sonido del reto debe encenderse solo.
+
+Propuestas del asistente que el autor aún no ha confirmado:
+
+- **Nivel.** Lo elige la persona adulta en el desplegable (por omisión, nivel 1). La colocación de la semana 0 (sección 13: forma de 24 sin reloj desde N1, avanzar con 20 o más) no se construyó en este paso.
+- **Opciones en el dispositivo.** El desplegable para la docente o la familia anticipa una parte del paso 3, porque sin él una familia no podría cambiar el reloj ni la corrección. El paso 3 añadirá las opciones del grupo desde el panel docente.
 
 ### Defectos encontrados y corregidos al probar
 

@@ -128,4 +128,4 @@ Muchas respuestas por niño mejoran la resolución de cada trayectoria; no convi
 
 ## Acuerdos de cierre
 
-El autor confirmó el 11 de diciembre: la explicación al terminar como valor por omisión, con la inmediata como opción; y construir primero la modalidad «solo» con marca personal, y después rivales virtuales y equipo. La señal breve al responder se añadió por su observación sobre cómo retroalimentan los juegos de referencia; queda sujeta a su visto bueno.
+El autor confirmó el 11 de diciembre: la explicación al terminar como valor por omisión, con la inmediata como opción; y construir primero la modalidad «solo» con marca personal, y después rivales virtuales y equipo. La señal breve al responder se añadió por su observación sobre cómo retroalimentan los juegos de referencia; el autor la confirmó como valor por omisión el 11 de diciembre, al autorizar la web 0.30.0.

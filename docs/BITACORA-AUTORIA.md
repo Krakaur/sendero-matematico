@@ -207,7 +207,9 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 ### 11 de diciembre de 2026, noche · Paso 1 del reto en una conversación nueva [C]
 
 - **Continuidad:** el autor reinicia el trabajo en una conversación nueva con el handover del repositorio y un archivo aparte de datos operativos, y pide arrancar «el paso 1: la pantalla del «Reto de la semana» en modalidad «solo»». Reitera: «No fusiones a `main` sin mi autorización.»
-- Quedan pendientes de su decisión: la señal breve por omisión y la elección del nivel mientras no exista la colocación (`C27-BARRIDO-Y-SONDA.md`, sección 7). Son propuestas del asistente, no decisiones suyas.
+- **Señal breve por omisión:** confirmada. A la pregunta de si la señal breve al responder queda activada por omisión, eligió la opción «Sí, por omisión».
+- Autorización de la fusión y publicación de la web 0.30.0: a la pregunta de fusionar ahora o seguir con el paso 2, eligió «Fusionar y publicar ya» y escribió «Publica» (11 de diciembre, 21:26).
+- Queda pendiente de su decisión la elección del nivel mientras no exista la colocación (`C27-BARRIDO-Y-SONDA.md`, sección 7). Es propuesta del asistente, no decisión suya.
 
 ## Mantenimiento
 
