@@ -243,8 +243,16 @@ function frames(filled, total) {
 
 // Dibujo del reto. Sólo usa números ya validados: no interpola texto ajeno.
 export function basesStageHTML(q) {
-  const {a, b, kind} = q;
-  if (!validBasesQuestion(q)) return '';
+  return validBasesQuestion(q) ? basesDrawingHTML(q) : '';
+}
+
+// C27 · El mismo dibujo para los retos que se responden escribiendo y no traen opciones (el «Reto de la
+// semana»). Valida sólo lo que el dibujo usa: tipo, nivel y números enteros coherentes con la respuesta.
+export function basesDrawingHTML(q) {
+  const {a, b, kind} = q || {};
+  if (!BASES_KINDS.includes(kind) || !int(q.level, 1, 4) || !int(a, 0, 100) || !int(b, 0, 100) || q.answer !== basesAnswer(kind, a, b)) return '';
+  if (kind === 'falta' && (b % 5 !== 0 || a >= b || b - a > 9)) return '';
+  if (kind === 'formar' && b > 9) return '';
   if (kind === 'contar') return `<div class="bases-stage seeds" role="img" aria-label="Semillas para contar">${frames(a, a)}</div>`;
   if (kind === 'falta') {
     // Las decenas completas se muestran como barras; sólo la última decena queda en casillas.

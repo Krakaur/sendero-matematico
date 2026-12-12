@@ -73,3 +73,44 @@ Un recorrido completo tarda cerca de una hora en este equipo.
 ## 6. Lo que sigue en C27
 
 Con la ficha cerrada: sonda en pantalla y en papel, tarjeta personal como enlace de un solo uso con QR, partidas abandonadas y contexto técnico (un solo cambio del formato de informes para las tres cosas), canal de investigación y aviso de privacidad.
+
+## 7. Segunda entrega: pantalla del «Reto de la semana» en modalidad «solo»
+
+En la rama `claude/c27-identidad-y-medicion`, sin publicar. Versión preparada: 0.30.0. Paso 1 de los cinco de `PENDIENTES.md`, según `FICHA-SONDA-v1.md`.
+
+### Qué hace
+
+- **Entrada:** una tarjeta «Reto de la semana» en la pantalla de inicio, debajo de la portada, y la ruta `#reto`. La tarjeta dice si ya se hizo el reto de la semana y cuál fue el resultado anterior.
+- **Preparación:** el resultado anterior de la misma serie («La vez anterior: 9 aciertos») o, si no hay, «Cualquier resultado cuenta». Un desplegable «Para la docente o la familia» con nivel (1 a 4), reloj (dos minutos o 24 retos sin reloj) y corrección (señal breve, sin señal, o respuesta correcta después de cada reto). Por omisión: nivel 1, reloj, señal breve. Cambiar una opción abre otra serie y se dice en pantalla.
+- **Ensayo:** tres retos (uno de escribir, uno de tocar y otro de escribir), con corrección y explicación, que no cuentan. Después, un aviso «Ahora va el reto de verdad» y el botón que arranca el reloj.
+- **Reto:** teclado numérico grande en pantalla; en mayor y menor se toca uno de los cuatro números. También responde al teclado físico. Reloj de dos minutos a la vista. Señal breve: una marca ✓ o ✗ sobre el reto y un sonido corto, sin mostrar la respuesta y sin detener el ritmo. Botón Escuchar permitido y anotado; sin pistas ni solución.
+- **Resultados:** medalla por terminar y otra por superar el resultado anterior de la misma serie; aciertos, aciertos por minuto (`reto.ritmo.v1`) y precisión (`reto.precision.v1`), cada uno con su nombre; cada error con la respuesta correcta y su explicación. Sin calificación.
+- **Reglas de la ficha (sección 10):** pantalla oculta o más de 60 segundos en un reto lo marcan como interrumpido, y el reloj se detiene mientras la pantalla está oculta; más de tres interrupciones marcan el reto como interrumpido; sin reloj, menos de 20 respuestas es incompleto; el segundo reto de la misma semana es repetición y no cambia la marca. Una partida que se deja a medias (salir, cambiar de sección o cerrar la página) se anota como abandonada con lo respondido.
+- **Registro (sección 14):** cada reto guarda matriz, nivel, semilla, configuración, modalidad, apoyo usado, fechas, estado, versión del juego y cada respuesta con posición, habilidad, números, respuesta escrita, acierto, tiempo hasta la primera respuesta e interrupción. Se guarda en el dispositivo (`state.retos`, hasta 120 registros). Exportarlo y enviarlo es el paso 2.
+- **Mi progreso:** lista de los últimos ocho retos. La gráfica por serie es el paso 3.
+
+Archivos: `web/reto-run.js` (partida, funciones puras), `web/reto-view.js` (pantalla), `web/reto.css`; `web/reto.js` añade `retoTrial`; `web/bases.js` añade `basesDrawingHTML` para dibujar retos que se responden escribiendo.
+
+### Decisiones del asistente que el autor debe confirmar
+
+1. **Señal breve por omisión.** Queda activada por omisión, como dice la ficha, pendiente de su visto bueno. El sonido depende del botón general de sonido del juego, que está apagado por omisión; la marca visual aparece siempre.
+2. **Nivel.** Lo elige la persona adulta en el desplegable (por omisión, nivel 1). La colocación de la semana 0 (sección 13: forma de 24 sin reloj desde N1, avanzar con 20 o más) no se construyó en este paso.
+3. **Opciones en el dispositivo.** El desplegable para la docente o la familia anticipa una parte del paso 3, porque sin él una familia no podría cambiar el reloj ni la corrección. El paso 3 añadirá las opciones del grupo desde el panel docente.
+
+### Defectos encontrados y corregidos al probar
+
+- Con teclado físico, al comparar 1 con 10, escribir «1» quedaba esperando otra cifra sin límite. Ahora espera 450 ms y elige el 1.
+- Si el niño tocaba una tecla de la pantalla con el ratón y luego pulsaba Enter, el foco seguía en esa tecla y Enter la repetía. Ahora las teclas no retienen el foco y Enter siempre envía la respuesta.
+
+### Verificación
+
+- `npm test`: 411 pruebas, 410 aprobadas, 1 omitida por diseño, 0 fallidas. Nuevas: `tests/c27-reto-run.test.js` (ensayo, respuestas, interrupciones, repetición, abandono, marca por serie, disponibilidad sin conexión).
+- Recorridos en Chromium con el reloj de la página controlado: teléfono vertical (390 × 844), apaisado (844 × 390), escritorio (1280 × 800), sin reloj con corrección completa, pantalla oculta 30 s, salida, recarga a media partida, teclado físico, medalla por superarse y repetición semanal. En cada uno coinciden los aciertos y respondidos guardados con los esperados y no hubo errores de página.
+- Todo en local. Cuotas de Cloudflare leídas antes y después: sin cambio.
+
+### Límites
+
+- Un solo navegador (Chromium). Sin teléfono físico, sin lector de pantalla, sin Firefox ni WebKit.
+- El barrido de controles (`tools/qa-botones`) no se volvió a correr; la pantalla nueva no está en su recorrido.
+- El reto no se envía todavía al aula ni se exporta: el formato de informes es el paso 2.
+

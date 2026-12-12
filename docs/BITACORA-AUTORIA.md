@@ -204,6 +204,11 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 
 - **Lenguas, decisión:** queda en pausa. «Ya que tengamos una versión más madura, actualizo las databases e implemento una revisión, a fondo corrigiendo esos errores, solo para someterlos a tu inspección.» Sobre las cuatro condiciones propuestas: «Apruebo, enfáticamente, los 4 señalamientos, no hay que olvidarlos.»
 
+### 11 de diciembre de 2026, noche · Paso 1 del reto en una conversación nueva [C]
+
+- **Continuidad:** el autor reinicia el trabajo en una conversación nueva con el handover del repositorio y un archivo aparte de datos operativos, y pide arrancar «el paso 1: la pantalla del «Reto de la semana» en modalidad «solo»». Reitera: «No fusiones a `main` sin mi autorización.»
+- Quedan pendientes de su decisión: la señal breve por omisión y la elección del nivel mientras no exista la colocación (`C27-BARRIDO-Y-SONDA.md`, sección 7). Son propuestas del asistente, no decisiones suyas.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

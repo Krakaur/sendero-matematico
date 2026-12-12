@@ -93,6 +93,26 @@ export function retoForm(level, week, config = {}) {
   return retoConfig(config).clock ? items : items.slice(0, RETO_ITEMS_FREE);
 }
 
+// Tres retos de ensayo antes del primero (ficha, sección 9): con corrección y sin contar. Uno de escribir,
+// uno de tocar un número (mayor) y otro de escribir, para conocer las dos formas de responder. Salen de
+// otra semilla y no repiten ningún reto de la forma de esa semana.
+export function retoTrial(level, week) {
+  const form = retoForm(level, week), taken = new Set(form.map((q) => `${q.kind}:${q.a}:${q.b}`));
+  const rng = seeded(level * 15485863 + week * 104729 + 31337), cycle = CYCLES[level], items = [];
+  for (const skill of [cycle[0], 'mayor', cycle[1]]) {
+    let q = null;
+    for (let tries = 0; tries < 200 && !q; tries++) {
+      const candidate = draw(level, skill, 0, rng);
+      if (candidate && (!taken.has(`${candidate.kind}:${candidate.a}:${candidate.b}`) || tries > 150)) q = candidate;
+    }
+    if (!q) throw Error(`No se pudo generar el ensayo del nivel ${level}.`);
+    taken.add(`${q.kind}:${q.a}:${q.b}`);
+    const choice = q.kind === 'mayor' || q.kind === 'menor';
+    items.push({position: items.length, trial: true, skill, kind: q.kind, a: q.a, b: q.b, answer: q.answer, level, ...(choice ? {options: q.options} : {})});
+  }
+  return items;
+}
+
 export function validRetoItem(q) {
   if (!q || !BASES_KINDS.includes(q.kind) || !Object.hasOwn(RETO_SKILLS, q.skill) || ![1, 2, 3, 4].includes(q.level)) return false;
   if (![q.a, q.b, q.answer, q.position].every(Number.isInteger) || q.position < 0 || q.position >= RETO_ITEMS_CLOCK) return false;
