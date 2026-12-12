@@ -62,6 +62,35 @@ test('Cada partida deja un registro: terminada o abandonada, con respuestas y ti
   assert.equal(usageAdd(many, a).length, USAGE_MAX_RECORDS);
 });
 
+
+test('Los registros cronometrados históricos conservan su cálculo al validar, recuperar y recibir', () => {
+  const {run, record} = play({level: 2, week: 5, correct: 9, answers: 12});
+  const oldKey = 'reto-numero-1|N2|pantalla|reloj|signal|solo';
+  const oldRate = {id: 'reto.ritmo.v1', value: 15, numerator: 9, minutes: 0.6};
+  const old = {...record, id: 'historico', seriesKey: oldKey, clockMs: 36000, score: {...record.score, ritmo: oldRate}};
+  const current = retoFinish(run, {elapsedMs: 36000, now: later});
+  assert.deepEqual(current.score.ritmo, {id: 'reto.ritmo.v2', value: 4.5, numerator: 9, minutes: 2});
+  assert.equal(current.clockMs, 36000);
+  assert.notEqual(current.seriesKey, oldKey);
+  assert(validRetoRecord(old));
+  assert(validRetoRecord(current));
+  assert(!validRetoRecord({...old, score: current.score}));
+  assert(!validRetoRecord({...current, score: old.score}));
+  assert(!validRetoRecord({...old, score: {...old.score, ritmo: {...oldRate, value: 14}}}));
+  assert.equal(retoPrevious([old], current.seriesKey), null);
+  const snapshot = {...retoSnapshot(run, 36000), seriesKey: oldKey};
+  const recovered = retoRecover(snapshot, later);
+  assert.deepEqual(recovered.score.ritmo, oldRate);
+  assert.equal(recovered.status, 'abandonada');
+  assert(validRetoRecord(recovered));
+  const report = {schema: USE_REPORT_SCHEMA, profile: old.profile, retos: [old, current], usage: []};
+  assert.equal(validateUseReport(report), report);
+  const free = play({config: {clock: false}, answers: 24}).record;
+  assert.equal(free.seriesKey, 'reto-numero-1|N1|pantalla|sin-reloj|signal|solo');
+  assert.equal(free.score.ritmo.id, 'reto.ritmo.v1');
+  assert(validRetoRecord(free));
+});
+
 test('Un reto se valida contra la forma de su semilla y contra el cálculo de resultados', () => {
   const {record} = play({level: 2, week: 5, correct: 9, answers: 12, listen: true});
   assert(validRetoRecord(record), 'registro legítimo');
@@ -169,7 +198,7 @@ test('Investigación: retos y uso sólo de los números con autorización, sin n
   const rows = researchRetoRows(state);
   assert.equal(rows.length, 12 + 1, 'doce respuestas de Ana y un renglón del reto dejado en el ensayo');
   assert(rows.every((r) => r.codigo === 'K7QM2F'));
-  assert.deepEqual([rows[0].ritmo_id, rows[0].ritmo_numerador, rows[0].ritmo_minutos, rows[0].precision_id, rows[0].precision_numerador, rows[0].precision_denominador], ['reto.ritmo.v1', 9, 2, 'reto.precision.v1', 9, 12]);
+  assert.deepEqual([rows[0].ritmo_id, rows[0].ritmo_numerador, rows[0].ritmo_minutos, rows[0].precision_id, rows[0].precision_numerador, rows[0].precision_denominador], ['reto.ritmo.v2', 9, 2, 'reto.precision.v1', 9, 12]);
   assert.deepEqual([rows.at(-1).estado, rows.at(-1).posicion], ['abandonada', undefined]);
   const csv = researchRetoCSV(state);
   assert(csv.startsWith('esquema,estudio,' + RESEARCH_RETO_COLUMNS.join(',')));

@@ -1,6 +1,7 @@
-const VERSION = "0.32.1";
+const VERSION = "0.32.2";
 const CACHE = `sendero-${VERSION}-reto-c27`;
 const FILES = [
+  "./android-delivery-journal.js",
   "./arcade.js",
   "./arcade-view.js",
   "./arcade.css",
@@ -27,7 +28,7 @@ const FILES = [
   "./app.js", "./portable-account.js", "./workshop.js", "./practice-view.js", "./workshop-view.js", "./workshop.css",
   "./profiles.js", "./enrollment.js", "./cohorts.js", "./reconciliation.js", "./reconciliation-view.js", "./multiplayer-records.js", "./together-profiles.js", "./together-local.js",
   "./backup.js", "./race.js",
-  "./classroom.js", "./cloud.js", "./cloud-view.js",
+  "./classroom-storage.js", "./student-delivery.js", "./use-outbox.js", "./classroom.js", "./cloud.js", "./cloud-view.js",
   "./core.js", "./assignments.js", "./task-content.js", "./assignment-view.js",
   "./fluency.js",
   "./results.js",

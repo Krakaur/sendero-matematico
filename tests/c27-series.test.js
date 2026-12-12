@@ -56,6 +56,14 @@ test('Series: cada configuración y nivel es una serie aparte; sólo entran los 
   const twin = {...reto('ana', 2, {correct: 2, day: 14}), id: 'otro-dispositivo'};
   assert.equal(retoSeries([a2, twin])[0].students[0].points.length, 1);
   assert.equal(retoSeries([twin, a2])[0].students[0].points[0].correct, 8);
+  const oldKey = 'reto-numero-1|N1|pantalla|reloj|signal|solo';
+  const historic = {...a1, seriesKey: oldKey, score: {...a1.score, ritmo: {id: 'reto.ritmo.v1', value: 12, numerator: 6, minutes: 0.5}}};
+  const changed = retoSeries([historic, a2]);
+  const oldSeries = changed.find((series) => series.key === oldKey);
+  assert.equal(changed.length, 2);
+  assert.match(retoSeriesLabel(oldSeries), /tiempo transcurrido/);
+  assert.deepEqual(oldSeries.students[0].points.map((point) => point.ritmo), [12]);
+  assert.deepEqual(changed.find((series) => series.key === a2.seriesKey).students[0].points.map((point) => point.ritmo), [4]);
   assert.deepEqual(retoSeries([]), []);
 });
 
@@ -74,5 +82,8 @@ test('Gráfica: una línea por medida, hueco en la semana sin reto, escala compa
   const pct = retoChartSVG(points, {firstWeek: 1, lastWeek: 5, max: 8, measure: 'precision'});
   assert(pct.includes('>100%</text>') && pct.includes('data-tip="Semana 2: 80% de precisión (8 de 10)"') && pct.includes('>83%</text>'));
   const one = retoChartSVG([points[0]], {firstWeek: 1, lastWeek: 1, max: 4});
-  assert(!one.includes('NaN') && one.includes('>S1<'), 'una sola semana también se dibuja');
+  assert(!one.includes('NaN'));
+  assert.deepEqual(one.match(/>S\d+</g), ['>S1<'], 'una observación no crea una semana posterior');
+  const later = retoChartSVG([{...points[0], week: 7}], {firstWeek: 7, lastWeek: 7, max: 4, measure: 'precision'});
+  assert.deepEqual(later.match(/>S\d+</g), ['>S7<']);
 });

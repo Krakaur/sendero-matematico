@@ -32,8 +32,10 @@ jobs:
           trap 'rm -f "$SENDERO_KEYSTORE"' EXIT
           gradle -p android --no-daemon assembleRelease bundleRelease lintRelease
           mkdir -p android-artifacts
-          cp android/app/build/outputs/apk/release/app-release.apk android-artifacts/Sendero-0.1.1-Android.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab android-artifacts/Sendero-0.1.1-Android.aab
+          VERSION="$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' web/core.js)"
+          test -n "$VERSION"
+          cp android/app/build/outputs/apk/release/app-release.apk "android-artifacts/Sendero-$VERSION-Android.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "android-artifacts/Sendero-$VERSION-Android.aab"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs android-artifacts/*.apk > android-artifacts/apk-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-artifacts/*.apk > android-artifacts/apk-metadata.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions android-artifacts/*.apk > android-artifacts/apk-permissions.txt

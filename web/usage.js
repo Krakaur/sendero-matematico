@@ -5,6 +5,8 @@
 // que identifique un aparato concreto: no se guarda el agente de usuario, el modelo ni el tamaño exacto de
 // la pantalla. Funciones puras, salvo `browserEnv`, que sólo lee el navegador.
 import {validRetoRecord} from './reto-run.js';
+import {trimUseHistory} from './use-outbox.js';
+export {useEvidence} from './use-outbox.js';
 
 export const USAGE_SCHEMA = 'sendero.uso.v1';
 export const USE_REPORT_SCHEMA = 'sendero.informe-uso.v1';
@@ -80,7 +82,8 @@ export function usageEnd(record, {status, answered = null, activeMs = null, now 
 }
 
 export const usageOpen = (list, ref) => (isList(list) ? list : []).find((u) => u?.status === 'en-curso' && u.ref === ref) || null;
-export const usageAdd = (list, record) => [...(isList(list) ? list : []), record].slice(-USAGE_MAX_RECORDS);
+export const usageAdd = (list, record, state) =>
+  trimUseHistory([...(isList(list) ? list : []), record], USAGE_MAX_RECORDS, state, 'usage');
 
 // Al abrir el juego: lo que quedó «en curso» y ya no tiene una partida guardada que lo respalde se cierra
 // como abandonado, sin fecha de fin. `keep`: identificadores de partidas que siguen en pausa.

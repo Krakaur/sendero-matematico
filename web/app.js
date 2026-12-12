@@ -1,3 +1,6 @@
+import {writeClassroomMutation} from './classroom-storage.js';
+import {createAndroidDeliveryJournal} from './android-delivery-journal.js';
+import {studentDeliverySummary,deliveryControlHTML} from './student-delivery.js';
 import {fitRaceStage,scheduleRaceFit} from './play-fit.js';
 import {refreshTeacherReading} from './teacher-reading-state.js';
 import {bindBufferedReflection} from './buffered-reflection.js';
@@ -29,7 +32,7 @@ import {learningReviewHTML,mathSupportHTML} from './learning-review.js';
 import {basesPrompt,basesSpeech,basesExplanation,basesStageHTML} from './bases.js';
 import {retoEntryHTML,retoHTML,bindReto,retoActive,disposeReto,retoRecoverPending,retoHistoryHTML} from './reto-view.js';
 import {retoSendable} from './reto-run.js';
-import {techContext,browserEnv,usageStart,usageEnd,usageOpen,usageAdd,usageSweep,validUsage,validateUseReport,USE_REPORT_SCHEMA} from './usage.js';
+import {techContext,browserEnv,usageStart,usageEnd,usageOpen,usageAdd,usageSweep,useEvidence,validUsage,validateUseReport,USE_REPORT_SCHEMA} from './usage.js';
 import {RiverMotion} from "./race-motion.js";
 import {RiverAudio} from "./race-audio.js";
 import {raceFinishHTML} from "./race-finish.js";
@@ -38,7 +41,7 @@ import {encryptBackup,decryptBackup,restoreSnapshot} from "./backup.js";
 import {createPortable,loginPortable,uploadPortable,fetchPortable,revokePortable,portableAuth,storePortableAuth,PORTABLE_ENDPOINT} from './portable-account.js';
 import {renderFluency} from "./results.js";
 import {narrateLocally, narrate} from "./narration.js";
-import {readInvitation, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
+import {readInvitation, createClassroomSyncQueue, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
 import {profileList, migrateLegacy, createProfile, loginProfile, updateProfile, profileKey, createOpenProfile, renameOpenProfile, LAST_ACTIVE} from "./profiles.js";
 import {readGroupFragment, validGroupRequest, parseNames, seatLabel, ROSTER_SCHEMA} from "./groups.js";
 import { fluency, interruptTiming } from "./fluency.js";
@@ -72,6 +75,13 @@ const desktop = navigator.userAgent.includes("SenderoDesktop/1");
 const android =
   navigator.userAgent.includes("SenderoAndroid/1") && !!window.SenderoAndroid;
 const bundled = desktop || android;
+const deviceDeliveries = createAndroidDeliveryJournal(android ? window.SenderoAndroid : null);
+const journalMessage = 'Android no pudo confirmar la copia duradera de una entrega. Mantén abierto Sendero y exporta una copia o espera el acuse de tu docente.';
+function journalNotice(ok) {
+  const alert = $('#storage-alert');
+  if (!ok) { alert.hidden = false; alert.textContent = journalMessage; }
+  else if (alert.textContent === journalMessage) { alert.hidden = true; alert.textContent = ''; }
+}
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -191,7 +201,7 @@ function rioContext() {
 // C27 · Registro de uso: cada partida que empieza deja constancia, se termine o no, con su contexto técnico grueso.
 function usageBegin(game, {trail, mode, level, ref}) {
   if (!activeProfile) return;
-  state.usage = usageAdd(state.usage, usageStart({profile: state.profile, game, trail, mode, level: [1, 2, 3, 4].includes(level) ? level : null, version: VERSION, ref, context: techContext(browserEnv())}));
+  state.usage = usageAdd(state.usage, usageStart({profile: state.profile, game, trail, mode, level: [1, 2, 3, 4].includes(level) ? level : null, version: VERSION, ref, context: techContext(browserEnv())}), state);
 }
 function usageClose(ref, status, detail = {}) {
   const open = usageOpen(state.usage, ref);
@@ -206,7 +216,7 @@ function usageCloseSession(s, status) {
   usageClose(s.id, status, {answered: sessionAnswered(s), activeMs: sessionActive(s)});
 }
 function useReport() {
-  return {schema: USE_REPORT_SCHEMA, profile: state.profile, retos: (state.retos || []).map((r) => retoSendable(r, state.profile)), usage: (state.usage || []).filter(validUsage)};
+  return {schema: USE_REPORT_SCHEMA, profile: state.profile, retos: useEvidence(state, 'retos').map(r => retoSendable(r, state.profile)).filter(r => r.profile === state.profile), usage: useEvidence(state, 'usage').filter(u => u.profile === state.profile && validUsage(u))};
 }
 function retoContext() {
   // La sincronización puede reemplazar el objeto de estado durante el reto: se pide el actual.
@@ -311,6 +321,11 @@ function save() {
       throw Error('conflict');
     }
     if(stored?.multiplayerHistory)state.multiplayerHistory=mergeMultiplayer(state.multiplayerHistory||[],stored.multiplayerHistory);
+    if (deviceDeliveries) {
+      const restored = deviceDeliveries.recover(state);
+      const written = deviceDeliveries.saveChanges(stored, state);
+      journalNotice(restored && written);
+    }
     const serialized=JSON.stringify(state);
     if(previous!==serialized){localStorage.setItem(KEY,serialized);localBaseline=serialized;schedulePortableSync();}
     storageOK = true;
@@ -352,6 +367,7 @@ async function syncPortable() {
 window.addEventListener('online',()=>schedulePortableSync(1000));
 // C27: un «Reto de la semana» que quedó a medias (página cerrada) se anota como abandonado.
 if (storageOK && activeProfile) {
+  if (deviceDeliveries) journalNotice(deviceDeliveries.recover(state));
   const lost = retoRecoverPending(state);
   if (lost) usageClose(lost.id, 'abandonada', {answered: lost.responses.length, activeMs: lost.clockMs ?? lost.responses.reduce((sum, r) => sum + (r.ms || 0), 0), now: null});
   usageSweep(state.usage, [state.current?.id]);
@@ -362,67 +378,117 @@ if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state
 function announce(text) {
   $("#announce").textContent = text;
 }
-let syncBusy = false, syncQueued = false;
+function classroomSyncContext() {
+  const link = state.classroom;
+  if (!activeProfile || state.profile !== activeProfile.id || !link?.enabled) return null;
+  return {profile: activeProfile.id, classId: link.classId, endpoint: link.endpoint, role: link.role, token: link.token,
+    available: navigator.onLine && storageOK && !localConflict, retryAt: link.retryAt, serverRetryAt: link.serverRetryAt};
+}
+const classroomQueue = createClassroomSyncQueue(classroomSyncContext, runClassroomExchange, displayQueuedDeliveries);
+function displayQueuedDeliveries() {
+  for (const button of main.querySelectorAll('button[data-send-record]')) {
+    const queued = classroomQueue.has(button.dataset.sendKind, button.dataset.sendRecord);
+    if (queued && !button.dataset.queueLabel) {
+      button.dataset.queueLabel = button.textContent;
+      button.textContent = 'En cola de envío…';
+      button.disabled = true;
+    } else if (!queued && button.dataset.queueLabel) {
+      button.textContent = button.dataset.queueLabel;
+      delete button.dataset.queueLabel;
+      button.disabled = false;
+    }
+  }
+}
+function refreshDeliveryControls() {
+  for (const container of main.querySelectorAll('[data-delivery-kind]')) {
+    const {deliveryKind: kind, deliveryId: id} = container.dataset;
+    const list = kind === 'retos' ? useEvidence(state, kind) : state[kind];
+    const record = list?.find(item => item.id === id);
+    if (record) container.outerHTML = deliveryControlHTML(state, kind, record);
+  }
+}
+main.addEventListener('click', event => {
+  const button = event.target.closest('button[data-send-record]');
+  if (!button) return;
+  if (!navigator.onLine) { announce('Sin conexión. La entrega sigue pendiente en este dispositivo.'); return; }
+  syncClassroom({manual: true, target: {kind: button.dataset.sendKind, id: button.dataset.sendRecord}});
+});
 function classroomHTML() {
   const link=state.classroom,teacherRole=activeProfile?.role==='teacher';
-  const pending=state.sessions.filter(s=>(s.assignment?deliveryStatus(state,s).stage!=='acknowledged':!link?.received?.includes(s.id))&&(!s.assignment||s.assignment.classId===link?.classId)).length;
-  return `<section class="panel"><h2>${teacherRole?'Mi aula y las tareas':'Compartir con mi docente'}</h2>${link?`<p>Aula vinculada: ${esc(new URL(link.endpoint).host)}. ${teacherRole?(link.enabled?'Consulta automática de informes habilitada.':'Conexión pausada; no se consultan informes automáticamente.'):`${pending} aventuras pendientes de confirmar.`}</p><p>${teacherRole?(link.lastSyncAt?'Última consulta del aula: '+esc(new Date(link.lastSyncAt).toLocaleString('es')):'Todavía sin consulta confirmada del aula.'):(link.lastReceipt?'Último acuse de entrega: '+esc(new Date(link.lastReceipt).toLocaleString('es')):'Todavía sin acuse de entrega guardado.')}</p><p role="status">${esc(link.error||'')}</p><div class="button-row"><button id="sync-now" class="primary" ${link.enabled?'':'disabled'}>${link.enabled?'Conectar ahora':'Conexión pausada'}</button>${!link.enabled?'<p>Para reanudar, vuelve a vincular la invitación del aula. Los informes conservados siguen disponibles.</p>':''}<button id="unlink-class" class="secondary">Desvincular</button></div>`:'<p>Importa una invitación entregada por la persona responsable del aula. Sin invitación, puedes seguir compartiendo los informes mediante archivos.</p>'}
+  const pending=link && !teacherRole ? studentDeliverySummary(state) : null;
+  return `<section class="panel"><h2>${teacherRole?'Mi aula y las tareas':'Compartir con mi docente'}</h2>${link?`<p>Aula vinculada: ${esc(new URL(link.endpoint).host)}. ${teacherRole?(link.enabled?'Consulta automática de informes habilitada.':'Conexión pausada; no se consultan informes automáticamente.'):`Pendientes de acuse: ${pending.sessions} aventuras, ${pending.retos} retos semanales, ${pending.rounds} rondas y ${pending.usage} registros de práctica.`}</p><p>${teacherRole?(link.lastSyncAt?'Última consulta del aula: '+esc(new Date(link.lastSyncAt).toLocaleString('es')):'Todavía sin consulta confirmada del aula.'):(link.lastReceipt?'Último acuse de entrega: '+esc(new Date(link.lastReceipt).toLocaleString('es')):'Todavía sin acuse de entrega guardado.')}</p><p role="status">${esc(link.error||'')}</p><div class="button-row"><button id="sync-now" class="primary" ${link.enabled?'':'disabled'}>${link.enabled?'Conectar ahora':'Conexión pausada'}</button>${!link.enabled?'<p>Para reanudar, vuelve a vincular la invitación del aula. Los informes conservados siguen disponibles.</p>':''}<button id="unlink-class" class="secondary">Desvincular</button></div>`:'<p>Importa una invitación entregada por la persona responsable del aula. Sin invitación, puedes seguir compartiendo los informes mediante archivos.</p>'}
   <details><summary>${link?'Cambiar invitación':'Vincular con un aula'}</summary><p>La invitación contiene una clave privada y el servidor de destino. Al confirmar, se enviarán automáticamente las aventuras y tareas asignadas completas de este perfil, con sus respuestas, ayudas, revisiones y notas opcionales, cuando el juego esté abierto y haya conexión. El control de talleres libres no detiene las entregas asignadas. No se enviarán contraseñas ni alias. Si registras escuela, grado, grupo y número de lista, se compartirán privadamente con tu docente.</p><label>Archivo de invitación<input id="class-invite" type="file" accept=".json,application/json"></label><p id="class-status" role="status"></p></details>
   ${taskListHTML(state,teacherRole)}
   ${teacherRole&&link?taskFormHTML(state):''}<p class="micro">La confirmación registra recepción técnica, no que el docente haya leído el informe. Las tareas versionadas mantienen sus condiciones de práctica; estos registros no son exámenes.</p></section>`;
 }
 // Persist delivery metadata before presenting it or starting a report POST.
 function persistClassroomMutation(id, snapshot, mutate) {
-  const current=activeProfile?.id===id?state:JSON.parse(localStorage.getItem(profileKey(id))||'null');
-  const a=current?.classroom,b=snapshot.classroom;
-  if(!a?.enabled||a.token!==b.token||a.classId!==b.classId||a.endpoint!==b.endpoint||a.role!==b.role)
-    throw Error('El vínculo del aula cambió durante la conexión.');
-  const candidate=structuredClone(current);
-  mutate(candidate);
+  const active = activeProfile?.id === id ? {state, baseline: localBaseline, conflict: localConflict} : null;
   try {
-    const stored=JSON.parse(localStorage.getItem(profileKey(id))||'null');
-    if(stored?.multiplayerHistory)candidate.multiplayerHistory=mergeMultiplayer(candidate.multiplayerHistory||[],stored.multiplayerHistory);
-    const serialized=JSON.stringify(candidate);
-    localStorage.setItem(profileKey(id),serialized);
-    // La escritura propia de la sincronización es la nueva base: no es un cambio de otra pestaña.
-    if(activeProfile?.id===id)localBaseline=serialized;
-  } catch {
-    if(activeProfile?.id===id){storageOK=false;storageWarning();}
-    throw Error('No se pudo guardar el estado de entrega. Conserva una copia; la recepción aún no queda confirmada en este dispositivo.');
+    const {candidate, serialized} = writeClassroomMutation(localStorage, profileKey(id), snapshot.classroom, mutate, active);
+    if (active) { state = candidate; localBaseline = serialized; storageOK = true; }
+    return candidate;
+  } catch (error) {
+    if (active && error.profileConflict) save(); // La ruta ordinaria conserva la rama en conflicto.
+    if (active && !error.profileConflict && !localConflict && error.name === 'QuotaExceededError') {
+      storageOK = false;
+      storageWarning();
+    }
+    throw error;
   }
-  if(activeProfile?.id===id){state=candidate;storageOK=true;}
-  return candidate;
 }
-async function syncClassroom() {
-  if(syncBusy){syncQueued=true;return;}
-  if(!activeProfile||!state.classroom?.enabled||!navigator.onLine||Date.now()<(state.classroom.retryAt||0))return;
+function syncClassroom(options = {}) {
+  const current = classroomSyncContext();
+  if (options.manual === true && (!current?.available || Date.now() < (current.serverRetryAt || 0)))
+    announce(state.classroom?.error || 'La entrega sigue en este dispositivo. Se requiere conexión con el aula.');
+  return classroomQueue.request(options);
+}
+async function runClassroomExchange(options) {
+  const manual = options.manual;
   const id=state.profile,snapshot=structuredClone(state);
-  syncBusy=true;
   try {
-    const result=await exchangeClassroom(snapshot,fetch,{onAttempt:event=>
+    const result=await exchangeClassroom(snapshot,fetch,{target:options.target, isolateRejected:manual, onAttempt:event=>
       persistClassroomMutation(id,snapshot,current=>applyDeliveryAttempt(current,event))});
-    if(result)persistClassroomMutation(id,snapshot,current=>applyExchange(current,result));
+    if (result) {
+      const applied = persistClassroomMutation(id,snapshot,current=>applyExchange(current,result));
+      if (deviceDeliveries) {
+        const confirmed = deviceDeliveries.recordReceipts(applied, result);
+        if (!confirmed && activeProfile?.id === id) journalNotice(false);
+      }
+    }
   }catch(e){
     if(activeProfile?.id===id&&state.classroom?.enabled&&state.classroom.token===snapshot.classroom.token&&state.classroom.classId===snapshot.classroom.classId&&state.classroom.endpoint===snapshot.classroom.endpoint&&state.classroom.role===snapshot.classroom.role){
-      state.classroom.error=e.message;state.classroom.retryAt=Date.now()+(e.retryAfter||60)*1000;save();
+      if (!localConflict && !e.profileConflict) {
+        try {
+          persistClassroomMutation(id, snapshot, current => {
+            const link = current.classroom;
+            link.error = e.message; link.retryAt = Date.now() + (e.retryAfter || 60) * 1000;
+            if ([429, 503].includes(e.status)) link.serverRetryAt = link.retryAt;
+          });
+        } catch { /* El vínculo o la copia local cambiaron mientras fallaba la red. */ }
+      }
+      if (manual) announce(e.message);
     }
   }
-  finally {syncBusy=false;if(activeProfile?.id===id&&['#docentes','#progreso','#aula'].includes(location.hash)&&!(location.hash==='#aula'&&main.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))){if(main.querySelector('#class-task[data-task-dirty="true"]')){const notice=main.querySelector('#task-preview-status');if(notice)notice.textContent='Consulta del aula terminada. Tu borrador se conserva; al publicar se comprobará la versión actual del aula. '+(state.classroom?.error||'');}else if(location.hash==='#docentes' && activeProfile?.role==='teacher') {
+  finally {if(activeProfile?.id===id&&['#docentes','#progreso','#aula'].includes(location.hash)&&!(location.hash==='#aula'&&main.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))){if(main.querySelector('#class-task[data-task-dirty="true"]')){const notice=main.querySelector('#task-preview-status');if(notice)notice.textContent='Consulta del aula terminada. Tu borrador se conserva; al publicar se comprobará la versión actual del aula. '+(state.classroom?.error||'');}else if(location.hash==='#docentes' && activeProfile?.role==='teacher') {
       const getContext=()=>JSON.stringify([activeProfile?.id,state.classroom?.classId,state.classroom?.endpoint,state.classroom?.role,location.hash]);
       refreshTeacherReading(main,{getContext,render:()=>render(false)});
-    }else render(false);}if(syncQueued){syncQueued=false;queueMicrotask(syncClassroom);}}
+    }else render(false);}
+    if (activeProfile?.id === id) refreshDeliveryControls();
+
+  }
 }
 function bindClassroom() {
   const taskPreview = bindTaskFields(main,{link:state.classroom,uid});
-  $('#sync-now')?.addEventListener('click',syncClassroom);
-  $('#unlink-class')?.addEventListener('click',()=>{delete state.classroom;save();render(false);});
+  $('#sync-now')?.addEventListener('click',()=>syncClassroom({manual:true}));
+  $('#unlink-class')?.addEventListener('click',()=>{classroomQueue.clear();delete state.classroom;save();render(false);});
   $('#class-invite')?.addEventListener('change',async e=>{
     try {
       const file=e.target.files[0];if(!file||file.size>10000)throw Error('Invitación demasiado grande.');
       const link=readInvitation(JSON.parse(await file.text()),activeProfile.role);
       if(!confirm(`¿Vincular este perfil con ${new URL(link.endpoint).origin}? Se compartirán los informes completos, las notas opcionales de las tareas asignadas y los datos escolares registrados con ese servidor. El control de talleres libres no detiene las entregas asignadas. La invitación es privada.`))return;
       if(state.classroom?.endpoint!==link.endpoint||state.classroom?.token!==link.token)state.cloudRevision=0;
-      state.classroom=link;save();render(false);syncClassroom();
+      classroomQueue.clear();state.classroom=link;save();render(false);syncClassroom();
     }catch(err){$('#class-status').textContent=err.message;}
   });
   main.querySelectorAll('#class-task,#class-task-legacy').forEach(form=>form.addEventListener('submit',async e=>{
@@ -452,7 +518,9 @@ function profilesScreen() {
 function enterProfile(p,s,navigate=true) {
   stopTimer(true);save();
   if(KEY && !storageOK)throw Error("No se pudo guardar el perfil anterior. Exporta una copia antes de cambiar.");
+  classroomQueue.clear();
   activeProfile=p;KEY=profileKey(p.id);state=s;portableConflict=false;localConflict=false;localConflictArchived=false;portableNotice='';localBaseline=localStorage.getItem(KEY);portableBaseRevision=portableAuth(localStorage,p.id)?.revision??null;resumeRequired=false;
+  if (deviceDeliveries) journalNotice(deviceDeliveries.recover(state));
   if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state.current.index]);
   sessionStorage.setItem('sendero.active',p.id);
   if(p.password)localStorage.removeItem(LAST_ACTIVE);else localStorage.setItem(LAST_ACTIVE,p.id);
@@ -534,11 +602,11 @@ function bindProfiles() {
     e.preventDefault();const form=e.currentTarget,b=form.querySelector('button');b.disabled=true;
     try {const f=new FormData(form),file=f.get('file');if(file.size>30*1024*1024)throw Error('El respaldo supera 30 MB.');const copy=await decryptBackup(JSON.parse(await file.text()),f.get('password'));
       if(!confirm(`¿Restaurar el perfil ${copy.profile.name}? Si ya existe, se reemplazará su estado con esta copia y cambiará su contraseña. Se conservará un registro local previo para recuperación técnica.`))return;
-      stopTimer(true);save();await restoreSnapshot(localStorage,copy,f.get('new-password'));activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');localStorage.removeItem(LAST_ACTIVE);render(false);$('#profile-message').textContent='Perfil recuperado. Entra con la nueva contraseña.';
+      stopTimer(true);save();await restoreSnapshot(localStorage,copy,f.get('new-password'));classroomQueue.clear();activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');localStorage.removeItem(LAST_ACTIVE);render(false);$('#profile-message').textContent='Perfil recuperado. Entra con la nueva contraseña.';
     }catch(err){$('#profile-message').textContent=err.message;}finally{b.disabled=false;}
   });
   $('#logout')?.addEventListener('click',()=>{
-    stopTimer(true);save();if(!storageOK)return;activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');render(false);
+    stopTimer(true);save();if(!storageOK)return;classroomQueue.clear();activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');render(false);
   });
   for(const id of ['create-profile','login-profile','edit-profile']) {
     $('#'+id)?.addEventListener('submit',async e=>{
@@ -654,7 +722,7 @@ async function loadRoster(group) {
   const key = group.endpoint + '/' + group.joinId;
   groupRoster = {key, status: 'loading'};
   try {
-    const r = await fetch(new URL('/groups/' + group.joinId, group.endpoint), {signal: AbortSignal.timeout(15000)});
+    const r = await fetch(new URL('/groups/' + group.joinId, group.endpoint), {redirect: 'error', signal: AbortSignal.timeout(15000)});
     if (r.status === 404) throw Error('Este enlace de grupo ya no existe. Pide a tu docente el enlace nuevo.');
     if (!r.ok) throw Error('El servidor del grupo no respondió.');
     const data = await r.json();
@@ -696,12 +764,12 @@ function bindGroupJoin() {
         const fresh0 = fresh(), p = createOpenProfile(localStorage, seatAlias(chosen), 'student', fresh0);
         enterProfile(p, fresh0, false);
       }
-      const r = await fetch(new URL('/groups/' + group.joinId + '/claim', group.endpoint), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seat: chosen.id, profile: state.profile}), signal: AbortSignal.timeout(15000)});
+      const r = await fetch(new URL('/groups/' + group.joinId + '/claim', group.endpoint), {redirect: 'error', method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seat: chosen.id, profile: state.profile}), signal: AbortSignal.timeout(15000)});
       if (r.status === 409) { groupRoster = null; render(false); $('#who-status') && ($('#who-status').textContent = 'Ese número ya lo eligió alguien. Si es el tuyo, avisa a tu docente.'); return; }
       if (!r.ok) throw Error('No se pudo entrar. Intenta otra vez.');
       const inv = await r.json();
       const link = readInvitation({schema: inv.schema, role: inv.role, classId: inv.classId, token: inv.token, endpoint: inv.endpoint || group.endpoint}, 'student');
-      state.cloudRevision = 0; state.classroom = link; save();
+      classroomQueue.clear();state.cloudRevision = 0; state.classroom = link; save();
       activeProfile = renameOpenProfile(localStorage, activeProfile.id, seatAlias(chosen)) || activeProfile;
       localStorage.removeItem('sendero.group'); groupRoster = null;
       announce('¡Listo! Eres el número ' + (chosen.list ?? '') + '.');
@@ -721,11 +789,11 @@ async function createGroup(name, studentsText, endpoint) {
     if (existing) { const r = await loginProfile(localStorage, existing.id, ''); enterProfile(r.profile, r.state, false); }
     else { const s0 = fresh(), p = createOpenProfile(localStorage, 'Docente', 'teacher', s0); enterProfile(p, s0, false); }
   }
-  const r = await fetch(origin + '/groups', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(group), signal: AbortSignal.timeout(20000)}).catch(() => { throw Error('No hay conexión. Crea el grupo cuando haya internet.'); });
+  const r = await fetch(origin + '/groups', {redirect: 'error', method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(group), signal: AbortSignal.timeout(20000)}).catch(() => { throw Error('No hay conexión. Crea el grupo cuando haya internet.'); });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Error(data.message || (r.status === 429 ? 'Hoy se crearon muchos grupos. Intenta mañana.' : 'No se pudo crear el grupo.'));
   const link = readInvitation({...data.teacher, endpoint: data.teacher.endpoint || origin}, 'teacher');
-  state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}};
+  classroomQueue.clear();state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}};
   state.groupNames = Object.fromEntries(local.map((s) => [s.list, s.name])); save();
   await syncClassroom();
   location.hash = '#aula'; render(false);
@@ -749,7 +817,7 @@ function bindJoin() {
       const invitation = await redeemJoinCode(form.elements.endpoint.value.trim(), code);
       if (state.profile !== profileId) return;
       const link = readInvitation(invitation, 'student');
-      state.cloudRevision = 0; state.classroom = link; save();
+      classroomQueue.clear();state.cloudRevision = 0; state.classroom = link; save();
       try { sessionStorage.removeItem('sendero.join'); } catch {}
       announce('Te uniste a tu grupo.');
       render(false); syncClassroom();
@@ -1019,7 +1087,7 @@ function finished() {
   if(s.taskProtocol===5)return assignedWorkshopFinishedHTML(s,storageOK&&KEY&&activeProfile);
   const r = summarize([s]);
   if(s.race)return raceFinishHTML(s,esc,activeProfile.name,state.adaptive[s.trail]?.level||s.race.level,TRAILS[s.trail].short,learningReviewHTML(s)+statsHTML(r)+fluencyHTML([s]));
-  return `<section class="celebration fade-in"><span class="eyebrow">Aventura completada</span>${s.race?competitionHTML(s,esc,activeProfile.name):s.trail !== "razonar" ? (s.assignment?`<div class="medal" aria-hidden="true">${s.questions.length}</div>`:raceHTML(7,8)) : '<div class="medal" aria-hidden="true">❋</div>'}<h1>${s.trail !== "razonar" ? "¡Llegaste a la meta!" : "¡Tu sendero florece!"}</h1><p>${esc(activeProfile?.name||"Estudiante")}, completaste ${s.questions.length} ejercicios. Aquí están tus resultados.</p>${s.race?`<div class="race-award"><strong>¡${raceStats(s).rank}.º lugar · ${raceStats(s).points} puntos!</strong><p>${raceStats(s).best} aciertos seguidos como mejor racha. Tu próxima carrera empieza en nivel ${state.adaptive[s.trail]?.level||1}.</p><small>Puntos de juego: 10 por reto completado + 5 por acierto inicial sin ayuda. Nunca pierdes puntos.</small></div>`:""}${s.assignment?`<section class="panel"><h2>${esc(s.assignment.title)} · versión ${s.assignmentVersion}</h2><p>${s.questions.length} respuestas registradas; completar no exige acertarlas todas. ${storageOK && KEY && activeProfile?'El cierre está guardado en este dispositivo.':'No se confirmó el guardado del cierre. Exporta una copia de tus resultados antes de salir.'} La recepción se consulta por separado en tu informe.</p>${![3,6].includes(s.taskProtocol)&&s.questions.at(-1).attempts.at(-1)!==s.questions.at(-1).answer?solutionHTML(s,s.questions.at(-1)):''}<a href="#progreso" class="secondary">Revisar la tarea y su recepción</a></section>`:''}${learningReviewHTML(s)}${statsHTML(r)}${s.trail !== "razonar" && s.trail !== "bases" ? fluencyHTML([s]) : ""}<div class="panel"><h3>Una semilla más para tu camino</h3><p>Llevas ${state.sessions.length} ${state.sessions.length === 1 ? "aventura completa" : "aventuras completas"}. Las pistas y los nuevos intentos también te ayudan a aprender.</p></div><div class="button-row"><button class="primary" id="play-again" data-trail="${s.trail}">${s.assignment?'Práctica libre ↗':'Otra aventura ↗'}</button><a class="secondary" href="#progreso">Ver mi progreso</a></div><a class="micro" href="#explorar">Explorar otro camino</a></section>`;
+  return `<section class="celebration fade-in"><span class="eyebrow">Aventura completada</span>${s.race?competitionHTML(s,esc,activeProfile.name):s.trail !== "razonar" ? (s.assignment?`<div class="medal" aria-hidden="true">${s.questions.length}</div>`:raceHTML(7,8)) : '<div class="medal" aria-hidden="true">❋</div>'}<h1>${s.trail !== "razonar" ? "¡Llegaste a la meta!" : "¡Tu sendero florece!"}</h1><p>${esc(activeProfile?.name||"Estudiante")}, completaste ${s.questions.length} ejercicios. Aquí están tus resultados.</p>${s.race?`<div class="race-award"><strong>¡${raceStats(s).rank}.º lugar · ${raceStats(s).points} puntos!</strong><p>${raceStats(s).best} aciertos seguidos como mejor racha. Tu próxima carrera empieza en nivel ${state.adaptive[s.trail]?.level||1}.</p><small>Puntos de juego: 10 por reto completado + 5 por acierto inicial sin ayuda. Nunca pierdes puntos.</small></div>`:""}${s.assignment?`<section class="panel"><h2>${esc(s.assignment.title)} · versión ${s.assignmentVersion}</h2><p>${s.questions.length} respuestas registradas; completar no exige acertarlas todas. ${storageOK && KEY && activeProfile?'El cierre está guardado en este dispositivo.':'No se confirmó el guardado del cierre. Exporta una copia de tus resultados antes de salir.'} La recepción se consulta por separado en tu informe.</p>${![3,6].includes(s.taskProtocol)&&s.questions.at(-1).attempts.at(-1)!==s.questions.at(-1).answer?solutionHTML(s,s.questions.at(-1)):''}${deliveryControlHTML(state,'sessions',s)}<a href="#progreso" class="secondary">Revisar la tarea y su recepción</a></section>`:''}${learningReviewHTML(s)}${statsHTML(r)}${s.trail !== "razonar" && s.trail !== "bases" ? fluencyHTML([s]) : ""}<div class="panel"><h3>Una semilla más para tu camino</h3><p>Llevas ${state.sessions.length} ${state.sessions.length === 1 ? "aventura completa" : "aventuras completas"}. Las pistas y los nuevos intentos también te ayudan a aprender.</p></div><div class="button-row"><button class="primary" id="play-again" data-trail="${s.trail}">${s.assignment?'Práctica libre ↗':'Otra aventura ↗'}</button><a class="secondary" href="#progreso">Ver mi progreso</a></div><a class="micro" href="#explorar">Explorar otro camino</a></section>`;
 }
 function render(persistState = true) {
   // Una ronda de Río rápido en curso no se reconstruye por una sincronización o un evento ajeno.
@@ -1099,10 +1167,16 @@ function render(persistState = true) {
   if(route==='reto')bindReto(main,retoContext());
   if(route==='progreso'){const retos=retoHistoryHTML(state);if(retos)main.insertAdjacentHTML('beforeend',retos);
     $('#export-use')?.addEventListener('click',()=>{const report=useReport();try{validateUseReport(report);download('sendero-retos-y-uso.json',JSON.stringify(report,null,2),'application/json');}catch(error){announce('No se pudo preparar el archivo: '+error.message);}});}
+  if (route === 'progreso' && activeProfile?.role === 'student' && state.classroom) {
+    const deliveries = (state.sessions || []).filter(s => s.assignment?.classId === state.classroom.classId);
+    if (deliveries.length) main.insertAdjacentHTML('beforeend', '<section class="panel"><h2>Entrega de mis tareas</h2>' +
+      deliveries.slice().reverse().map(s => '<div><strong>' + esc(s.assignment.title) + ' · versión ' +
+        esc(s.assignmentVersion) + '</strong>' + deliveryControlHTML(state, 'sessions', s) + '</div>').join('') + '</section>');
+  }
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',division:'División',tablas20:'Tablas ampliadas'};
     const recent=state.rounds.slice(-6).reverse();
-    main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${r.result.solved} aciertos${r.assignment?' · tarea':''}</p></div><span class="pill">${r.result.rank}º</span></div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
+    main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${r.result.solved} aciertos${r.assignment?' · tarea':''}</p></div><span class="pill">${r.result.rank}º</span>${r.assignment?deliveryControlHTML(state,'rounds',r):''}</div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
     $('#export-rounds').addEventListener('click',()=>download('sendero-rondas.json',JSON.stringify({schema:ROUND_REPORT_SCHEMA,profile:state.profile,rounds:state.rounds},null,2),'application/json'));
   }
   if(route==='grupo')bindGroupJoin();
@@ -1257,6 +1331,7 @@ function render(persistState = true) {
   if(route==='mision')bindMission(main,state,{save,render:()=>render(false),download,sound:tone});
   const cloudProfileId=activeProfile?.id;
   bindCloud(main,activeProfile,state,{save,render:()=>render(false),enter:enterProfile,download,sync:syncClassroom,isCurrent:()=>activeProfile?.id===cloudProfileId});
+  displayQueuedDeliveries();
   bindProfiles();
   bindRaceSettings();
   startTimer();

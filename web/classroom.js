@@ -10,9 +10,10 @@ import {
   mergeMultiplayer,
 } from "./multiplayer-records.js";
 import {validateRoundReport, mergeRounds} from './arcade.js';
-import {validateUseReport, validUsage, mergeById, USE_REPORT_SCHEMA} from './usage.js';
+import {validateUseReport, validUsage, mergeById, useEvidence, USE_REPORT_SCHEMA} from './usage.js';
 import {retoSendable, validRetoRecord} from './reto-run.js';
 import {retoGroupOptions} from './reto.js';
+import {useOutbox} from './use-outbox.js';
 export const DELIVERY_ATTEMPT_SCHEMA = "sendero.delivery-attempt.v1";
 export const ROUND_REPORT_SCHEMA = "sendero.round-report.v1";
 const deliveryTime = (value) => typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
@@ -123,6 +124,11 @@ export async function classroomRequest(link, path, body, fetcher = fetch) {
               : "El aula no pudo confirmar la operación. Se reintentará al volver a conectar.",
     );
     error.status = r.status;
+    if (r.status === 403) {
+      // A denied classroom credential applies to the whole channel. Keep its evidence for a later connection.
+      const denial = typeof r.json === 'function' ? await r.json().catch(() => ({})) : {};
+      error.accessDenied = ['profile', 'role', 'origin', 'membership'].includes(denial?.error);
+    }
     error.retryAfter = [429, 503].includes(r.status)
       ? Math.min(
           86400,
@@ -136,7 +142,176 @@ export async function classroomRequest(link, path, body, fetcher = fetch) {
     throw Error("Respuesta demasiado grande.");
   return JSON.parse(text);
 }
-export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}) {
+function deliveryIds(link, kind, result) {
+  if (kind === 'rounds') return link['rounds' + result] || [];
+  return link['use' + result]?.[kind] || [];
+}
+
+export function classroomUseStatus(state, kind, id) {
+  const link = state.classroom;
+  if (!link || link.role !== 'student') return {stage: 'unlinked', receivedAt: null};
+  if (kind === 'sessions') {
+    const session = state.sessions?.find(entry => entry.id === id && entry.profile === state.profile);
+    if (!session) return {stage: 'pending', receivedAt: null};
+    if (session.assignment && session.assignment.classId !== link.classId) return {stage: 'unlinked', receivedAt: null};
+    const receipt = confirmationFor(state, session);
+    if (receipt) return {stage: 'acknowledged', receivedAt: receipt.receivedAt};
+    return {stage: 'pending', receivedAt: null};
+  }
+  const accepted = deliveryIds(link, kind, 'Received').includes(id);
+  const refused = deliveryIds(link, kind, 'Rejected').includes(id);
+  // Older clients wrote every ID in a refused batch as both received AND rejected.
+  if (accepted && refused && !link.evidenceReceiptVersion) return {stage: 'pending', receivedAt: null};
+  if (refused) return {stage: 'rejected', receivedAt: null};
+  return accepted
+    ? {stage: 'acknowledged', receivedAt: link.evidenceReceiptTimes?.[kind]?.[id] || null}
+    : {stage: 'pending', receivedAt: null};
+}
+
+const evidenceKey = item => item.kind + ':' + item.record.id;
+
+function isolatedEvidence(link, path) {
+  const keys = new Set(link.evidenceIsolation?.[path] || []);
+  if (!link.evidenceReceiptVersion) {
+    for (const kind of path === '/rounds' ? ['rounds'] : ['retos', 'usage']) {
+      const received = new Set(deliveryIds(link, kind, 'Received'));
+      for (const id of deliveryIds(link, kind, 'Rejected')) if (received.has(id)) keys.add(kind + ':' + id);
+    }
+  }
+  return keys;
+}
+
+// A normal connection sends one batch per channel. An explicit send can retry smaller
+// batches immediately, up to eight requests per channel. There is no retry loop on a single item.
+async function deliverEvidence(link, path, items, fetcher, immediate) {
+  const rounds = path === '/rounds';
+  const isolated = isolatedEvidence(link, path);
+  const pending = items.filter(item => isolated.has(evidenceKey(item))).map(item => [item]);
+  const regular = items.filter(item => !isolated.has(evidenceKey(item)));
+  if (regular.length) pending.push(regular);
+  const accepted = [], rejected = [];
+  let remaining = immediate ? 8 : 1;
+  while (remaining > 0 && pending.length) {
+    remaining--;
+    const batch = pending.shift();
+    const records = kind => batch.filter(item => item.kind === kind).map(item => item.record);
+    const profile = batch[0].record.profile;
+    const report = rounds
+      ? {schema: ROUND_REPORT_SCHEMA, profile, rounds: records('rounds')}
+      : {schema: USE_REPORT_SCHEMA, profile, retos: records('retos'), usage: records('usage')};
+    (rounds ? validateRoundReport : validateUseReport)(report);
+    let receipt;
+    try { receipt = await classroomRequest(link, path, report, fetcher); }
+    catch (error) {
+      if (error.accessDenied || (error.status !== 400 && error.status !== 403)) throw error;
+      if (batch.length === 1) {
+        isolated.delete(evidenceKey(batch[0]));
+        rejected.push(batch[0]);
+      } else {
+        for (const item of batch) isolated.add(evidenceKey(item));
+        const middle = Math.ceil(batch.length / 2);
+        pending.unshift(batch.slice(0, middle), batch.slice(middle));
+      }
+      continue;
+    }
+    const kinds = rounds ? ['rounds'] : ['retos', 'usage'];
+    if (receipt?.profile !== profile || receipt.classId !== link.classId || !kinds.every(kind => {
+      const ids = rounds ? receipt.accepted : receipt.accepted?.[kind];
+      const sent = records(kind);
+      return Array.isArray(ids) && ids.length === sent.length && new Set(ids).size === ids.length
+        && sent.every(record => ids.includes(record.id));
+    })) throw Error('El acuse del aula no coincide con los registros enviados.');
+    const receivedAt = deliveryTime(receipt.receivedAt) ? receipt.receivedAt : null;
+    for (const item of batch) {
+      isolated.delete(evidenceKey(item));
+      accepted.push({...item, receivedAt});
+    }
+  }
+  return {accepted, rejected, isolated: [...isolated]};
+}
+
+function recordEvidenceResult(result, path, delivery) {
+  const ids = (items, kind) => items.filter(item => item.kind === kind).map(item => item.record.id);
+  if (path === '/rounds') {
+    if (delivery.accepted.length) result.roundsReceived = ids(delivery.accepted, 'rounds');
+    if (delivery.rejected.length) result.roundsRejected = ids(delivery.rejected, 'rounds');
+  } else {
+    for (const [field, items] of [['useReceived', delivery.accepted], ['useRejected', delivery.rejected]]) {
+      if (items.length) result[field] = {retos: ids(items, 'retos'), usage: ids(items, 'usage')};
+    }
+  }
+  (result.evidenceIsolation ||= {})[path] = delivery.isolated;
+  const times = result.evidenceReceiptTimes ||= {};
+  for (const kind of (path === '/rounds' ? ['rounds'] : ['retos', 'usage'])) {
+    times[kind] = Object.fromEntries(delivery.accepted
+      .filter(item => item.kind === kind && item.receivedAt)
+      .map(item => [item.record.id, item.receivedAt]));
+  }
+}
+
+// Manual deliveries belong to one open profile and one classroom credential. The
+// queue is process-local. Payloads and confirmed receipts live in the normal stores.
+export function createClassroomSyncQueue(getContext, exchange, changed = () => {}) {
+  let scope = null, running = null;
+  const waiting = [];
+  const sameScope = (a, b) => !!a && !!b && a.profile === b.profile &&
+    a.classId === b.classId && a.endpoint === b.endpoint && a.role === b.role && a.token === b.token;
+  const sameIntent = (a, b) => a.manual === b.manual &&
+    a.target?.kind === b.target?.kind && a.target?.id === b.target?.id;
+  function clear() {
+    scope = null;
+    waiting.length = 0;
+    changed();
+  }
+  function context() {
+    const current = getContext();
+    if (!sameScope(scope, current)) {
+      waiting.length = 0;
+      // A new object distinguishes leaving and reentering with an identical invitation.
+      scope = current && {profile: current.profile, classId: current.classId,
+        endpoint: current.endpoint, role: current.role, token: current.token};
+    }
+    return current;
+  }
+  function has(kind, id) {
+    const matches = task => task?.scope === scope && task.target?.kind === kind && task.target.id === id;
+    return !!scope && sameScope(scope, getContext()) && (matches(running) || waiting.some(matches));
+  }
+  async function request(options = {}) {
+    const current = context();
+    if (!current || !current.available) { changed(); return; }
+    const manual = options.manual === true;
+    const target = manual && options.target ? {kind: options.target.kind, id: options.target.id} : null;
+    const intent = {scope, manual, target};
+    // An automatic wake during an exchange may represent additional local work.
+    if (!(manual && running?.scope === scope && sameIntent(running, intent)) &&
+        !waiting.some(task => sameIntent(task, intent))) waiting.push(intent);
+    changed();
+    if (running) return;
+    while (waiting.length) {
+      const active = context();
+      if (!active?.available || !waiting.length) break;
+      // Manual work stays FIFO. Regular online/interval wakes coalesce behind it.
+      const manualIndex = waiting.findIndex(task => task.manual);
+      const index = manualIndex < 0 ? 0 : manualIndex;
+      const next = waiting[index];
+      const retryAt = Math.max(active.serverRetryAt || 0, next.manual ? 0 : active.retryAt || 0);
+      if (Date.now() < retryAt) break;
+      waiting.splice(index, 1);
+      running = next;
+      try { await exchange({manual: next.manual, target: next.target}); }
+      finally {
+        running = null;
+        const latest = context();
+        if (next.manual && next.scope === scope && latest.serverRetryAt > Date.now()) waiting.unshift(next);
+        changed();
+      }
+    }
+  }
+  return {request, clear, has};
+}
+
+export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isolateRejected = false, retryRejected = false, target = null} = {}) {
   if (onAttempt!==undefined && typeof onAttempt!=="function") throw Error("onAttempt debe ser una función de persistencia.");
   const link = state.classroom;
   if (!link?.enabled) return null;
@@ -165,7 +340,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
     } catch (error) {
       if (error.retryAfter > 60) throw error;
     }
-  const extra = {};
+  const extra = link.role === 'student' ? {evidenceReceiptVersion: 1} : {};
   if (link.role === "student" && capabilities.includes("enrollment")) {
     const enrollment = normalizeEnrollment(state.enrollment),
       stamp = JSON.stringify(enrollment);
@@ -318,7 +493,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       at: new Date().toISOString(),
     };
   }
-  if (link.includeMultiplayer && capabilities.includes("multiplayer")) {
+  if (!target && link.includeMultiplayer && capabilities.includes("multiplayer")) {
     const pending = (state.multiplayerHistory || [])
       .filter((r) => r.schema!==LIVE_RECORD&&!isServerLiveId(r.id)&&!link.multiplayerReceived?.includes(r.id))
       .slice(0, 1);
@@ -345,58 +520,34 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       extra.multiplayerReceived = receipt.accepted;
     }
   }
-  if (capabilities.includes("rounds-v1")) {
-    // Rondas de Río rápido: todas las asignadas y, si el aula comparte la práctica, también las libres.
-    const pendingRounds = (state.rounds || [])
-      .filter((r) => r.profile === state.profile && !link.roundsReceived?.includes(r.id)
-        && (r.assignment ? r.assignment.classId === link.classId : link.includeRounds !== false))
-      .slice(0, 4);
-    if (pendingRounds.length) {
-      const report = { schema: ROUND_REPORT_SCHEMA, profile: state.profile, rounds: pendingRounds };
-      validateRoundReport(report);
-      let receipt;
-      try { receipt = await classroomRequest(link, "/rounds", report, fetcher); }
-      catch (error) {
-        // Un rechazo de contenido no debe bloquear la entrega de las demás evidencias.
-        if (error.status !== 400 && error.status !== 403) throw error;
-        receipt = null;
-        extra.roundsReceived = pendingRounds.map((r) => r.id);
-        extra.roundsRejected = pendingRounds.map((r) => r.id);
-      }
-      if (receipt) {
-        if (receipt.profile !== state.profile || receipt.classId !== link.classId || !Array.isArray(receipt.accepted)
-            || pendingRounds.some((r) => !receipt.accepted.includes(r.id)))
-          throw Error("La recepción de rondas no coincide.");
-        extra.roundsReceived = receipt.accepted;
-      }
+  const pickDue = (kind, records, limit, include, prepare = record => record) => {
+    const confirmed = new Set(deliveryIds(link, kind, 'Received'));
+    const refused = new Set(deliveryIds(link, kind, 'Rejected'));
+    const selected = [];
+    for (const entry of records) {
+      const id = entry.id;
+      if (target?.kind === kind && target.id !== id) continue;
+      const legacyOverlap = !link.evidenceReceiptVersion && confirmed.has(id) && refused.has(id);
+      if (!legacyOverlap && (confirmed.has(id) || (refused.has(id) && !retryRejected && target?.kind !== kind))) continue;
+      const record = prepare(entry);
+      if (record.profile === state.profile && include(record)) selected.push({kind, record});
+      if (selected.length === limit) break;
     }
+    return selected;
+  };
+  if ((!target || target.kind === 'rounds') && capabilities.includes("rounds-v1")) {
+    const items = pickDue('rounds', state.rounds || [], 4,
+      record => record.assignment ? record.assignment.classId === link.classId : link.includeRounds !== false);
+    if (items.length) recordEvidenceResult(extra, '/rounds', await deliverEvidence(link, '/rounds', items, fetcher, isolateRejected));
   }
-  if (capabilities.includes("use-v1")) {
-    // C27 · Retos de la semana (también los abandonados) y registro de partidas con contexto técnico grueso.
-    const sent = link.useReceived || { retos: [], usage: [] };
-    const retos = (state.retos || []).map((r) => retoSendable(r, state.profile)).filter((r) => !sent.retos.includes(r.id) && validRetoRecord(r)).slice(0, 4);
-    const usage = (state.usage || []).filter((u) => u.profile === state.profile && !sent.usage.includes(u.id) && validUsage(u)).slice(0, 20);
-    if (retos.length || usage.length) {
-      const report = validateUseReport({ schema: USE_REPORT_SCHEMA, profile: state.profile, retos, usage });
-      let receipt;
-      try { receipt = await classroomRequest(link, "/use", report, fetcher); }
-      catch (error) {
-        // Un rechazo de contenido no debe bloquear la entrega de las demás evidencias.
-        if (error.status !== 400 && error.status !== 403) throw error;
-        receipt = null;
-        extra.useReceived = { retos: retos.map((r) => r.id), usage: usage.map((u) => u.id) };
-        extra.useRejected = extra.useReceived;
-      }
-      if (receipt) {
-        if (receipt.profile !== state.profile || receipt.classId !== link.classId || !Array.isArray(receipt.accepted?.retos) || !Array.isArray(receipt.accepted?.usage)
-            || retos.some((r) => !receipt.accepted.retos.includes(r.id)) || usage.some((u) => !receipt.accepted.usage.includes(u.id)))
-          throw Error("La recepción del informe de uso no coincide.");
-        extra.useReceived = { retos: receipt.accepted.retos, usage: receipt.accepted.usage };
-      }
-    }
+  if ((!target || target.kind === 'retos' || target.kind === 'usage') && capabilities.includes("use-v1")) {
+    const retos = target?.kind === 'usage' ? [] : pickDue('retos', useEvidence(state, 'retos'), 4, validRetoRecord, record => retoSendable(record, state.profile));
+    const usage = target?.kind === 'retos' ? [] : pickDue('usage', useEvidence(state, 'usage'), 20, validUsage);
+    const items = [...retos, ...usage];
+    if (items.length) recordEvidenceResult(extra, '/use', await deliverEvidence(link, '/use', items, fetcher, isolateRejected));
   }
   let projectReceived = [];
-  if (link.includeProjects && capabilities.includes("projects")) {
+  if (!target && link.includeProjects && capabilities.includes("projects")) {
     const pendingProjects = (state.workshopHistory || [])
       .filter((p) => !link.projectReceived?.includes(p.id))
       .slice(0, paged ? 1 : 5000);
@@ -417,8 +568,9 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
       projectReceived = receipt.accepted;
     }
   }
-  const pending = state.sessions
-    .filter((s) => (!s.assignment ? !link.received?.includes(s.id) : !confirmationFor(state,s))
+  const pending = (target && target.kind !== 'sessions' ? [] : state.sessions)
+    .filter((s) => (target?.kind !== 'sessions' || s.id === target.id)
+      && ((s.assignment || target?.kind === 'sessions') ? !confirmationFor(state,s) : !link.received?.includes(s.id))
       && (!s.assignment || s.assignment.classId === link.classId))
     .slice(0, paged ? 4 : 5000);
   if (!pending.length)
@@ -471,6 +623,45 @@ export function importMultiplayerCopies(state,incoming){
   state.teacherMultiplayer=merged;
   return merged;
 }
+function applyEvidenceReceipts(state, result) {
+  const link = state.classroom;
+  if (link.evidenceReceiptVersion && !result.evidenceIsolation) return;
+  if (!link.evidenceReceiptVersion) {
+    link.evidenceIsolation = {'/rounds': [...isolatedEvidence(link, '/rounds')], '/use': [...isolatedEvidence(link, '/use')]};
+  }
+  const times = link.evidenceReceiptTimes ||= {};
+  for (const kind of ['rounds', 'retos', 'usage']) {
+    const received = new Set(deliveryIds(link, kind, 'Received'));
+    const rejected = new Set(deliveryIds(link, kind, 'Rejected'));
+    if (!link.evidenceReceiptVersion) {
+      for (const id of rejected) {
+        if (received.delete(id)) rejected.delete(id);
+      }
+    }
+    for (const id of deliveryIds(result, kind, 'Rejected')) if (!received.has(id)) rejected.add(id);
+    for (const id of deliveryIds(result, kind, 'Received')) { received.add(id); rejected.delete(id); }
+    if (kind === 'rounds') {
+      link.roundsReceived = [...received];
+      link.roundsRejected = [...rejected];
+    } else {
+      const box = useOutbox(state);
+      if (box) box[kind] = box[kind].filter(record => !received.has(record.id));
+      // Keep all receipts for records still present in the device. In particular, a
+      // long offline queue must not cause a recent, already-confirmed record to be sent again.
+      const recentCount = kind === 'retos' ? 400 : 800;
+      const kept = new Set([...received].slice(-recentCount));
+      for (const record of useEvidence(state, kind)) kept.add(record.id);
+      (link.useReceived ||= {retos: [], usage: []})[kind] = [...received].filter(id => kept.has(id));
+      (link.useRejected ||= {retos: [], usage: []})[kind] = [...rejected].filter(id => kept.has(id));
+    }
+    const keepTimes = new Set(kind === 'rounds' ? (state.rounds || []).map(record => record.id) : deliveryIds(link, kind, 'Received'));
+    times[kind] = Object.fromEntries(Object.entries({...times[kind], ...result.evidenceReceiptTimes?.[kind]})
+      .filter(([id, at]) => keepTimes.has(id) && received.has(id) && deliveryTime(at)));
+  }
+  Object.assign(link.evidenceIsolation ||= {}, result.evidenceIsolation || {});
+  link.evidenceReceiptVersion = 1;
+}
+
 export function applyExchange(state, result) {
   if (!result) return;
   // Reject incomplete student acknowledgements before changing any state or cursor.
@@ -512,24 +703,13 @@ export function applyExchange(state, result) {
     state.teacherRounds = mergeRounds(state.teacherRounds || [], result.rounds).rounds;
   if (Number.isSafeInteger(result.roundCursor) && result.roundCursor >= 0)
     state.classroom.roundCursor = result.roundCursor;
-  if (result.roundsRejected)
-    state.classroom.roundsRejected = [...new Set([...(state.classroom.roundsRejected || []), ...result.roundsRejected])];
-  if (result.roundsReceived)
-    state.classroom.roundsReceived = [...new Set([...(state.classroom.roundsReceived || []), ...result.roundsReceived])];
+  if (result.evidenceReceiptVersion) applyEvidenceReceipts(state, result);
   if (result.retoOptions !== undefined) state.classroom.retoOptions = result.retoOptions;
   if (result.use) {
     state.teacherRetos = mergeById(state.teacherRetos || [], result.use.retos).list;
     state.teacherUsage = mergeById(state.teacherUsage || [], result.use.usage).list.slice(-5000);
   }
   if (Number.isSafeInteger(result.useCursor) && result.useCursor >= 0) state.classroom.useCursor = result.useCursor;
-  if (result.useReceived) {
-    const old = state.classroom.useReceived || { retos: [], usage: [] };
-    state.classroom.useReceived = { retos: [...new Set([...old.retos, ...result.useReceived.retos])].slice(-400), usage: [...new Set([...old.usage, ...result.useReceived.usage])].slice(-800) };
-  }
-  if (result.useRejected) {
-    const old = state.classroom.useRejected || { retos: [], usage: [] };
-    state.classroom.useRejected = { retos: [...new Set([...old.retos, ...result.useRejected.retos])].slice(-400), usage: [...new Set([...old.usage, ...result.useRejected.usage])].slice(-800) };
-  }
   if (result.projects)
     state.teacherProjects = mergedProjects;
   if (result.students) state.classroom.students = result.students;
@@ -565,8 +745,12 @@ export function applyExchange(state, result) {
   }
   if(result.teacherConfirmations)state.teacherConfirmations={...(state.teacherConfirmations||{}),...result.teacherConfirmations};
   state.classroom.lastSyncAt = result.at;
-  if (result.received?.length && (!deliveryTime(state.classroom.lastReceipt)
-      || Date.parse(state.classroom.lastReceipt)<=Date.parse(result.at))) state.classroom.lastReceipt = result.at;
+  const receiptTimes = Object.values(result.evidenceReceiptTimes || {}).flatMap(times => Object.values(times));
+  if (result.received?.length) receiptTimes.push(result.at);
+  for (const at of receiptTimes) {
+    if (deliveryTime(at) && (!deliveryTime(state.classroom.lastReceipt) || Date.parse(state.classroom.lastReceipt) < Date.parse(at)))
+      state.classroom.lastReceipt = at;
+  }
   if (result.sessions)
     state.teacher = mergedTeacher;
   if (result.received)
