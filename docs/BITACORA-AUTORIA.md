@@ -199,6 +199,9 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - **Confirma** los dos puntos pendientes de la ficha: «Correcto en ambos puntos.»
 - **Propone al margen** la traducción de Sendero a cinco lenguas indígenas con un paquete de traducciones automáticas preparado aparte, y pide evaluarlo. La evaluación está en `EVALUACION-LENGUAS-20261211.md`; la decisión es suya.
 
+- Autorización de la fusión y publicación de la web 0.29.2: «Fusiona ahora» (11 de diciembre, 20:34).
+- **Sobre las lenguas, argumenta contra la evaluación:** la traducción tiene muchos errores y muchos permanecerían aun con revisión, pero «la población indígena que no habla español es la que menos posibilidades tiene de adquirir educación. Un poco de ayuda es mejor que ninguna. El aprendizaje imperfecto es mejor que ningún aprendizaje en absoluto.» Publicar permitiría recibir retroalimentación para mejorar, con un aviso sobre los posibles fallos de lenguaje. «Limitar el acceso a tics de aprendizaje porque no han sido lo suficientemente perfeccionadas es un daño en sí mismo. Las oposiciones con respecto a su uso, les corresponden, en primera instancia a los usuarios.»
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

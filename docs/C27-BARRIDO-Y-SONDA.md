@@ -1,6 +1,6 @@
 # C27 · Identidad y medición — primera entrega
 
-Web 0.29.2 (rama `claude/c27-identidad-y-medicion`, sin publicar). El autor arrancó C27 el 11 de diciembre de 2026 con dos indicaciones: resolver en el ciclo lo que fuera factible hacer bien, y probar cada juego de varias maneras: «¿revisaste que TODOS los botones, de todas las secciones funcionen?».
+Web 0.29.2, publicada el 11 de diciembre de 2026 con autorización del autor («Fusiona ahora»). El autor arrancó C27 el 11 de diciembre de 2026 con dos indicaciones: resolver en el ciclo lo que fuera factible hacer bien, y probar cada juego de varias maneras: «¿revisaste que TODOS los botones, de todas las secciones funcionen?».
 
 La respuesta era no. Hasta esta fecha se habían probado los juegos con recorridos dirigidos y con tres niños simulados, pero nadie había pulsado sistemáticamente cada control de cada sección. Esta entrega construye esa prueba, corrige lo que encontró y deja la sonda especificada para decisión del autor.
 

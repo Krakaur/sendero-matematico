@@ -21,13 +21,13 @@ Límites conocidos del inventario: no se recuperaron las imágenes de cuatro tur
 
 ## 2. Estado verificado al corte
 
-- **Publicado:** web 0.29.1, con la fusión de `claude/c27-tarjeta-y-sonda` en `main` autorizada por el autor el 11 de diciembre («Si, fusiona.»). Corrige tres hallazgos de la auditoría externa de ese día (`docs/AUDITORIA-20261211-RESPUESTA.md`). La 0.29.0 (C26) quedó en `1c3dcf2`. Los identificadores de cada despliegue y sus verificaciones están en las lecturas de cuotas de la sesión.
+- **Publicado:** web 0.29.2, con la fusión de `claude/c27-identidad-y-medicion` en `main` autorizada por el autor el 11 de diciembre («Fusiona ahora»). Corrige el botón «Quitar» para lugares libres, encontrado por el barrido de controles. Versiones anteriores del día: 0.29.0 (C26, `1c3dcf2`) y 0.29.1 (auditoría externa, `68d17c4`). Los identificadores de cada despliegue están en las lecturas de cuotas de la sesión.
 - **Servidor del aula:** Worker `sendero-aula`; `/health` responde `{"service":"sendero-aula","version":4,"enabled":true}`. D1 `sendero-aula-db` con migraciones 0001 a 0008; la 0.29.1 no agrega migraciones.
 - **Lo que falta, en una sola lista:** `docs/PENDIENTES.md`.
-- **C27 en curso** (rama `claude/c27-identidad-y-medicion`, web 0.29.2 sin publicar): barrido de todos los controles (`tools/qa-botones/`), corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Detalle en `docs/C27-BARRIDO-Y-SONDA.md`. La sonda espera cinco decisiones del autor (`docs/FICHA-SONDA-v1.md`).
-- **Pruebas:** 392 pruebas Node (391 aprobadas, 1 omitida por diseño).
+- **C27 en curso:** primera entrega publicada en la 0.29.2 (`docs/C27-BARRIDO-Y-SONDA.md`). La ficha del «Reto de la semana» está cerrada (`docs/FICHA-SONDA-v1.md`) y es lo siguiente por construir, en modalidad «solo». Evaluación del paquete de lenguas en `docs/EVALUACION-LENGUAS-20261211.md`.
+- **Pruebas:** 393 pruebas Node (392 aprobadas, 1 omitida por diseño).
 - **Cuotas de Cloudflare:** plan Workers Free. Lecturas antes y después de cada corrida en `qa-private/c25-2026-12-11/cuotas.md` (carpeta privada de la sesión en la nube; no está en el repositorio).
-- **Ramas vivas:** `main` (0.29.1). Las ramas `claude/c26-*` y `claude/c27-tarjeta-y-sonda` están fusionadas hasta ese punto; C27 continúa en una rama nueva a partir de `main`.
+- **Ramas vivas:** `main` (0.29.2). Las ramas `claude/c26-*` y `claude/c27-tarjeta-y-sonda` están fusionadas hasta ese punto; C27 continúa en una rama nueva a partir de `main`.
 - **Checkout local de la laptop:** según el expediente de Codex, está en `4565c51` (0.19.0). **Antes de trabajar: `git fetch --all` y `git pull`.**
 - **Repositorio:** público, licencia MIT, 0 estrellas, 0 forks, 0 observadores. Autores de commits: «Hans Krakaur» (82, etapa Codex) y «Claude» (27). Sin patrones de secretos en el historial.
 
