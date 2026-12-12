@@ -202,6 +202,15 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - Autorización de la fusión y publicación de la web 0.29.2: «Fusiona ahora» (11 de diciembre, 20:34).
 - **Sobre las lenguas, argumenta contra la evaluación:** la traducción tiene muchos errores y muchos permanecerían aun con revisión, pero «la población indígena que no habla español es la que menos posibilidades tiene de adquirir educación. Un poco de ayuda es mejor que ninguna. El aprendizaje imperfecto es mejor que ningún aprendizaje en absoluto.» Publicar permitiría recibir retroalimentación para mejorar, con un aviso sobre los posibles fallos de lenguaje. «Limitar el acceso a tics de aprendizaje porque no han sido lo suficientemente perfeccionadas es un daño en sí mismo. Las oposiciones con respecto a su uso, les corresponden, en primera instancia a los usuarios.»
 
+- **Lenguas, decisión:** queda en pausa. «Ya que tengamos una versión más madura, actualizo las databases e implemento una revisión, a fondo corrigiendo esos errores, solo para someterlos a tu inspección.» Sobre las cuatro condiciones propuestas: «Apruebo, enfáticamente, los 4 señalamientos, no hay que olvidarlos.»
+
+### 11 de diciembre de 2026, noche · Paso 1 del reto en una conversación nueva [C]
+
+- **Continuidad:** el autor reinicia el trabajo en una conversación nueva con el handover del repositorio y un archivo aparte de datos operativos, y pide arrancar «el paso 1: la pantalla del «Reto de la semana» en modalidad «solo»». Reitera: «No fusiones a `main` sin mi autorización.»
+- **Señal breve por omisión:** confirmada. A la pregunta de si la señal breve al responder queda activada por omisión, eligió la opción «Sí, por omisión».
+- Autorización de la fusión y publicación de la web 0.30.0: a la pregunta de fusionar ahora o seguir con el paso 2, eligió «Fusionar y publicar ya» y escribió «Publica» (11 de diciembre, 21:26).
+- Queda pendiente de su decisión la elección del nivel mientras no exista la colocación (`C27-BARRIDO-Y-SONDA.md`, sección 7). Es propuesta del asistente, no decisión suya.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

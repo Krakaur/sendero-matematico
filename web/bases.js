@@ -129,6 +129,23 @@ export function makeBasesQuestion(level, rng = Math.random, avoid = null) {
   return {a, b, answer, level: lv, kind, options, attempts: [], hint: false, solutionShown: false, activeMs: 0, timingProtocol: 1, timingInterrupted: false};
 }
 
+// C27 · Un reto de un tipo concreto, para formas con composición fija (el «Reto de la semana»).
+// `accept(a, b, answer)` permite exigir, por ejemplo, que cruce una decena. Devuelve null si no hay
+// ese tipo en el nivel o si la condición no se cumple tras muchos intentos.
+export function makeBasesOfKind(level, kind, rng = Math.random, accept = () => true) {
+  const lv = int(level, 1, 4) ? level : 1, limit = BASES_LIMITS[lv - 1];
+  const r = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  const rows = menu(lv, r).filter(([k]) => k === kind);
+  for (let tries = 0; rows.length && tries < 400; tries++) {
+    const [a, b] = rows[Math.floor(rng() * rows.length)][2](), answer = basesAnswer(kind, a, b);
+    if (!accept(a, b, answer)) continue;
+    const options = optionsFor(kind, a, b, answer, limit, rng);
+    if (options.length !== 4) continue;
+    return {a, b, answer, level: lv, kind, options};
+  }
+  return null;
+}
+
 export function validBasesQuestion(q) {
   if (!q || !BASES_KINDS.includes(q.kind) || !int(q.level, 1, 4) || !int(q.a, 0, 100) || !int(q.b, 0, 100)) return false;
   const limit = BASES_LIMITS[q.level - 1], answer = basesAnswer(q.kind, q.a, q.b);
@@ -226,8 +243,16 @@ function frames(filled, total) {
 
 // Dibujo del reto. Sólo usa números ya validados: no interpola texto ajeno.
 export function basesStageHTML(q) {
-  const {a, b, kind} = q;
-  if (!validBasesQuestion(q)) return '';
+  return validBasesQuestion(q) ? basesDrawingHTML(q) : '';
+}
+
+// C27 · El mismo dibujo para los retos que se responden escribiendo y no traen opciones (el «Reto de la
+// semana»). Valida sólo lo que el dibujo usa: tipo, nivel y números enteros coherentes con la respuesta.
+export function basesDrawingHTML(q) {
+  const {a, b, kind} = q || {};
+  if (!BASES_KINDS.includes(kind) || !int(q.level, 1, 4) || !int(a, 0, 100) || !int(b, 0, 100) || q.answer !== basesAnswer(kind, a, b)) return '';
+  if (kind === 'falta' && (b % 5 !== 0 || a >= b || b - a > 9)) return '';
+  if (kind === 'formar' && b > 9) return '';
   if (kind === 'contar') return `<div class="bases-stage seeds" role="img" aria-label="Semillas para contar">${frames(a, a)}</div>`;
   if (kind === 'falta') {
     // Las decenas completas se muestran como barras; sólo la última decena queda en casillas.

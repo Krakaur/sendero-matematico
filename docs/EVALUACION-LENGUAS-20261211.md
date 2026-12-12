@@ -43,3 +43,11 @@ Ruta sugerida, fuera de C27:
 4. Integrar sólo después de la revisión, como opción que se activa a propósito y rotulada como versión preliminar.
 5. Requisito técnico previo: sacar los textos del código (previsto en C29). Un diccionario por texto exacto se rompe con cada cambio de redacción.
 6. Más adelante, audio grabado por hablantes para las consignas.
+
+## Respuesta del autor y acuerdo
+
+El autor objetó la opinión anterior: la población indígena que no habla español es la que menos acceso tiene a la educación; un poco de ayuda es mejor que ninguna; publicar permite recibir correcciones; y las objeciones al uso corresponden en primera instancia a los usuarios. El argumento se aceptó: la comparación pertinente no es con una buena traducción, sino con un texto que el niño no entiende. Se retira la recomendación de esperar a una revisión previa por hablantes como condición.
+
+Quedan cuatro condiciones, que el autor aprobó, para que la ayuda lo sea: las cifras no cambian; las dos lenguas a la vista; un canal para corregir; y que la opción se elija a propósito y diga lo que es. Están en `PENDIENTES.md`.
+
+El 11 de diciembre el autor dejó la integración en pausa hasta contar con una versión más madura del juego. Antes de integrarla actualizará las bases de traducción y hará una revisión a fondo de los errores, para someterlas a inspección.

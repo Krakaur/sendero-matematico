@@ -27,6 +27,7 @@ import {newRace,raceStats,raceLevel,rivalEffort,competitionHTML,CHALLENGES} from
 import {CIRCUITS} from './circuit.js';
 import {learningReviewHTML,mathSupportHTML} from './learning-review.js';
 import {basesPrompt,basesSpeech,basesExplanation,basesStageHTML} from './bases.js';
+import {retoEntryHTML,retoHTML,bindReto,retoActive,disposeReto,retoRecoverPending,retoHistoryHTML} from './reto-view.js';
 import {RiverMotion} from "./race-motion.js";
 import {RiverAudio} from "./race-audio.js";
 import {raceFinishHTML} from "./race-finish.js";
@@ -185,6 +186,15 @@ function rioContext() {
     rerender: () => render(false),
   };
 }
+function retoContext() {
+  // La sincronización puede reemplazar el objeto de estado durante el reto: se pide el actual.
+  return {
+    getState: () => state, save, reducedMotion, version: VERSION, announce, rerender: () => render(false),
+    profile: () => activeProfile?.id || null,
+    sound: (event) => riverAudio.play(event, state.sound, state.effectsVolume ?? .65),
+    narrate: (text, onEnd) => narrate(text, onEnd),
+  };
+}
 function openAssignedTask(task) {
   if (isGameRoundTask(task)) { queueAssignedRound(task); if (location.hash === '#rapido') render(false); else location.hash = '#rapido'; return; }
   begin(task.trail, false, task);
@@ -318,6 +328,8 @@ async function syncPortable() {
   }finally{portableBusy=false;}
 }
 window.addEventListener('online',()=>schedulePortableSync(1000));
+// C27: un «Reto de la semana» que quedó a medias (página cerrada) se anota como abandonado.
+if (storageOK && activeProfile) retoRecoverPending(state);
 if (!storageOK) storageWarning();
 else save();
 if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state.current.index]);
@@ -720,7 +732,7 @@ function bindJoin() {
 }
 function home() {
   const total = state.sessions.length;
-  return `${joinPanel()}${activeProfile?.role !== 'teacher' && !state.classroom?.enabled ? '<p class="teacher-entry"><a href="#aula">¿Eres docente? Crea tu grupo ↗</a></p>' : ''}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section><section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><span class="eyebrow">NUEVO · 60 SEGUNDOS</span><h2 id="rio-entry-title">Río rápido</h2><p>La operación va en tu canoa. Las respuestas flotan hacia ti. Cada acierto te impulsa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
+  return `${joinPanel()}${activeProfile?.role !== 'teacher' && !state.classroom?.enabled ? '<p class="teacher-entry"><a href="#aula">¿Eres docente? Crea tu grupo ↗</a></p>' : ''}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section>${retoEntryHTML(state)}<section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><span class="eyebrow">NUEVO · 60 SEGUNDOS</span><h2 id="rio-entry-title">Río rápido</h2><p>La operación va en tu canoa. Las respuestas flotan hacia ti. Cada acierto te impulsa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
     TRAILS,
   )
     .map(
@@ -986,6 +998,7 @@ function finished() {
 function render(persistState = true) {
   // Una ronda de Río rápido en curso no se reconstruye por una sincronización o un evento ajeno.
   if (location.hash === '#rapido' && rioActive()) return;
+  if (location.hash === '#reto' && retoActive()) return;
   flushReflection?.();flushReflection=null;
   reportReconciliationCache.clear();
   cancelLaunch();
@@ -1019,6 +1032,7 @@ function render(persistState = true) {
   $('#profile-switch').setAttribute('aria-label', activeProfile ? 'Perfil activo: '+activeProfile.name+'. Cambiar perfil' : 'Entrar o crear perfil');
   document.body.classList.toggle('arcade-playing', route === 'jugar' && !!state.current && state.current.trail !== 'razonar');
   if (route !== 'rapido') disposeRio();
+  if (route !== 'reto') disposeReto();
   document.body.classList.toggle('rio-playing', route === 'rapido');
   document.body.classList.toggle('regatta-results',route==='logro' && !!state.sessions.at(-1)?.race);
   document.body.classList.toggle('race-preparing',route==='jugar' && needsRaceStart(state.current));
@@ -1036,6 +1050,7 @@ function render(persistState = true) {
       mision: () => missionHTML(state),
       logro: finished,
       rapido: () => rioHTML(state),
+      reto: () => retoHTML(state),
       grupo: groupJoinHTML,
       aula: () => aulaHTML(state, activeProfile?.role === 'teacher'),
     }[route] || home
@@ -1055,6 +1070,8 @@ function render(persistState = true) {
   if(route==='jugar'){fitRaceStage();scheduleRaceFit();}
   document.body.classList.toggle('project-active',!!main.querySelector('.project-game'));
   if(route==='rapido')bindRio(main,state,rioContext());
+  if(route==='reto')bindReto(main,retoContext());
+  if(route==='progreso'){const retos=retoHistoryHTML(state);if(retos)main.insertAdjacentHTML('beforeend',retos);}
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',division:'División',tablas20:'Tablas ampliadas'};
     const recent=state.rounds.slice(-6).reverse();
@@ -1576,14 +1593,14 @@ async function offline() {
   }
   const cached = async () => {
     if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-bases-c26`);
+    const cache = await caches.open(`sendero-${VERSION}-reto-c27`);
     const files = [
       "./teacher-reading-state.js",
       "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
       "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
       "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js","./reasoning-support.js","./buffered-reflection.js","./teaching-insights.js","./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
       "./index.html",
-      "./app.js",
+      "./app.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css",
       "./core.js",
       "./style.css",
       "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js", "./music.js",

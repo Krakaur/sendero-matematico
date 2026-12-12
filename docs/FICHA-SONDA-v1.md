@@ -1,6 +1,6 @@
 # Ficha del «Reto de la semana» (sonda de seguimiento) · versión 1
 
-Estado: **especificación cerrada con el autor el 11 de diciembre de 2026.** Sustituye al borrador 0. Nada está construido todavía.
+Estado: **especificación cerrada con el autor el 11 de diciembre de 2026.** Sustituye al borrador 0. Construido hasta ahora: el generador de formas y el cálculo de resultados (`web/reto.js`), y la pantalla en modalidad «solo» (`web/reto-view.js`, `web/reto-run.js`), con pruebas. Faltan la colocación, el envío, las opciones desde el panel, el papel y las otras modalidades.
 
 ## Qué cambió respecto del borrador 0 y por qué
 
@@ -69,7 +69,7 @@ Contar colecciones llega a 20 en esta versión. Con semillas más pequeñas agru
 
 ## 7. Formas paralelas
 
-Cada semana se genera una forma con una semilla (nivel, semana): misma matriz, sin retos repetidos dentro de la forma y sin repetir el de la misma posición de la semana anterior. La equivalencia entre formas es un supuesto de construcción; se comprobará con el ensayo simulado de C29 y en el piloto.
+Cada semana se genera una forma con una semilla (nivel, semana): misma matriz, sin retos repetidos dentro de la forma y sin repetir el de la misma posición de la semana anterior. En N1 los números llegan sólo a 10 y no hay 48 retos distintos: en la forma larga algunos se repiten; es un límite del nivel, no un defecto de la semilla. La equivalencia entre formas es un supuesto de construcción; se comprobará con el ensayo simulado de C29 y en el piloto.
 
 ## 8. Respuesta
 
@@ -128,4 +128,4 @@ Muchas respuestas por niño mejoran la resolución de cada trayectoria; no convi
 
 ## Acuerdos de cierre
 
-El autor confirmó el 11 de diciembre: la explicación al terminar como valor por omisión, con la inmediata como opción; y construir primero la modalidad «solo» con marca personal, y después rivales virtuales y equipo. La señal breve al responder se añadió por su observación sobre cómo retroalimentan los juegos de referencia; queda sujeta a su visto bueno.
+El autor confirmó el 11 de diciembre: la explicación al terminar como valor por omisión, con la inmediata como opción; y construir primero la modalidad «solo» con marca personal, y después rivales virtuales y equipo. La señal breve al responder se añadió por su observación sobre cómo retroalimentan los juegos de referencia; el autor la confirmó como valor por omisión el 11 de diciembre, al autorizar la web 0.30.0.

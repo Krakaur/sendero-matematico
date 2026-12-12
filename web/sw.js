@@ -1,5 +1,5 @@
-const VERSION = "0.29.2";
-const CACHE = `sendero-${VERSION}-bases-c26`;
+const VERSION = "0.30.0";
+const CACHE = `sendero-${VERSION}-reto-c27`;
 const FILES = [
   "./arcade.js",
   "./arcade-view.js",
@@ -16,7 +16,7 @@ const FILES = [
   "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js", "./reasoning-support.js", "./buffered-reflection.js", "./teaching-insights.js", "./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
   "./",
   "./index.html", "./docentes.html",
-  "./style.css", "./research-notice.js", "./research-notice.css", "./terminos.html", "./legal-texts.js", "./condiciones.txt", "./privacidad.txt", "./research-export.js", "./bases.js", "./hojas.html", "./hojas.js", "./hojas.css",
+  "./style.css", "./research-notice.js", "./research-notice.css", "./terminos.html", "./legal-texts.js", "./condiciones.txt", "./privacidad.txt", "./research-export.js", "./bases.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css", "./hojas.html", "./hojas.js", "./hojas.css",
   "./regatta.css", "./race-art.js", "./race-audio.js", "./music.js",
   "./race-finish.js",
   "./race-start.js", "./race-start.css",
