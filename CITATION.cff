@@ -3,7 +3,7 @@ message: "Si utilizas este software, cita la versión concreta."
 type: software
 title: "Sendero: práctica matemática con funcionamiento sin conexión"
 version: 0.31.0
-date-released: 2026-12-11
+date-released: 2026-12-12
 authors:
   - family-names: "Krakaur Floranes"
     given-names: "Dirk Hans"

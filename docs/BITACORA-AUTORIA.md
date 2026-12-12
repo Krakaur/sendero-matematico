@@ -211,6 +211,11 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - Autorización de la fusión y publicación de la web 0.30.0: a la pregunta de fusionar ahora o seguir con el paso 2, eligió «Fusionar y publicar ya» y escribió «Publica» (11 de diciembre, 21:26).
 - **Nivel y sonido del reto:** tras la publicación, sobre que el nivel lo elija la persona adulta (por omisión, nivel 1) y que la señal sólo suene si el sonido general está encendido: «Nivel y sonido están bien como dices, por default.» (11 de diciembre, 21:52). Autoriza seguir con el paso 2 y la colocación: «Ok, adelante.»
 
+### 12 de diciembre de 2026 · Publicación del paso 2 [C]
+
+- **Autorización de la web 0.31.0:** a la pregunta «¿Fusiono la rama `claude/c27-identidad-y-medicion` a `main` y publico la web 0.31.0, con la migración 0009 de la base del aula y el aviso de privacidad versión 2026-12-12 tal como está redactado?», el autor respondió: «Fusiono» (12 de diciembre, 07:30). La respuesta cubre las tres cosas que la pregunta nombraba: la fusión, la migración y el texto del aviso.
+- El borrador del aviso de privacidad lo redactó el asistente; el autor lo aprobó en esos términos como responsable del tratamiento.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

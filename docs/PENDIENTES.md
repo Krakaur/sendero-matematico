@@ -8,7 +8,7 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 
 - **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`) y pantalla en modalidad «solo» (web 0.30.0; `C27-BARRIDO-Y-SONDA.md`, sección 7). Confirmado por el autor: la señal breve por omisión, que el nivel lo elija la persona adulta (por omisión, nivel 1) y que el sonido del reto dependa del sonido general. Falta, en este orden:
   1. ~~Pantalla del reto en modalidad «solo».~~ Hecho y publicado (0.30.0).
-  2. ~~Guardado y envío: formato nuevo de informes, con partidas abandonadas y contexto técnico; colocación.~~ Hecho en rama, **sin publicar** (0.31.0 preparada; `C27-BARRIDO-Y-SONDA.md`, sección 8). Para publicar: autorización del autor, migración 0009 y su lectura del aviso de privacidad modificado. Queda aplicar la forma del grado al inicio y al final (ficha, sección 13).
+  2. ~~Guardado y envío: formato nuevo de informes, con partidas abandonadas y contexto técnico; colocación.~~ Hecho y publicado (0.31.0, con la migración 0009; `C27-BARRIDO-Y-SONDA.md`, sección 8). Queda aplicar la forma del grado al inicio y al final (ficha, sección 13).
   3. Opciones de la docente (reloj, corrección) y gráfica por serie en el panel.
   4. Forma en papel y rúbrica oral provisional.
   5. Rivales virtuales y equipo.
@@ -16,9 +16,9 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.
-- ~~Registro de partidas abandonadas y contexto técnico grueso.~~ Hecho en rama para caminos, Río rápido y reto. Faltan talleres, misiones y «Jugar juntos», y los cuadros por segundo y el tiempo entre toque y respuesta.
+- ~~Registro de partidas abandonadas y contexto técnico grueso.~~ Hecho (0.31.0) para caminos, Río rápido y reto. Faltan talleres, misiones y «Jugar juntos», y los cuadros por segundo y el tiempo entre toque y respuesta.
 - Canal de investigación, por el que el autor descarga las series de los códigos autorizados.
-- Aviso de privacidad: borrador en rama (versión 2026-12-12) con el registro de uso, los datos técnicos y la mención de servidores fuera de México. Falta la lectura del autor; habrá que volver a tocarlo con el canal de investigación.
+- ~~Aviso de privacidad con el registro de uso, los datos técnicos y la mención de servidores fuera de México.~~ Publicado (versión 2026-12-12), aprobado por el autor. Habrá que volver a tocarlo con el canal de investigación.
 
 ## C28 · Lectura de los datos
 

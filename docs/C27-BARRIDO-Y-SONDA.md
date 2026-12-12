@@ -120,9 +120,7 @@ Detalle de lo confirmado y propuesta aún sin confirmar:
 
 ## 8. Tercera entrega: guardado y envío del reto, registro de uso y colocación
 
-En la rama `claude/c27-identidad-y-medicion`, **sin publicar**. Versión preparada: 0.31.0. Paso 2 de los cinco, más la colocación de la ficha (sección 13). El autor autorizó seguir el 11 de diciembre («Ok, adelante»).
-
-**Publicar esta entrega requiere tres cosas del autor:** su autorización expresa; saber que incluye la **migración 0009** de la base del aula (una tabla nueva, sin tocar las existentes); y leer el **aviso de privacidad modificado**, que cambia de versión y volverá a mostrarse a quien ya lo aceptó.
+Web 0.31.0, publicada el 12 de diciembre de 2026 con autorización del autor («Fusiono»), que cubrió la fusión, la **migración 0009** de la base del aula (una tabla nueva, sin tocar las existentes) y el **aviso de privacidad versión 2026-12-12**, que vuelve a mostrarse a quien ya había aceptado el anterior. Paso 2 de los cinco, más la colocación de la ficha (sección 13). El autor autorizó construirlo el 11 de diciembre («Ok, adelante»).
 
 ### Formato nuevo de informes: `sendero.informe-uso.v1`
 
@@ -159,7 +157,7 @@ En «Para la docente o la familia», «Buscar el nivel»: forma propia de 24 ret
 
 No construido: aplicar al inicio y al final la forma que corresponde al grado (ficha, sección 13), que depende del grado anotado por la docente.
 
-### Aviso de privacidad (borrador para lectura del autor)
+### Aviso de privacidad (redactado por el asistente, aprobado por el autor)
 
 Versión nueva `2026-12-12` en `web/privacidad.txt` y `web/condiciones.txt` (sólo cambia la versión de las condiciones). Tres cambios en el aviso: (1) en el dispositivo se guarda el registro de partidas empezadas con datos técnicos generales; (2) al unirse a un grupo también viajan el reto de la semana, el registro de partidas y esos datos técnicos, con la lista de categorías y la aclaración de que no se registra el modelo ni un identificador; (3) los proveedores operan servidores fuera de México. La frase del aviso inicial pasa a «sólo viajan tu número de lista, tus resultados y datos generales del dispositivo». `web/terminos.html` describe lo mismo.
 
