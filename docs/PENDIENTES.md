@@ -4,6 +4,11 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 ## C27 · Identidad y medición
 
+Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles, corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Falta:
+
+- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada: primero la modalidad «solo» con marca personal; rivales virtuales y equipo después.
+- Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
+
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.
 - Registro de partidas abandonadas y contexto técnico grueso.
@@ -24,7 +29,7 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 ## Después
 
 - Segundo grado como camino aparte.
-- Fase 2 de pruebas con varios modelos y dispositivos. El autor pidió «pruebas múltiples para ver que no persistan bugs» antes de invitar a compañeros de posgrado; se propuso adelantarla al cierre de C27, pendiente de su confirmación.
+- Fase 2 de pruebas con varios modelos y dispositivos, después de actualizar la APK (decisión del autor). Antes de invitar a compañeros de posgrado.
 - Con el desarrollo ya maduro: revisión docente del banco y piloto.
 
 ## Aceptado de la auditoría del 11 de diciembre, para C27–C28
@@ -39,7 +44,9 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 ## Gestiones y decisiones abiertas
 
-- **Zenodo, hojas y guía docente.** Autorizado por el autor («ok. podemos actualizarlo después»). Falta que indique la afiliación institucional y si la descripción declara la asistencia de IA.
+- **Lenguas indígenas.** El autor propuso integrar traducciones automáticas a cinco lenguas. Evaluación y ruta sugerida en `EVALUACION-LENGUAS-20261211.md`; falta su decisión.
+- **Zenodo, hojas y guía docente.** Autorizado por el autor, sin afiliación institucional y con la declaración de IA y la bitácora adjuntas (`PROTOCOLO-DE-PUBLICACION.md`). Falta que lea los tres PDF y confirme, porque el registro es permanente.
+- **Pruebas múltiples.** Decisión del autor: sólo después de actualizar la APK, y eso sólo después de terminar de configurar bien los juegos.
 - **INDAUTOR.** Sin decidir. Elementos: el registro es declarativo; se sugirió registrar la versión que cierre C29 y consultar antes a un especialista por el criterio de la Suprema Corte sobre obras generadas con IA (Amparo Directo 6/2025) y por la titularidad si el proyecto se vincula con la UdG.
 - **IMPI.** Marca y diseño industrial, cuando la interfaz se estabilice.
 - **Copia local en la laptop del autor.** Seguía en la 0.19.0; requiere `git pull`.
@@ -47,6 +54,8 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 ## Defectos conocidos sin corregir
 
-- En teléfono apaisado (640×360), con respuesta escrita, el botón Comprobar queda fuera de la vista después de un error (existe desde antes de la 0.28.0).
+- Durante una ronda de Río rápido no se puede apagar el sonido: el botón queda tapado, aunque el teclado llega a él.
+- Falta revisar qué ve un estudiante cuando la docente lo quita del grupo (el servidor le responde 401).
+- El barrido de controles no llenó formularios ni cubrió contenido aleatorio, y dejó en cola el segundo nivel de las secciones de docente y de estudiante en grupo.
 - Hallazgos de la fase 1 de pruebas: informes recibidos sin identificar y sin CSV (R01, R02); pestaña Docentes larga y con jerga (R09, R10); demás detalles en `C25-PRIVACIDAD-RED-Y-BETA.md`.
 - Sin probar: teléfono físico, Firefox, WebKit y lector de pantalla.

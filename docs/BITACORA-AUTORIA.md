@@ -168,10 +168,39 @@ Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando 
 - **Repositorio:** informa que no hay colaboradores, llaves ni webhooks ajenos.
 - **DOI:** confirma el plan («Va, adelante.»): citar el DOI de concepto, primer DOI del programa al cerrar C29, ninguna publicación formal antes.
 - **Hojas y guía docente en Zenodo:** «ok. podemos actualizarlo después.»
-- **Piloto:** gestionar una escuela es «difícil en vacaciones, no tengo capital social para ello en este momento»; hay compañeros de posgrado que podrían interesarse, «pero debemos de hacer prueba múltiples para ver que no persistan bugs».
+- **Piloto:** gestionar una escuela no es viable por ahora, en periodo de vacaciones; podría invitarse a compañeros de posgrado, «pero debemos de hacer prueba múltiples para ver que no persistan bugs».
 - **INDAUTOR:** pregunta si conviene registrar en esta etapa y si el registro debe repetirse con versiones posteriores.
 
 - Autorización de la fusión y publicación de la web 0.29.1: «Si, fusiona.» (11 de diciembre, 16:16). El autor pide no olvidar los pendientes y los enumera; quedan asentados en `PENDIENTES.md`.
+
+### 11 de diciembre de 2026 · Arranque de C27 y reglas de publicación [C]
+
+- **Arranque:** «Arranca C27. Soluciona, en este mismo ciclo, lo que veas factible, de realizar bien, con tu esfuerzo actual y carga de trabajo del ciclo, lo que sea posible de los pendientes.»
+- **Afiliación:** el registro en Zenodo no lleva afiliación institucional; «es un proyecto independiente».
+- **Pruebas múltiples:** «Solo después de actualizar el APK, y eso, solo después de terminar de configurar bien los juegos.»
+- **Exigencia de prueba:** «Cada juego debe de probarse de múltiples maneras: ¿revisaste que TODOS los botones, de todas las secciones funcionen? o es un detalle que podría haber permanecido oculto, un bug persistente.» Hasta esa fecha no se había hecho un barrido exhaustivo de controles; se construye en C27.
+- **Declaración de IA:** «es importante acompañarla de mi bitácora, en un archivo adjunto, que señale mi participación crítica, en cada release.» Se asienta como regla en `PROTOCOLO-DE-PUBLICACION.md`.
+
+### 11 de diciembre de 2026 · Crítica del autor al borrador de la sonda [C]
+
+El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La versión 1 adopta sus criterios.
+
+- **Corrige una atribución:** el borrador decía que él había objetado el límite de tiempo. «¿Cuándo sugerí yo esto?» Lo que objetó fue la dificultad de tres cifras bajo tiempo, no el reloj.
+- **Propósito del proyecto:** «La idea de esta iniciativa surge del planteamiento de llevar la tecnología, enfoques, ventajas de la pedagogía del norte global sin la comercialización, mercantilización y las barreras del lenguaje.»
+- **Criterio de fondo:** «Si la población tiene dificultades de aprendizaje, hay que tomar todas las medidas necesarias para facilitarlo, pero eso no significa poner un techo a priori, un handicap.» Y sobre el reloj: «la solución no es disminuir la exigencia, sino ampliar el rango de la misma. Permitir que ganen aunque solo puedan contestar 4 preguntas correctas en 3 a 8 minutos.»
+- **Lo debatible, configurable:** reloj «en default como "Activado", pero con libertad para que el profesor (o el padre) lo quite»; competencia en tres modalidades, «el niño solo como opción por default»; corrección configurable, porque «"Entrenar" es parte del proceso de aprendizaje» y «si no das feedback, el niño tampoco tiene apoyo para razonar». «Lo correcto es permitir que el usuario decida.»
+- **Advertencia de uso:** un módulo no gamificado, en la dinámica del aula, se convierte en tarea. La versión 1 lo presenta como reto con marca personal.
+- **Acepta:** respuesta escrita con teclado en pantalla; interrupciones, puntuación, registro y colocación por 20 de 24 (provisional); rúbrica oral de la docente «de manera provisional»; el límite de contar hasta 20 en esta versión, con la observación de que semillas más pequeñas permitirían contar más.
+- **Pregunta de control:** si se revisó cómo puntúa Arcademics. No se había revisado; se consultó entonces.
+
+### 11 de diciembre de 2026 · Cierre de la ficha y propuesta de lenguas [C]
+
+- **Corrige un dato:** el asistente afirmó, a partir de una reseña, que los juegos de referencia retroalimentan al terminar la partida. El autor precisa que durante el juego hay dos sonidos breves, uno para el error y otro para el acierto, y que el avance en la competencia también informa. La ficha incorpora una señal breve al responder.
+- **Confirma** los dos puntos pendientes de la ficha: «Correcto en ambos puntos.»
+- **Propone al margen** la traducción de Sendero a cinco lenguas indígenas con un paquete de traducciones automáticas preparado aparte, y pide evaluarlo. La evaluación está en `EVALUACION-LENGUAS-20261211.md`; la decisión es suya.
+
+- Autorización de la fusión y publicación de la web 0.29.2: «Fusiona ahora» (11 de diciembre, 20:34).
+- **Sobre las lenguas, argumenta contra la evaluación:** la traducción tiene muchos errores y muchos permanecerían aun con revisión, pero «la población indígena que no habla español es la que menos posibilidades tiene de adquirir educación. Un poco de ayuda es mejor que ninguna. El aprendizaje imperfecto es mejor que ningún aprendizaje en absoluto.» Publicar permitiría recibir retroalimentación para mejorar, con un aviso sobre los posibles fallos de lenguaje. «Limitar el acceso a tics de aprendizaje porque no han sido lo suficientemente perfeccionadas es un daño en sí mismo. Las oposiciones con respecto a su uso, les corresponden, en primera instancia a los usuarios.»
 
 ## Mantenimiento
 

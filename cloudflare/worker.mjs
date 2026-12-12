@@ -392,7 +392,8 @@ export default {
           who.room,
         );
         // Historial de vínculos: perfiles que tuvo antes cada código, con el motivo de la liberación.
-        const links = await all("SELECT code,profile,released_at,reason FROM seat_links WHERE room=? ORDER BY seq LIMIT 400", who.room);
+        // Si un grupo acumulara más de 400 cambios, se conservan los más recientes (auditoría O09).
+        const links = (await all("SELECT code,profile,released_at,reason FROM seat_links WHERE room=? ORDER BY seq DESC LIMIT 400", who.room)).reverse();
         const previous = (code) => links.filter((l) => l.code === code).map((l) => ({ profile: l.profile, releasedAt: l.released_at, reason: l.reason }));
         return respond({
           group: await first("SELECT name,join_id AS joinId FROM rooms WHERE id=?", who.room),
@@ -498,7 +499,9 @@ export default {
         require(validId(data.id));
         if(liveEnabled(env)) {
           const access=await first("SELECT hash FROM access WHERE room=? AND id=? AND role='student'",who.room,data.id);
-          if(access){
+          // C27: un lugar que nadie ha tomado guarda «pending:…» en vez de una huella de acceso. No tiene
+          // presencia en la sala en vivo que cortar, y la sala rechazaba esa huella: quitarlo fallaba con 503.
+          if(access&&/^[a-f0-9]{64}$/.test(access.hash)){
             const stub=env.CLASSROOM_RACE.get(env.CLASSROOM_RACE.idFromName(who.room));
             const fenced=await stub.fetch(new Request('https://live.internal/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({principal:{classroom:who.room,role:who.role,profile:null,hash},command:'revoke',data:{hash:access.hash}})}));
             require(fenced.ok,503,'revocation_fence_unavailable');
