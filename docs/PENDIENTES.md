@@ -9,7 +9,7 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 - **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada. Hecho: generador de formas y resultados (`web/reto.js`) y pantalla en modalidad «solo» (web 0.30.0; `C27-BARRIDO-Y-SONDA.md`, sección 7). Confirmado por el autor: la señal breve por omisión, que el nivel lo elija la persona adulta (por omisión, nivel 1) y que el sonido del reto dependa del sonido general. Falta, en este orden:
   1. ~~Pantalla del reto en modalidad «solo».~~ Hecho y publicado (0.30.0).
   2. ~~Guardado y envío: formato nuevo de informes, con partidas abandonadas y contexto técnico; colocación.~~ Hecho y publicado (0.31.0, con la migración 0009; `C27-BARRIDO-Y-SONDA.md`, sección 8). Queda aplicar la forma del grado al inicio y al final (ficha, sección 13).
-  3. ~~Opciones de la docente (reloj, corrección) y gráfica por serie en el panel.~~ Hecho en rama, **sin publicar** (0.32.0 preparada; `C27-BARRIDO-Y-SONDA.md`, sección 9). Para publicar: autorización del autor; incluye la migración 0010.
+  3. ~~Opciones de la docente (reloj, corrección) y gráfica por serie en el panel.~~ Hecho y publicado (0.32.0, con la migración 0010; `C27-BARRIDO-Y-SONDA.md`, sección 9).
   4. Forma en papel y rúbrica oral provisional.
   5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).

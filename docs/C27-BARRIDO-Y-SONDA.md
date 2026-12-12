@@ -180,9 +180,7 @@ Versión nueva `2026-12-12` en `web/privacidad.txt` y `web/condiciones.txt` (só
 
 ## 9. Cuarta entrega: opciones del grupo y gráfica por serie
 
-En la rama `claude/c27-identidad-y-medicion`, **sin publicar**. Versión preparada: 0.32.0. Paso 3 de los cinco. El autor autorizó construirlo el 12 de diciembre («ok, adelante»).
-
-**Publicar esta entrega requiere la autorización expresa del autor e incluye la migración 0010** de la base del aula: una columna nueva (`rooms.reto`), sin tocar datos existentes. El aviso de privacidad no cambia: las opciones del grupo no son datos personales.
+Web 0.32.0, publicada el 12 de diciembre de 2026 con autorización del autor («si»), que cubrió la fusión y la **migración 0010** de la base del aula: una columna nueva (`rooms.reto`), sin tocar datos existentes. Paso 3 de los cinco. El autor autorizó construirlo el mismo día («ok, adelante»). El aviso de privacidad no cambia: las opciones del grupo no son datos personales.
 
 ### Opciones del reto para el grupo
 
