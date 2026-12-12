@@ -1,4 +1,8 @@
-# Sendero Matemático · Web 0.27.0
+# Sendero Matemático · Web 0.29
+
+La web 0.29 agrega «El nido de los números», el estudio del número de primer grado (contar, ordenar, comparar y formar números hasta 100), hojas para imprimir con guía docente y el historial que conserva la trayectoria de quien cambia de dispositivo. Las versiones 0.29.1 y 0.29.2 corrigen lo encontrado por una auditoría externa y por un barrido de todos los controles. [Ciclo C26](docs/C26-BASES-Y-VINCULOS.md) · [Ciclo C27](docs/C27-BARRIDO-Y-SONDA.md) · [Pendientes](docs/PENDIENTES.md)
+
+La web 0.28.0 ordena la privacidad: los nombres de niñas y niños no salen del dispositivo de la docente, las condiciones se aceptan una sola vez por una persona adulta y la exportación para investigación no lleva nombres. [Ciclo C25](docs/C25-PRIVACIDAD-RED-Y-BETA.md)
 
 [Jugar la versión web vigente](https://krakaur.github.io/sendero-matematico/) · [Android 14–16](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-Nativo-0.4.0.apk) · [Windows x64](https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-0.4.0-Windows-x64.exe) · [Para docentes](https://krakaur.github.io/sendero-matematico/docentes.html)
 

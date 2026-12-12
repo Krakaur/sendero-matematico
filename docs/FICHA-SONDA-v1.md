@@ -1,6 +1,6 @@
 # Ficha del «Reto de la semana» (sonda de seguimiento) · versión 1
 
-Estado: **especificación acordada con el autor el 11 de diciembre de 2026, con dos puntos por confirmar** (al final). Sustituye al borrador 0. Nada está construido todavía.
+Estado: **especificación cerrada con el autor el 11 de diciembre de 2026.** Sustituye al borrador 0. Nada está construido todavía.
 
 ## Qué cambió respecto del borrador 0 y por qué
 
@@ -31,7 +31,7 @@ Se presenta dentro del juego como «Reto de la semana», con marca personal: cad
 | Opción | Por omisión | Alternativas |
 |---|---|---|
 | Reloj | **Activado**: dos minutos, con el tiempo a la vista | Desactivado: 24 retos, sin tiempo a la vista |
-| Corrección | **Al terminar**: el niño ve sus errores con la respuesta correcta | Inmediata, después de cada reto |
+| Corrección | **Señal breve al responder y explicación al terminar**: un sonido y una marca dicen si acertó; al acabar ve sus errores con la respuesta correcta | Sin señal; o corrección completa después de cada reto |
 | Compañía | **Solo**, contra su marca anterior | Rivales virtuales; equipo con rivales reales |
 
 **Regla de serie.** La configuración se anota en cada reto. Una serie es un conjunto de retos con la misma configuración; si la docente la cambia, el panel abre una serie nueva y no une las dos en una misma gráfica. La libertad de elegir es completa; lo único que el programa no hace es comparar lo que no es comparable.
@@ -80,10 +80,11 @@ Escrita, con un teclado numérico grande en pantalla; en mayor y menor se toca u
 - Permitido: el botón Escuchar o la lectura en voz alta por la docente. Se anota cuál se usó.
 - No permitido durante el reto: pistas, solución, ayuda de otra persona, objetos para contar.
 - Antes del primer reto hay tres de ensayo, con corrección, que no cuentan.
-- **Corrección al terminar** (por omisión): cada respuesta se confirma sin decir si fue correcta; al acabar, el niño ve cuántos acertó, su ritmo y cada error con la respuesta correcta y su explicación. Es el modelo de los juegos de referencia: retroalimentación detallada al final de cada partida.
-- **Corrección inmediata** (opción): tras cada reto se indica si fue correcto y, si no, la respuesta. El tiempo de leer la corrección no cuenta para el ritmo.
+- **Señal breve y explicación al terminar** (por omisión): al responder, un sonido corto y una marca indican acierto o error, sin mostrar la respuesta correcta; al acabar, el niño ve cuántos acertó, su ritmo y cada error con la respuesta correcta y su explicación. Es el modelo que el autor describe en los juegos de referencia: dos sonidos breves y distintos durante la partida, y el detalle al final.
+- **Sin señal** (opción): cada respuesta se confirma sin decir si fue correcta.
+- **Corrección completa inmediata** (opción): tras cada reto se muestra la respuesta correcta. El tiempo de leerla no cuenta para el ritmo.
 
-Por qué no es inmediata por omisión: con reloj, quien se equivoca pierde tiempo leyendo la corrección, y el resultado mezcla entonces precisión con velocidad de lectura; además, cada corrección enseña algo para el reto siguiente, y la marca de esa semana ya no refleja sólo lo que el niño traía. En la práctica y en los juegos la corrección sigue siendo inmediata, como hasta ahora: ahí es donde se aprende.
+Por qué la explicación va al final por omisión: con reloj, quien se equivoca perdería tiempo leyéndola, y el resultado mezclaría precisión con velocidad de lectura; además, cada explicación enseña algo para el reto siguiente. La señal breve no tiene esos costos: no se lee y no revela la respuesta. En la práctica y en los juegos la corrección sigue siendo inmediata y completa, como hasta ahora.
 
 ## 10. Interrupciones y abandono
 
@@ -125,7 +126,6 @@ El corte de 20 de 24 es provisional: se revisará buscando efecto de suelo y de 
 
 Muchas respuestas por niño mejoran la resolución de cada trayectoria; no convierten a seis niños en una muestra grande. El análisis respeta caso, fase y dependencia temporal. Si se usa línea base múltiple, el escalonamiento se define antes de empezar.
 
-## Por confirmar
+## Acuerdos de cierre
 
-1. **Corrección al terminar como valor por omisión**, con la inmediata como opción. El autor pidió que fuera configurable; falta su acuerdo sobre cuál va por omisión.
-2. **Orden de construcción de «compañía»**: primero solo con marca personal; rivales virtuales y equipo después, dentro de C27 o en C28.
+El autor confirmó el 11 de diciembre: la explicación al terminar como valor por omisión, con la inmediata como opción; y construir primero la modalidad «solo» con marca personal, y después rivales virtuales y equipo. La señal breve al responder se añadió por su observación sobre cómo retroalimentan los juegos de referencia; queda sujeta a su visto bueno.

@@ -193,6 +193,12 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - **Acepta:** respuesta escrita con teclado en pantalla; interrupciones, puntuación, registro y colocación por 20 de 24 (provisional); rúbrica oral de la docente «de manera provisional»; el límite de contar hasta 20 en esta versión, con la observación de que semillas más pequeñas permitirían contar más.
 - **Pregunta de control:** si se revisó cómo puntúa Arcademics. No se había revisado; se consultó entonces.
 
+### 11 de diciembre de 2026 · Cierre de la ficha y propuesta de lenguas [C]
+
+- **Corrige un dato:** el asistente afirmó, a partir de una reseña, que los juegos de referencia retroalimentan al terminar la partida. El autor precisa que durante el juego hay dos sonidos breves, uno para el error y otro para el acierto, y que el avance en la competencia también informa. La ficha incorpora una señal breve al responder.
+- **Confirma** los dos puntos pendientes de la ficha: «Correcto en ambos puntos.»
+- **Propone al margen** la traducción de Sendero a cinco lenguas indígenas con un paquete de traducciones automáticas preparado aparte, y pide evaluarlo. La evaluación está en `EVALUACION-LENGUAS-20261211.md`; la decisión es suya.
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

@@ -6,7 +6,7 @@ Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026
 
 Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles, corrección de «Quitar» en lugares libres, ficha de la sonda en borrador y protocolo de publicación. Falta:
 
-- **`FICHA-SONDA-v1.md`**: acordada con el autor salvo dos puntos (corrección al terminar como valor por omisión; orden de construcción de rivales y equipo). Con eso se construye el «Reto de la semana».
+- **Construir el «Reto de la semana»** según `FICHA-SONDA-v1.md`, ya cerrada: primero la modalidad «solo» con marca personal; rivales virtuales y equipo después.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
@@ -44,6 +44,7 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 
 ## Gestiones y decisiones abiertas
 
+- **Lenguas indígenas.** El autor propuso integrar traducciones automáticas a cinco lenguas. Evaluación y ruta sugerida en `EVALUACION-LENGUAS-20261211.md`; falta su decisión.
 - **Zenodo, hojas y guía docente.** Autorizado por el autor, sin afiliación institucional y con la declaración de IA y la bitácora adjuntas (`PROTOCOLO-DE-PUBLICACION.md`). Falta que lea los tres PDF y confirme, porque el registro es permanente.
 - **Pruebas múltiples.** Decisión del autor: sólo después de actualizar la APK, y eso sólo después de terminar de configurar bien los juegos.
 - **INDAUTOR.** Sin decidir. Elementos: el registro es declarativo; se sugirió registrar la versión que cierre C29 y consultar antes a un especialista por el criterio de la Suprema Corte sobre obras generadas con IA (Amparo Directo 6/2025) y por la titularidad si el proyecto se vincula con la UdG.
