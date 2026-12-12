@@ -13,8 +13,13 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
   4. Forma en papel y rúbrica oral provisional.
   5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
-- **Primera prueba en un teléfono real** hecha el 12 de diciembre (`C27-BARRIDO-Y-SONDA.md`, sección 10). Queda: prueba con el dedo y con sonido, sin conexión en modo avión, y repetirla en otros modelos después de actualizar la APK. La web 0.32.1 (aviso inicial compacto en pantallas bajas) está en la rama, sin publicar.
-- **Instalación en Android:** la instalación desde Chrome como aplicación depende de la tienda del teléfono y falló en la prueba; la envoltura de `android/` no se compila desde septiembre y su verificación exige menos de 5 MB (hoy `web/` pesa 10.5 MB). Decidir en C29 el camino de instalación sin tienda.
+- **Primera prueba en un teléfono real** hecha el 12 de diciembre, primero con la web en Chrome y luego con la APK (`C27-BARRIDO-Y-SONDA.md`, secciones 10 y 11). Web 0.32.1 publicada. Queda: prueba con el dedo y con sonido, y repetirla en otros modelos.
+- **APK (envoltura de `android/`)**, al día con la web 0.32.1 e instalada por USB con clave de prueba. Decisiones del autor que la prueba dejó abiertas:
+  - **Voz:** el WebView no tiene síntesis de voz; la APK no lee las preguntas. Hace falta un puente con la voz de Android.
+  - **Red:** la APK no tiene permiso de internet. O se le da (sólo hacia el servidor del aula, con el aviso de privacidad al día), o dentro de la APK se ocultan la tarjeta con código, «Crea tu grupo» y el envío al grupo.
+  - **Tamaño:** el límite pasó de 5 a 8 MB (hoy pesa 5.5 MB); confirmar.
+  - **Firma:** compilar con la clave de publicación (flujo «Android package» sobre la rama) antes de repartirla; la de prueba hay que desinstalarla primero.
+  - Barra de navegación del sistema con poco contraste; el mensaje «Sin voz en español» mueve el teclado al aparecer.
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.

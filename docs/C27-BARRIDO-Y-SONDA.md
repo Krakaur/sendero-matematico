@@ -243,3 +243,23 @@ El 12 de diciembre de 2026, a petición del autor, se probó la web 0.32.0 publi
 
 **Instalación.** No existe una APK al día: la última publicada es la nativa 0.4.0, de septiembre, y la envoltura de `android/` se compiló por última vez el 15 de septiembre (su verificación exige menos de 5 MB y `web/` pesa hoy 10.5 MB). Chrome reconoce la web como instalable, pero la instalación como aplicación (ventana propia) no se completó: la tienda del teléfono la rechazó con el mensaje «WebAPK service unknown_account». Quedó un acceso directo «Sendero» en la pantalla principal, que abre la web en Chrome con su barra y funciona sin conexión.
 
+## 11. Web 0.32.1 publicada y APK instalada por USB
+
+**Web 0.32.1**, publicada el 12 de diciembre de 2026 con autorización del autor («Si, pero…»): el aviso inicial compacto de la sección 10. Sin migraciones ni cambios en los textos legales. Pruebas: 424, 423 aprobadas y 1 omitida. El flujo de publicación terminó bien en sus tres etapas; los archivos públicos `core.js` y `sw.js` dicen 0.32.1 y `research-notice.css` coincide byte a byte con la fuente.
+
+**APK.** El autor precisó que la conexión del teléfono es para probar la APK, instalada directamente por USB y sin tienda. La envoltura de `android/` (identificador `org.krakaur.sendero`) se puso al día: `versionCode` 3, `versionName` 0.32.1, el artefacto toma su nombre de la versión de la web, y la verificación compara todos los archivos de `web/` (también los de `assets/` y `vendor/`), exige que la versión de la APK sea la de la web y sube el límite de tamaño de 5 a 8 MB. La edición nativa (`org.krakaur.sendero.nativo`) pide Android 14 y no se instala en este teléfono (Android 10).
+
+El flujo «Android package», que firma con la clave de publicación, no pudo lanzarse desde la sesión del asistente. La APK instalada se compiló aparte, con las mismas órdenes y versiones del SDK, y lleva una **clave de prueba**: 5 548 035 bytes, 118 archivos de la web idénticos a la fuente, sin permisos ni bibliotecas nativas, SHA-256 `23f0ff10…724b757`. Sirve para probar; para sustituirla por la firmada con la clave de publicación habrá que desinstalarla antes, porque Android no acepta una actualización con otra firma.
+
+**Prueba de la APK en el Moto G7 Power** (toques por coordenadas; la APK de publicación no expone su WebView a la depuración):
+
+- Instalación por `adb install`: correcta, sin avisos de la tienda.
+- Arranque en frío en 1.0 a 1.35 s. Memoria total del proceso: 131 MB.
+- El aviso inicial cabe entero, con el botón y la nota del responsable a la vista, y se acepta con dos toques. Tras cerrar la aplicación a la fuerza y abrirla de nuevo, no vuelve a aparecer: lo guardado persiste.
+- Inicio, tarjeta del reto, pantalla de preparación y primer ítem con el teclado completo a la vista. Al salir con el botón de inicio y volver, el reto está en pausa.
+- **Sin voz:** al tocar «Escuchar» aparece «Sin voz en español: pide que te lo lean.» El WebView de Android no ofrece síntesis de voz, así que la APK no lee las preguntas en ningún teléfono mientras la envoltura no traiga su propio puente de voz. El mensaje desplaza el teclado unos 33 px hacia abajo cuando aparece.
+- **Sin red por diseño:** la envoltura no declara permiso de internet y bloquea toda petición que no sea a sus archivos. «¿Tienes una tarjeta con código?», «Crea tu grupo» y el envío de retos al grupo se muestran pero no pueden funcionar dentro de la APK; los informes salen sólo por archivo.
+- Los botones de navegación del sistema casi no se distinguen sobre la barra inferior clara.
+
+Al terminar se borraron los datos de la aplicación en el teléfono (`pm clear`), de modo que el aviso queda sin aceptar.
+
