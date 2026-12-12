@@ -6,7 +6,7 @@ import java.util.*;
 
 /** Platform-independent arithmetic and report contract, compatible with sendero.report.v1. */
 public final class Engine {
-    public static final String VERSION="0.4.0", SCHEMA="sendero.report.v2";
+    public static final String VERSION="0.4.1", SCHEMA="sendero.report.v2";
     public static final String[] TRAILS={"suma","resta","multi","tablas20","razonar"};
     private Engine() {}
     public static JSONObject object(Object... entries) {

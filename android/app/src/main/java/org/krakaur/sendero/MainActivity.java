@@ -28,6 +28,10 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private static final String START = "https://appassets.androidplatform.net/assets/index.html";
     private static final int OPEN = 41, SAVE = 42;
+    // La web usa structuredClone y Object.hasOwn: por debajo de Chromium 98 no arranca.
+    static final int MIN_WEBVIEW = 98;
+    private static final int CREAM = 0xfffaf8f0, FOREST = 0xff163e35;
+    private final android.graphics.Rect bars = new android.graphics.Rect();
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private byte[] pendingExport;
@@ -38,14 +42,34 @@ public class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(0xfffaf8f0);
+        frame.setBackgroundColor(CREAM);
         setContentView(frame);
-        // API 35+ enforces edge-to-edge; keep all game controls outside system bars.
+        // Hasta Android 14 el tema pinta las barras del sistema (verde bosque, iconos claros).
+        // API 35+ enforces edge-to-edge; keep all game controls outside system bars and paint
+        // the strips under them ourselves, so every Android version shows the same frame.
+        if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         if (Build.VERSION.SDK_INT >= 35) {
+            frame.setBackground(new android.graphics.drawable.Drawable() {
+                private final android.graphics.Paint paint = new android.graphics.Paint();
+                @Override public void draw(android.graphics.Canvas canvas) {
+                    android.graphics.Rect b = getBounds();
+                    canvas.drawColor(CREAM);
+                    paint.setColor(FOREST);
+                    canvas.drawRect(b.left, b.top, b.right, b.top + bars.top, paint);
+                    canvas.drawRect(b.left, b.bottom - bars.bottom, b.right, b.bottom, paint);
+                    canvas.drawRect(b.left, b.top, b.left + bars.left, b.bottom, paint);
+                    canvas.drawRect(b.right - bars.right, b.top, b.right, b.bottom, paint);
+                }
+                @Override public void setAlpha(int alpha) { }
+                @Override public void setColorFilter(android.graphics.ColorFilter filter) { }
+                @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+            });
             frame.setOnApplyWindowInsetsListener((v, insets) -> {
-                android.graphics.Insets bars = insets.getInsets(
+                android.graphics.Insets in = insets.getInsets(
                     android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                bars.set(in.left, in.top, in.right, in.bottom);
+                v.setPadding(in.left, in.top, in.right, in.bottom);
+                v.invalidate();
                 return insets;
             });
         }
@@ -61,6 +85,8 @@ public class MainActivity extends Activity {
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        int engine = webViewMajor(settings.getUserAgentString());
+        if (engine > 0 && engine < MIN_WEBVIEW) { showOutdated(engine); return; }
         settings.setUserAgentString(settings.getUserAgentString() + " SenderoAndroid/1");
         android.webkit.CookieManager.getInstance().setAcceptCookie(false);
         web.setBackgroundColor(0xfffaf8f0);
@@ -106,6 +132,17 @@ public class MainActivity extends Activity {
     private static boolean isGameUrl(Uri uri) {
         return "https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getHost())
             && "/assets/index.html".equals(uri.getPath()) && uri.getPort() == -1;
+    }
+    /** Versión mayor del motor (Chromium) que anuncia el WebView; 0 si no se reconoce. */
+    static int webViewMajor(String userAgent) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)\\.").matcher(userAgent == null ? "" : userAgent);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+    private void showOutdated(int engine) {
+        new AlertDialog.Builder(this).setTitle("Falta actualizar una pieza de Android")
+            .setMessage("Para una persona adulta: Sendero necesita el componente «Android System WebView» en la versión " + MIN_WEBVIEW
+                + " o posterior, y este teléfono tiene la " + engine + ". Con conexión, abre la tienda del teléfono, busca «Android System WebView» (en Android 7 a 9, «Google Chrome») y actualízalo. Después vuelve a abrir Sendero. Tus datos guardados no se borran.")
+            .setPositiveButton("Cerrar", (dialog, which) -> finish()).setCancelable(false).show();
     }
     private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
     private void showUnavailable() {

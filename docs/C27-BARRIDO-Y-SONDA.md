@@ -263,3 +263,25 @@ El flujo «Android package», que firma con la clave de publicación, no pudo la
 
 Al terminar se borraron los datos de la aplicación en el teléfono (`pm clear`), de modo que el aviso queda sin aceptar.
 
+## 12. Android 10 en adelante: barras, icono, versión mínima y edición nativa
+
+El 12 de diciembre de 2026 el autor pidió corregir el contraste de los botones del sistema, distinguir con iconos la aplicación del acceso directo de la web y dejar listas las ediciones de Android «por si encontramos Android 10, 11, 12, hasta la última versión vigente». La versión vigente es Android 17 (API 37); Android 18 está en beta.
+
+**Envoltura (`org.krakaur.sendero`, compilación 4 de la 0.32.1).**
+
+- **Barras del sistema en verde bosque** (`#163E35`, el `theme_color` de la web) con iconos claros, arriba y abajo. Es un solo aspecto desde Android 6: hasta Android 14 lo pinta el tema; desde Android 15, donde el sistema obliga a dibujar de borde a borde, la actividad pinta ella misma las franjas bajo las barras. Sin velo automático desde Android 10.
+- **Icono propio y adaptable**: amanecer claro con montañas verdes y el sendero dorado, a sangre en la máscara del lanzador, con capa monocroma para los iconos temáticos de Android 13 y un dibujo plano para Android 6 y 7. El de la web sigue siendo el oscuro, así que el acceso directo de Chrome y la aplicación ya no se confunden.
+- **Versión mínima del motor**: la web usa `structuredClone` y `Object.hasOwn`, que no existen antes de Chromium 98; con un WebView más viejo la pantalla quedaba en blanco 20 segundos. Ahora la envoltura lee la versión y, si es menor, explica a la persona adulta qué actualizar. El 98 sale de un repaso estático del código, no de una prueba con motores viejos; entre 98 y 107 algunas reglas de estilo (`:has`, `dvh`) no se aplican. Android 10, 11 y 12 salieron de fábrica con un WebView anterior al 98 (dato de memoria del asistente, que la matriz de emuladores confirmará), de modo que en esos teléfonos todo depende de que el componente se haya actualizado; en el teléfono de prueba, sin cuenta en la tienda, está en la 153.
+- **Prueba instrumentada reescrita** para el juego actual (la anterior llevaba meses desfasada) y **matriz de emuladores** en el flujo «Android package»: Android 10, 11, 12, 13, 14, 15, 16 y 17. En las imágenes con WebView anterior al mínimo comprueba el aviso de actualización; en las demás, que el juego abre, acepta el aviso, entra al reto y conserva lo guardado tras recargar. Los pasos se validaron contra la web en una simulación de la envoltura; la matriz misma no se ha ejecutado todavía.
+- Comportamientos por versión ya cubiertos y revisados: visibilidad de paquetes (Android 11), actividad exportada y reglas de copia (12), gesto de retroceso (13 y 16), borde a borde (15 y 16). De los cambios de Android 17 que alcanzan a todas las aplicaciones (límites de memoria por aplicación, audio en segundo plano), ninguno toca lo que hace la envoltura, que pausa el WebView al salir; no se ha probado todavía en un Android 17. Apuntar a la API 37 queda para cuando Google Play lo exija.
+
+Instalada en el Moto G7 Power (Android 10) sobre la anterior: las barras y el icono se ven como se describe.
+
+**Edición nativa (`org.krakaur.sendero.nativo`, 0.4.1).** El mínimo baja de Android 14 a **Android 10** (API 29). No usaba ninguna función posterior: compila y pasa Lint y sus 8 pruebas unitarias sin cambios de código. Se añadieron botones oscuros sobre su barra crema. Instalada en el mismo teléfono: abre en la pantalla de perfiles, sin caídas. Su contenido sigue siendo el de septiembre.
+
+Ambas APK llevan la clave de prueba.
+
+**Voz.** Android tiene síntesis de voz del sistema desde la versión 1.6 (API 4, 2009), con español entre sus cinco idiomas de origen. El teléfono de prueba trae el motor de Google como aplicación del sistema, actualizado ese mismo día, con el sistema en español; Chrome en ese teléfono ofreció voces locales `es-ES` y `es-US`. Lo que falta en la APK no es la voz sino el paso: el WebView no la expone a la página.
+
+**Red: la contradicción y su salida propuesta.** El aviso que la propia APK muestra dice que, si hay grupo, viajan el número de lista y los resultados; pero la envoltura no puede enviar nada. Propuesta, pendiente de decisión del autor: red sólo hacia el servidor del aula y sólo cuando una persona adulta vincula el dispositivo a un grupo; todo lo demás sigue bloqueado. Pide el permiso de internet (no muestra ventana al instalar), una lista de un solo servidor en la envoltura, añadir el origen de la APK a los orígenes permitidos del servidor y ocultar en la APK «Jugar juntos» por enlace, que depende de un tercero.
+

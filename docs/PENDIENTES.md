@@ -14,12 +14,13 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
   5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
 - **Primera prueba en un teléfono real** hecha el 12 de diciembre, primero con la web en Chrome y luego con la APK (`C27-BARRIDO-Y-SONDA.md`, secciones 10 y 11). Web 0.32.1 publicada. Queda: prueba con el dedo y con sonido, y repetirla en otros modelos.
-- **APK (envoltura de `android/`)**, al día con la web 0.32.1 e instalada por USB con clave de prueba. Decisiones del autor que la prueba dejó abiertas:
-  - **Voz:** el WebView no tiene síntesis de voz; la APK no lee las preguntas. Hace falta un puente con la voz de Android.
-  - **Red:** la APK no tiene permiso de internet. O se le da (sólo hacia el servidor del aula, con el aviso de privacidad al día), o dentro de la APK se ocultan la tarjeta con código, «Crea tu grupo» y el envío al grupo.
-  - **Tamaño:** el límite pasó de 5 a 8 MB (hoy pesa 5.5 MB); confirmar.
-  - **Firma:** compilar con la clave de publicación (flujo «Android package» sobre la rama) antes de repartirla; la de prueba hay que desinstalarla primero.
-  - Barra de navegación del sistema con poco contraste; el mensaje «Sin voz en español» mueve el teclado al aparecer.
+- **APK (envoltura de `android/`)**, al día con la web 0.32.1 e instalada por USB con clave de prueba; barras, icono, versión mínima del motor y matriz de Android 10 a 17 hechos (`C27-BARRIDO-Y-SONDA.md`, sección 12). La edición nativa admite desde Android 10 (0.4.1). Queda:
+  - **Red (decisión del autor):** red sólo hacia el servidor del aula y sólo tras vincular un grupo, como propone la sección 12; o, si no, ocultar en la APK la tarjeta con código, «Crea tu grupo» y el envío al grupo.
+  - **Voz:** puente con la voz del sistema (existe desde Android 1.6; el WebView no la expone). Desde Android 11 hay que declarar la consulta al servicio de voz.
+  - **Ejecutar el flujo «Android package»** sobre la rama: da la APK firmada con la clave de publicación y corre la matriz de emuladores, que aún no se ha ejecutado.
+  - **Tamaño:** el límite pasó de 5 a 8 MB (hoy pesa 5.6 MB); confirmar.
+  - Bajar el mínimo del motor por debajo de Chromium 98 exigiría transformar el código para la APK (hoy `web/` va tal cual); sólo si aparecen teléfonos con WebView sin actualizar.
+  - El mensaje «Sin voz en español» mueve el teclado al aparecer.
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.

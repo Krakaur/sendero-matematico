@@ -5,6 +5,9 @@
   <item name="android:windowLightStatusBar">true</item>
   <item name="android:statusBarColor">#FAF8EF</item>
   <item name="android:navigationBarColor">#FAF8EF</item>
+  <!-- Desde Android 10 (mínimo de esta edición): botones oscuros sobre la barra crema y sin velo automático. -->
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:enforceNavigationBarContrast">false</item>
   <item name="android:windowBackground">#FAF8EF</item>
  </style>
 </resources>

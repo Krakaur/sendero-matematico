@@ -1,6 +1,6 @@
 # Compilación y distribución Android
 
-La nueva edición **Sendero Nativo 0.2.0**, con perfiles locales y sin WebView, se compila desde `native-android/`. Declara Android 14 como mínimo y Android 16 como objetivo. Su identificador es `org.krakaur.sendero.nativo`. Consultar [su guía](ANDROID-NATIVO.md) y [evaluación](EVALUACION-NATIVA.md). La sección siguiente corresponde a la edición híbrida anterior y conserva su identidad de actualización.
+La edición **Sendero Nativo**, con perfiles locales y sin WebView, se compila desde `native-android/`. Desde la 0.4.1 (12 de diciembre de 2026) declara Android 10 como mínimo —antes, Android 14— y Android 16 como objetivo. Su identificador es `org.krakaur.sendero.nativo`. Consultar [su guía](ANDROID-NATIVO.md) y [evaluación](EVALUACION-NATIVA.md). La sección siguiente corresponde a la edición híbrida anterior y conserva su identidad de actualización.
 
 Desde el 12 de diciembre de 2026 la edición híbrida lleva la web 0.32.1 (`versionCode=3`, `versionName` igual a la versión de la web; véase `C27-BARRIDO-Y-SONDA.md`, sección 11). Sendero 0.1.1 tenía un proyecto Android con identificador `org.krakaur.sendero`, `versionCode=2`, `minSdk=23`, `targetSdk=36` y `compileSdk=36`. El mínimo de instalación no demuestra compatibilidad con todas las versiones de WebView: véase la [evaluación de arquitectura](ANDROID-ARQUITECTURA.md).
 
