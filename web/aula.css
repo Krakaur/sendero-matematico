@@ -1,6 +1,6 @@
 /* Panel docente «Mi grupo» y unión de estudiantes por código. */
 .bottom-nav a[hidden] { display: none !important; }
-.aula-page { display: grid; gap: 16px; padding-bottom: 30px; }
+.aula-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 30px; }
 .aula-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
 .aula-header h1 { margin: 2px 0 0; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.05; }
 .aula-sync { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: #4e6c64; }
@@ -8,7 +8,7 @@
 .aula-tabs button { border: 0; background: transparent; padding: 9px 20px; border-radius: 12px; font-weight: 800; color: #35574f; cursor: pointer; white-space: nowrap; }
 .aula-tabs button.active { background: #fff; color: #10352e; box-shadow: 0 2px 6px #173e3522; }
 .aula-tabs button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
-#aula-pane { display: grid; gap: 16px; }
+#aula-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .aula-card { background: #fff; border-radius: 22px; padding: 20px 22px; box-shadow: 0 1px 0 #173e3512, 0 8px 24px #173e350d; }
 .aula-card h2 { margin: 0 0 6px; font-size: 1.3rem; }
 .aula-card p { margin: 4px 0 10px; }
@@ -157,3 +157,43 @@
 .aula-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; line-height: 1.35; }
 .aula-check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
 .aula-release { display: grid; gap: 6px; }
+
+/* C27 · Reto de la semana: opciones del grupo y gráficas por serie */
+#reto-options-form fieldset { border: 0; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
+#reto-options-form legend { font-weight: 800; margin-bottom: 4px; }
+.aula-radio { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: #f4f8f6; cursor: pointer; }
+.aula-radio input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #2f7d5b; flex: none; }
+.aula-radio:has(input:checked) { background: #e3efe8; outline: 2px solid #9cc4a8; }
+#aula-reto-series { position: relative; }
+.reto-series { margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid #e3ece8; }
+.reto-series h3 { margin: 0; font-size: 1.08rem; }
+.reto-series-head, .reto-series-row { display: grid; grid-template-columns: minmax(110px, 170px) repeat(2, minmax(0, 300px)); gap: 6px 18px; align-items: center; }
+.reto-series-head { margin-top: 8px; font-size: .82rem; font-weight: 800; color: #3f5f55; }
+.reto-series-head span { display: flex; align-items: center; gap: 6px; }
+.reto-key { width: 18px; height: 8px; flex: none; }
+.reto-series-row { padding: 4px 0; border-top: 1px solid #f0f4f2; }
+.reto-series-name { font-size: .95rem; overflow-wrap: anywhere; }
+.reto-series-chart { min-width: 0; }
+.reto-chart-cap { display: none; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; color: #3f5f55; }
+.reto-chart { width: 100%; max-width: 300px; height: auto; display: block; overflow: visible; }
+.reto-chart-grid line { stroke: #e6ece9; stroke-width: 1; }
+.reto-chart-grid line.base { stroke: #b8c7c0; }
+.reto-chart-axis text { font-size: 9.5px; fill: #5a6b61; font-variant-numeric: tabular-nums; }
+.reto-chart-end { font-size: 11px; font-weight: 800; fill: #173e35; font-variant-numeric: tabular-nums; }
+.reto-chart-point { outline: none; cursor: default; }
+.reto-chart-point .hit { fill: transparent; }
+.reto-chart-point .dot { stroke: #fff; stroke-width: 2; }
+.reto-chart-point:hover .dot, .reto-chart-point:focus .dot { stroke: #173e35; }
+.reto-tip { position: absolute; z-index: 5; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: #173e35; color: #fff; font-size: .85rem; font-weight: 700; pointer-events: none; box-shadow: 0 6px 18px #173e3533; }
+.reto-series-data { margin-top: 8px; }
+.reto-series-data summary { cursor: pointer; font-weight: 700; color: #305e50; min-height: 40px; display: flex; align-items: center; list-style: none; }
+.reto-series-data summary::-webkit-details-marker { display: none; }
+.reto-series-data summary::before { content: '▸'; display: inline-block; width: 1.2em; transition: transform .15s; }
+.reto-series-data[open] summary::before { transform: rotate(90deg); }
+@media (max-width: 720px) {
+  .reto-series-head { display: none; }
+  .reto-chart-cap { display: flex; }
+  .reto-series-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reto-series-name { grid-column: 1 / -1; }
+}
+@media (max-width: 440px) { .reto-series-row { grid-template-columns: minmax(0, 1fr); } }

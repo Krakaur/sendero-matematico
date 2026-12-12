@@ -12,6 +12,7 @@ import {
 import {validateRoundReport, mergeRounds} from './arcade.js';
 import {validateUseReport, validUsage, mergeById, USE_REPORT_SCHEMA} from './usage.js';
 import {retoSendable, validRetoRecord} from './reto-run.js';
+import {retoGroupOptions} from './reto.js';
 export const DELIVERY_ATTEMPT_SCHEMA = "sendero.delivery-attempt.v1";
 export const ROUND_REPORT_SCHEMA = "sendero.round-report.v1";
 const deliveryTime = (value) => typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
@@ -157,7 +158,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1", "reto-options-v1",
           ].includes(f),
         );
       capabilitiesAt = Date.now();
@@ -186,6 +187,8 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
   }
   const taskData=await classroomRequest(link,"/tasks",null,fetcher);
   const tasks=validateTasks(taskData.tasks);
+  // C27 · Opciones del reto de la semana que la docente fijó para el grupo (o null si no fijó ninguna).
+  if (capabilities.includes("reto-options-v1")) extra.retoOptions = retoGroupOptions(taskData.reto);
   const taskRevision=typeof taskData.revision==='string'?taskData.revision:null;
   const paged = capabilities.includes("paged-reports");
   if (link.role === "teacher") {
@@ -293,6 +296,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt} = {}
         throw Error("Participantes no válidos.");
     }
     return {
+      ...extra,
       tasks,
       taskRevision,
       teacherConfirmations,
@@ -512,6 +516,7 @@ export function applyExchange(state, result) {
     state.classroom.roundsRejected = [...new Set([...(state.classroom.roundsRejected || []), ...result.roundsRejected])];
   if (result.roundsReceived)
     state.classroom.roundsReceived = [...new Set([...(state.classroom.roundsReceived || []), ...result.roundsReceived])];
+  if (result.retoOptions !== undefined) state.classroom.retoOptions = result.retoOptions;
   if (result.use) {
     state.teacherRetos = mergeById(state.teacherRetos || [], result.use.retos).list;
     state.teacherUsage = mergeById(state.teacherUsage || [], result.use.usage).list.slice(-5000);

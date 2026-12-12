@@ -176,6 +176,8 @@ body.reto-running main { padding-bottom: 12px; }
 .reto-secondary { min-height: 48px; padding: 10px 18px; border-radius: 999px; border: 2px solid #2f7d5b; background: #fff; color: #1d5a40; font-weight: 800; }
 .reto-secondary:hover { background: #eef6f0; }
 .reto-placement p { margin: 0 0 8px; }
+.reto-group-note { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff4d6; border: 1px solid #f0d38c; font-weight: 700; }
+.reto-adult fieldset:disabled .reto-option { opacity: .75; cursor: default; }
 .reto-stats.reto-stats-two { grid-template-columns: repeat(2, 1fr); max-width: 340px; margin-inline: auto; }
 .reto-history #export-use { margin-top: 12px; }
 

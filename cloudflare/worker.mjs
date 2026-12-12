@@ -7,6 +7,7 @@ import { isAssignedTask, validateTasks, mergeTaskHistory, visibleTasks, validate
 import { validWorkshop } from "../web/workshop.js";
 import { validateRoundReport } from "../web/arcade.js";
 import { validateUseReport, USE_REPORT_SCHEMA } from "../web/usage.js";
+import { retoGroupOptions } from "../web/reto.js";
 import { validateAssignedRound } from "../web/assignments.js";
 import { newJoinCode, joinCodeHash, normalizeJoinCode, JOIN_TTL_MS, JOIN_BATCH_MAX, JOIN_SCHEMA } from "../web/join-code.js";
 import { validGroupRequest, newGroupId, newSeatCode, seatLabel, parseSeats, validProfileId, releaseReason, GROUP_SCHEMA, ROSTER_SCHEMA, GROUP_MAX } from "../web/groups.js";
@@ -349,7 +350,7 @@ export default {
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1", "reto-options-v1",
             ...(liveEnabled(env)?['classroom-live-four-v1','classroom-live-websocket-v1']:[]),
           ],
           pageSize: PAGE,
@@ -358,13 +359,27 @@ export default {
         });
       if (is("/tasks")) {
         require(["teacher", "student"].includes(who.role), 403, "role");
-        const row = await first("SELECT tasks FROM rooms WHERE id=?", who.room);
+        const row = await first("SELECT tasks,reto FROM rooms WHERE id=?", who.room);
         require(row, 404, "classroom");
         const tasks = validateTasks(JSON.parse(row.tasks));
         return respond({
           tasks: who.role === "teacher" ? tasks : visibleTasks(tasks, who.profile),
           revision: await digest(row.tasks),
+          // C27 · Opciones del reto de la semana para el grupo; viajan con las tareas, sin otra solicitud.
+          reto: row.reto ? retoGroupOptions(JSON.parse(row.reto)) : null,
         });
+      }
+      if (is("/reto", "POST")) {
+        require(who.role === "teacher", 403, "role");
+        require(data && Object.keys(data).length === 1 && Object.hasOwn(data, "options"));
+        let options;
+        try { options = retoGroupOptions(data.options); } catch { require(false); }
+        const result = await run(
+          "UPDATE rooms SET reto=? WHERE id=? AND EXISTS(SELECT 1 FROM access WHERE hash=? AND room=? AND role='teacher')",
+          options ? JSON.stringify(canonical(options)) : null, who.room, hash, who.room,
+        );
+        require(result.meta.changes === 1, 401, "revoked");
+        return respond({ reto: options });
       }
       if (is("/tasks", "POST")) {
         require(who.role === "teacher", 403, "role");

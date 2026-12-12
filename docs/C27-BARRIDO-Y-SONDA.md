@@ -178,3 +178,51 @@ Versión nueva `2026-12-12` en `web/privacidad.txt` y `web/condiciones.txt` (só
 - El respaldo cifrado conserva estos registros, pero su validación al restaurar no los revisa todavía.
 - Un solo navegador (Chromium), sin teléfono físico. El barrido de controles no se volvió a correr.
 
+## 9. Cuarta entrega: opciones del grupo y gráfica por serie
+
+En la rama `claude/c27-identidad-y-medicion`, **sin publicar**. Versión preparada: 0.32.0. Paso 3 de los cinco. El autor autorizó construirlo el 12 de diciembre («ok, adelante»).
+
+**Publicar esta entrega requiere la autorización expresa del autor e incluye la migración 0010** de la base del aula: una columna nueva (`rooms.reto`), sin tocar datos existentes. El aviso de privacidad no cambia: las opciones del grupo no son datos personales.
+
+### Opciones del reto para el grupo
+
+- **Docente:** en «Tareas», la tarjeta «Reto de la semana: opciones del grupo». Primero elige quién decide el reloj y la corrección: ella, para todo el grupo, o cada familia en su dispositivo (así empieza todo grupo). Si decide ella, elige reloj (dos minutos o 24 retos sin reloj) y corrección (señal breve, sin señal o respuesta correcta después de cada reto). La tarjeta dice siempre qué rige ahora y avisa que cambiar una opción abre una serie nueva.
+- **Estudiante:** su dispositivo recibe las opciones en la siguiente sincronización, junto con las tareas y sin otra solicitud al servidor. En la preparación del reto, reloj y corrección quedan fijos, con el aviso «Tu docente eligió el reloj y la corrección para todo el grupo». Las opciones propias del dispositivo se conservan por si sale del grupo.
+- **El nivel no es del grupo:** lo encuentra la prueba de nivel o lo elige la persona adulta en cada dispositivo, como confirmó el autor.
+- **Servidor:** capacidad `reto-options-v1`; la lectura de `/tasks` añade el campo `reto`; la docente escribe por `/reto`. Sólo se aceptan los dos campos, con valores de listas cerradas.
+
+### Gráfica por serie
+
+En «Resultados», la tarjeta «Reto de la semana». Regla de la ficha (sección 3): una serie es un mismo nivel con las mismas opciones, y el panel no une dos series en una gráfica.
+
+- Un bloque por serie, con su nombre («Nivel 1 · dos minutos · señal breve»), de la más reciente a la más antigua. Quien cambió de nivel o de opciones aparece en dos bloques.
+- Por estudiante, en orden de lista: aciertos por minuto por semana y, al lado, la precisión (ficha, sección 11). Son dos gráficas, cada una con su escala; no hay dos escalas en un mismo eje.
+- Dentro de una serie, las gráficas de aciertos por minuto comparten escala. La línea une sólo semanas seguidas: una semana sin reto deja un hueco. El último valor va rotulado.
+- Cada punto se lee al pasar el puntero o al enfocarlo con el teclado («Semana 4: 3 aciertos por minuto (6 aciertos)»). «Ver los datos de esta serie» despliega la tabla completa.
+- Sólo entran los retos que cuentan (completos y no repetidos); la nota al pie dice cuántos quedaron fuera. La prueba de nivel no entra.
+- La tabla anterior queda como «Uso de los juegos»: último reto, retos completos, prueba de nivel, partidas terminadas, partidas dejadas y minutos.
+- Colores comprobados con un validador de paletas (separación para daltonismo y contraste sobre el fondo). La medida nunca depende sólo del color: cada gráfica lleva su rótulo.
+
+Archivos: `web/reto-series.js` (series y gráfica, funciones puras), `cloudflare/migrations/0010_reto_options.sql`; cambios en `web/reto.js`, `web/reto-view.js`, `web/aula-view.js`, `web/aula.css`, `web/classroom.js` y `cloudflare/worker.mjs`.
+
+### Defecto anterior corregido
+
+El panel docente se desbordaba a lo ancho en teléfono: en «Resultados», la página medía más del doble de la pantalla y había que desplazarla de lado. Ahora cada tabla se desplaza dentro de su tarjeta y la página no.
+
+### Verificación
+
+- `npm test`: 423 pruebas, 422 aprobadas, 1 omitida por diseño, 0 fallidas. Nuevas: `tests/c27-series.test.js` (opciones del grupo, prioridad del grupo sobre el dispositivo, series, gráfica) y más casos en `tests/c27-worker-use.test.js` (quién puede fijar opciones, rechazos, entrega al estudiante, devolución de la elección a cada dispositivo).
+- La migración 0010 se aplicó con `wrangler` sobre una base local.
+- Recorrido en Chromium con el aula local, 17 comprobaciones sin fallas: la docente fija «sin reloj · corrección completa»; el estudiante la recibe, ve las opciones fijas y responde los 24 retos; la docente ve la serie con su punto. Después, con datos sintéticos de cinco semanas, cuatro estudiantes y dos series: series separadas, orden de lista, lectura por puntero y por teclado, hueco en la semana que faltó, tabla de datos, teléfono sin desbordes y escritorio sin cambios.
+- Regresión: los recorridos de los pasos 1 y 2 siguen pasando.
+- Todo en local. Cuotas de Cloudflare leídas después: sin cambio atribuible.
+
+### Límites
+
+- **Calendario:** las semanas se cuentan desde el lunes 4 de enero de 2027 (ficha). Hasta esa fecha todo es «semana 1»: en diciembre sólo cuenta un reto por participante y la gráfica tendrá un punto. No se cambió; es decisión de la ficha.
+- La gráfica está en el panel docente. «Mi progreso» del estudiante sigue con la lista de sus últimos retos.
+- Las opciones del grupo son reloj y corrección. La docente no fija el nivel de cada estudiante ni anota el grado desde el panel.
+- Un dispositivo sin conexión sigue con las opciones anteriores hasta que sincronice; sus retos quedarán en la serie anterior, que es lo correcto.
+- La gráfica se probó con datos sintéticos de varias semanas; con datos reales sólo hay una semana.
+- Un solo navegador (Chromium), sin teléfono físico ni lector de pantalla. El barrido de controles no se volvió a correr.
+

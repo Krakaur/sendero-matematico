@@ -29,7 +29,7 @@ test('C27 Worker/D1: el aula guarda retos y uso, inmutables y sólo del perfil q
   try {
     const db = await runtime.getD1Database('DB');
     let sql = '';
-    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql', '0009_use_records.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
+    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql', '0009_use_records.sql', '0010_reto_options.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
     for (const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g)) await db.prepare(statement).run();
     const room = await req('/admin-api/rooms', {name: 'C27 sintética'});
     const teacher = room.data.token, classId = room.data.classId;
@@ -90,6 +90,29 @@ test('C27 Worker/D1: el aula guarda retos y uso, inmutables y sólo del perfil q
     assert(teacherState.classroom.useCursor > 0);
     applyExchange(teacherState, await exchangeClassroom(teacherState, fetcher));
     assert.equal(teacherState.teacherRetos.length, 4, 'leer otra vez no duplica');
+
+    // Paso 3 · Opciones del reto para el grupo: las fija la docente y viajan con las tareas.
+    assert((await req('/capabilities', null, teacher)).data.features.includes('reto-options-v1'));
+    assert.equal((await req('/tasks', null, ana)).data.reto, null, 'sin opciones fijadas, cada dispositivo elige');
+    assert.equal(student.classroom.retoOptions, null);
+    assert.equal((await req('/reto', {options: {clock: false, feedback: 'full'}}, ana)).status, 403, 'un estudiante no puede fijarlas');
+    for (const bad of [{options: {clock: true}}, {options: {clock: true, feedback: 'otra'}}, {options: {clock: true, feedback: 'signal', level: 2}}, {clock: true, feedback: 'signal'}, {options: null, extra: 1}])
+      assert.equal((await req('/reto', bad, teacher)).status, 400, JSON.stringify(bad));
+    const set = await req('/reto', {options: {clock: false, feedback: 'full'}}, teacher);
+    assert.deepEqual([set.status, set.data.reto], [200, {clock: false, feedback: 'full'}]);
+    assert.deepEqual((await req('/tasks', null, ana)).data.reto, {clock: false, feedback: 'full'});
+    student.classroom.capabilitiesAt = 0; // vuelve a leer las capacidades del servidor
+    applyExchange(student, await exchangeClassroom(student, fetcher));
+    assert.deepEqual(student.classroom.retoOptions, {clock: false, feedback: 'full'}, 'el dispositivo del estudiante recibe las opciones del grupo');
+    const {retoSettings} = await import('../web/reto-view.js');
+    assert.deepEqual(retoSettings(student), {level: 1, clock: false, feedback: 'full', company: 'solo', group: true});
+    teacherState.classroom.capabilitiesAt = 0;
+    applyExchange(teacherState, await exchangeClassroom(teacherState, fetcher));
+    assert.deepEqual(teacherState.classroom.retoOptions, {clock: false, feedback: 'full'});
+    assert.equal((await req('/reto', {options: null}, teacher)).data.reto, null, 'la docente puede devolver la elección a cada dispositivo');
+    applyExchange(student, await exchangeClassroom(student, fetcher));
+    assert.equal(student.classroom.retoOptions, null);
+    assert.equal(retoSettings(student).group, false);
   } finally {
     await runtime.dispose();
   }

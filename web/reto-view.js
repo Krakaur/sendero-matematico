@@ -21,9 +21,12 @@ let shownResult = null;   // id del registro cuyo resultado está en pantalla
 export const retoActive = () => !!live && live.run.phase !== 'done';
 
 // Preferencias de quien aplica (docente o familia) guardadas en el perfil. Valores por omisión de la ficha.
+// Si el dispositivo está en un grupo y la docente fijó reloj y corrección, valen las del grupo (`group`).
+// El nivel siempre es del dispositivo: lo decide la colocación o la persona adulta.
 export function retoSettings(state) {
-  const raw = state?.reto || {};
-  return {level: [1, 2, 3, 4].includes(raw.level) ? raw.level : 1, ...retoConfig({clock: raw.clock, feedback: raw.feedback, company: 'solo'})};
+  const raw = state?.reto || {}, link = state?.classroom;
+  const group = link?.enabled && link.role === 'student' && link.retoOptions ? link.retoOptions : null;
+  return {level: [1, 2, 3, 4].includes(raw.level) ? raw.level : 1, ...retoConfig({clock: group ? group.clock : raw.clock, feedback: group ? group.feedback : raw.feedback, company: 'solo'}), group: !!group};
 }
 
 // Si la página se cerró a media partida, el reto queda anotado como abandonado con lo respondido.
@@ -78,8 +81,9 @@ function setupHTML(state) {
       <summary>Para la docente o la familia</summary>
       <form id="reto-settings">
         <fieldset><legend>Nivel del reto</legend>${radios('level', [1, 2, 3, 4].map((n) => [n, `Nivel ${n}: ${RETO_LEVEL_NAMES[n]}`]), s.level)}</fieldset>
-        <fieldset><legend>Reloj</legend>${radios('clock', [['true', 'Dos minutos, con el tiempo a la vista'], ['false', `Sin reloj: ${RETO_ITEMS_FREE} retos`]], s.clock)}</fieldset>
-        <fieldset><legend>Corrección</legend>${radios('feedback', Object.entries(FEEDBACK_NAMES), s.feedback)}</fieldset>
+        ${s.group ? '<p class="reto-group-note" role="note">Tu docente eligió el reloj y la corrección para todo el grupo.</p>' : ''}
+        <fieldset ${s.group ? 'disabled' : ''}><legend>Reloj</legend>${radios('clock', [['true', 'Dos minutos, con el tiempo a la vista'], ['false', `Sin reloj: ${RETO_ITEMS_FREE} retos`]], s.clock)}</fieldset>
+        <fieldset ${s.group ? 'disabled' : ''}><legend>Corrección</legend>${radios('feedback', Object.entries(FEEDBACK_NAMES), s.feedback)}</fieldset>
       </form>
       ${placementHTML(state)}
       <p class="micro">Por omisión: nivel 1, reloj de dos minutos y señal breve. Cambiar una opción abre una serie nueva: el reto ya no se compara con los anteriores. Se permite el botón Escuchar o que una persona adulta lea en voz alta; no se permiten pistas, ayuda de otra persona ni objetos para contar. Matriz reto-numero-1.</p>
@@ -180,7 +184,10 @@ export function bindReto(root, ctx) {
   const form = root.querySelector('#reto-settings');
   form?.addEventListener('change', (e) => {
     const state = ctx.getState(), data = new FormData(form), changed = e.target;
-    state.reto = {level: Number(data.get('level')), clock: data.get('clock') === 'true', feedback: String(data.get('feedback'))};
+    // Con las opciones fijadas por la docente, reloj y corrección están deshabilitados y no llegan en el
+    // formulario: se conservan las que el dispositivo tenía, por si después sale del grupo.
+    const old = state.reto || {};
+    state.reto = {level: Number(data.get('level')), clock: data.has('clock') ? data.get('clock') === 'true' : old.clock, feedback: data.has('feedback') ? String(data.get('feedback')) : old.feedback};
     ctx.save();
     ctx.rerender();
     // Tras redibujar, las opciones siguen abiertas y el foco vuelve a la que se eligió.
@@ -510,7 +517,7 @@ function finish() {
     if (record.purpose === 'colocacion') {
       // El nivel encontrado queda elegido para el reto de la semana.
       const placed = retoPlacementState(state.retos);
-      if (placed.decided) state.reto = {...retoSettings(state), level: placed.level};
+      if (placed.decided) state.reto = {...(state.reto || {}), level: placed.level};
     }
     ctx.usage?.close(run.id, 'terminada', {answered: record.responses.length, activeMs: usedMs(record)});
     ctx.save();
