@@ -35,17 +35,32 @@ body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; 
 /* Escenario */
 .rio-play { position: fixed; inset: 0; z-index: 60; background: #1b5e63; }
 .rio-stage { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-  --water-top: 20%; --equation-size: clamp(1.6rem, 4vw, 2.9rem);
-  --prompt-h: calc(var(--equation-size) * 1.65 + 14px); --water-bottom: calc(100% - var(--prompt-h));
-  --lane-h: calc((var(--water-bottom) - var(--water-top)) / 4); --boat-w: clamp(86px, 12.5vw, 158px); --buoy-size: clamp(54px, 7.6vw, 92px); }
+  --water-top: 20%; --bank-h: max(var(--prompt-h), 14dvh); --equation-size: clamp(1.6rem, 4vw, 2.9rem);
+  --prompt-h: calc(var(--equation-size) * 1.65 + 14px); --water-bottom: calc(100% - var(--bank-h));
+  --lane-h: calc((var(--water-bottom) - var(--water-top)) / 4); --boat-w: clamp(42px, min(14vw, 15.5dvh), 158px); --buoy-size: clamp(40px, min(8vw, 14dvh), 92px); }
 .rio-sky { position: absolute; inset: 0 0 auto; height: 12%; background: linear-gradient(180deg, #8fd3f4 0%, #d6f1e4 100%); }
 .rio-bank { position: absolute; left: 0; right: 0; background-size: auto 100%; background-repeat: repeat-x; }
-.rio-bank-top { top: 3%; height: 18%; overflow: hidden; }
+/* Isolate the animated banks from the rest of the scene on Android WebView. */
+.rio-bank { contain: paint; isolation: isolate; }
+.rio-shore-panorama, .rio-shore-marks, .rio-near-shore { will-change: transform; }
+.rio-bank-top { top: 3%; height: calc(var(--water-top) - 3% + 1px); overflow: hidden; }
 .rio-shore-panorama { display: flex; position: absolute; inset: 0 auto 0 0; width: 300%; }
 .rio-shore-panorama i { flex: 0 0 calc(100% / 3); background: url('./assets/forest-river-v1.png') center 9% / max(100%, 760px) auto; }
 .rio-shore-panorama i:nth-child(2) { transform: scaleX(-1); }
 .rio-bank-top::after { content: ""; position: absolute; inset: auto 0 -6px; height: 14px; background: linear-gradient(180deg, #4f8f3c, #2f6f52); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.rio-bank-bottom { bottom: 0; height: var(--prompt-h); background-image: url('./assets/forest-river-v1.png'); background-position: center 100%; background-size: max(100%, 1100px) auto; }
+.rio-bank-bottom { transform: translateZ(0); bottom: 0; height: var(--bank-h); overflow: hidden; background: #537b43; }
+.rio-near-shore { display: flex; position: absolute; inset: 0 auto 0 0; width: 300%; pointer-events: none; }
+.rio-near-shore i { position: relative; flex: 0 0 calc(100% / 3); background: url('./assets/forest-river-v1.png') center bottom / max(100%, 760px) auto; }
+.rio-near-shore i:nth-child(2) { transform: scaleX(-1); }
+.rio-near-shore i::before { content: ""; position: absolute; inset: 0 0 auto; height: 26px;
+  background: radial-gradient(ellipse 16px 7px at 36px 8px, #849586 60%, transparent 74%),
+    radial-gradient(ellipse 8px 4px at 50px 11px, #c6bd98 58%, transparent 75%),
+    linear-gradient(115deg, transparent 44%, #597c40 45% 57%, transparent 58%) 115px 1px / 8px 17px no-repeat;
+  background-size: 188px 26px, 188px 26px, 8px 17px; }
+@media (orientation: portrait) {
+  .rio-stage { --water-top: 24%; --bank-h: max(var(--prompt-h), 20dvh); }
+  .rio-stage .rio-plate { bottom: calc((var(--bank-h) - var(--prompt-h)) / 2 + 7px); }
+}
 .rio-shore-marks { position: absolute; z-index: 1; bottom: 1px; left: 0; width: calc(100% + 160px); height: 23px; pointer-events: none;
   background:
     repeating-linear-gradient(90deg, transparent 0 20px, #f2e3bd 20px 26px, transparent 26px 160px) 0 8px / 160px 4px,

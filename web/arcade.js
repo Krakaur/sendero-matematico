@@ -182,7 +182,9 @@ export function isFinished(round, elapsed = round.elapsedMs) {
 export function advance(round, dtMs) {
   if (round.completedAt) return [];
   const events = [];
-  const step = Math.max(0, Math.min(250, dtMs));
+  // The horn ends both the question and the rivals' opportunity to score.
+  const remaining = round.kind === 'tiempo' ? round.seconds * 1000 - round.elapsedMs : Infinity;
+  const step = Math.max(0, Math.min(250, dtMs, remaining));
   round.elapsedMs += step;
   const q = currentQuestion(round);
   if (q && !q.done) q.activeMs += step;

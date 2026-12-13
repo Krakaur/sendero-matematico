@@ -2,6 +2,7 @@ import {trimRoundHistory} from './use-outbox.js';
 import {questionCounts} from './practice-dose.js';
 // Río rápido: las cuatro canoas recorren el escenario. La operación y las boyas
 // permanecen fijas durante la carrera.
+import {projectRiverCourse} from './river-course.js';
 import {canoeSVG} from './race-art.js';
 import {newRound, advance, answerRound, continueRound, currentQuestion, finishRound, roundStats, playerDistance, rivalDistance, playerRank, isFinished, ROUND_KINDS, ARCADE_TRAILS, RIVAL_NAMES} from './arcade.js';
 import {TRAILS} from './core.js';
@@ -81,7 +82,7 @@ function stageHTML(round, alias) {
     <div class="rio-sky" aria-hidden="true"></div>
     <div class="rio-bank rio-bank-top" aria-hidden="true"><div class="rio-shore-panorama"><i></i><i></i><i></i></div><div class="rio-shore-marks"></div></div>
     <div class="rio-water" aria-hidden="true"><div class="rio-ripples"></div></div>
-    <div class="rio-bank rio-bank-bottom" aria-hidden="true"></div>
+    <div class="rio-bank rio-bank-bottom" aria-hidden="true"><div class="rio-near-shore"><i></i><i></i><i></i></div></div>
     <div class="rio-finish" id="rio-finish" aria-hidden="true" hidden><span>META</span></div>
     ${lanes.map((racer, laneIndex) => `<div class="rio-lane ${racer === 0 ? 'rio-player-lane' : ''}" style="--lane:${laneIndex}" aria-hidden="true"></div>`).join('')}
     ${lanes.map((racer, laneIndex) => `<div class="rio-boat ${racer === 0 ? 'rio-luma' : ''}" data-boat="${racer}" style="--lane:${laneIndex};--racer:${RACER_COLORS[racer]}"><span class="rio-wake" aria-hidden="true"></span>${canoeSVG(racer)}<span class="rio-name">${esc(names[racer])}</span></div>`).join('')}
@@ -197,7 +198,7 @@ function start(root, state, ctx, rebuilt = null) {
     stage: $('#rio-stage'),
     boats: [...root.querySelectorAll('[data-boat]')],
     buoys: [...root.querySelectorAll('[data-buoy]')],
-    shore: $('.rio-shore-marks'), panorama: $('.rio-shore-panorama'),
+    shore: $('.rio-shore-marks'), panorama: $('.rio-shore-panorama'), nearShore: $('.rio-near-shore'), travel: 0,
     gate: $('#rio-gate'), plate: $('#rio-plate'), equation: $('#rio-equation'), typed: $('#rio-typed'),
     clock: $('#rio-clock-fill'), clockText: $('#rio-clock-text'), rank: $('#rio-rank'), streakEl: $('#rio-streak'),
     finishEl: $('#rio-finish'), fx: $('#rio-fx'), say: $('#rio-say'), countdownEl: $('#rio-countdown'),
@@ -242,7 +243,6 @@ function measure() {
   const r = live.stage.getBoundingClientRect();
   live.W = r.width;
   live.boatW = live.boats[0].offsetWidth || 100;
-  live.base = Math.max(48, Math.min(130, live.W * 0.15));
   live.buoySize = live.buoys[0].offsetWidth || 70;
 }
 
@@ -446,33 +446,35 @@ function render(dt) {
   }
   const seconds = dt / 1000;
   const targets = [playerDistance(round), ...[0, 1, 2].map((i) => rivalDistance(round, i))];
-  const ease = reduced || round.completedAt ? 1 : 1 - Math.exp(-7 * seconds);
+  const ease = reduced || round.completedAt ? 1 : 1 - Math.exp(-2.6 * seconds);
+  let forwardPoints = 0;
   for (let i = 0; i < targets.length; i++) {
+    forwardPoints += Math.max(0, targets[i] - L.shown[i]) * ease;
     L.shown[i] += (targets[i] - L.shown[i]) * ease;
     if (Math.abs(targets[i] - L.shown[i]) < 0.001) L.shown[i] = targets[i];
   }
-  // La posición de cada casco depende de sus propios puntos, incluso si los rivales ya llegaron.
-  const start = L.boatW * 0.55;
-  const span = Math.max(1, L.W - L.buoySize - 26 - 2 * start);
-  const xOf = distance => start + span * (round.kind === 'meta'
-    ? Math.min(1, distance / round.target)
-    : distance / (12 + distance));
+  const left = L.boatW * 0.55;
+  const right = Math.max(left, L.W - L.buoySize - 24 - L.boatW / 2);
+  const course = projectRiverCourse(L.shown, left, right, round.target);
   L.boats.forEach((boat) => {
-    const i = Number(boat.dataset.boat);
-    boat.style.transform = `translate3d(${(xOf(L.shown[i]) - L.boatW / 2).toFixed(1)}px,0,0)`;
+    const x = course.positions[Number(boat.dataset.boat)] - L.boatW / 2;
+    boat.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
   });
-  // La corriente arrastra por igual a las cuatro canoas; la puntuación determina
-  // sus distancias entre sí. Al avanzar el grupo, el paisaje cercano pasa más deprisa.
-  const mean = L.shown.reduce((sum, score) => sum + score, 0) / L.shown.length;
-  const travel = reduced ? 0 : round.elapsedMs * 0.018 + mean * L.base;
-  L.shore.style.transform = `translate3d(${-(travel % 160).toFixed(1)}px,0,0)`;
-  L.panorama.style.transform = `translate3d(${-(travel * 0.55 % (2 * L.W)).toFixed(1)}px,0,0)`;
+  // La corriente continúa entre paladas. Una penalización cambia la carrera,
+  // pero no hace retroceder la ribera. Cada franja repite su propio período.
+  if (L.running && !document.hidden && !reduced) {
+    L.travel += seconds * 64 + forwardPoints * Math.min(12, L.W * 0.015);
+  }
+  const travel = reduced ? 0 : L.travel;
+  const period = Math.max(1, 2 * L.W);
+  L.nearShore.style.transform = `translate3d(${-(travel % period).toFixed(1)}px,0,0)`;
+  L.shore.style.transform = `translate3d(${-(travel * 0.55 % 160).toFixed(1)}px,0,0)`;
+  L.panorama.style.transform = `translate3d(${-(travel * 0.12 % period).toFixed(1)}px,0,0)`;
 
   if (round.kind === 'meta') {
-    const fx = xOf(round.target);
     const nearFinish = Math.max(...targets) >= round.target - Math.max(2, Math.ceil(round.target / 4));
-    L.finishEl.hidden = !nearFinish || fx > L.W - L.buoySize - 14;
-    L.finishEl.style.transform = `translate3d(${fx.toFixed(1)}px,0,0)`;
+    L.finishEl.hidden = !nearFinish || course.finish > right + L.boatW / 2;
+    L.finishEl.style.transform = `translate3d(${course.finish.toFixed(1)}px,0,0)`;
   }
   // Pista superior: quién va adelante, siempre a la vista.
   const goal = round.kind === 'meta' ? round.target : Math.max(10, ...targets) * 1.15;

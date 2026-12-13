@@ -150,3 +150,30 @@ test('Game-round tasks: fixed table or level, 60 s or 12 correct, and assigned r
   wrongTable.kind = 'meta';
   assert.throws(() => validateRound(wrongTable));
 });
+
+test('el último cuadro respeta la bocina para todos los rivales y la pregunta activa', () => {
+  const round = newRound({trail: 'suma', kind: 'tiempo', profile: 'prueba', level: 1, seed: 38, now: 0});
+  function until(ms) {
+    while (round.elapsedMs < ms) advance(round, Math.min(50, ms - round.elapsedMs));
+  }
+  for (const ms of [10000, 25000, 40000]) {
+    until(ms);
+    answerRound(round, currentQuestion(round).answer);
+    continueRound(round);
+  }
+  until(59999);
+  assert.equal(round.rivals.nextMs[0], 60038);
+  const exact = structuredClone(round);
+  const over = structuredClone(round);
+  assert.deepEqual(advance(exact, 1), advance(over, 50));
+  assert.deepEqual(exact, over);
+  assert.equal(currentQuestion(over).activeMs - currentQuestion(round).activeMs, 1);
+  assert.equal(playerRank(over), 1);
+
+  // A scheduled attempt at the exact limit still takes place.
+  const boundary = structuredClone(round);
+  boundary.rivals.nextMs[0] = 60000;
+  const events = advance(boundary, 50);
+  assert.ok(events.some(event => event.type === 'rivalHit' && event.at === 60000));
+  assert.equal(events.at(-1).type, 'time');
+});
