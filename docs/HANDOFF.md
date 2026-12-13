@@ -1,3 +1,9 @@
+# C27 · Seguimiento por tarjeta personal · diciembre de 2026
+
+La versión 0.33.0 reúne la práctica de un mismo alumno aunque cambie de equipo. La docente puede consultar los minutos y partidas por juego y camino, y abrir una serie para examinar aciertos, intentos, duración y ritmo. El investigador cuenta con una llave del estudio y obtiene los periodos autorizados por persona. La APK se probó en el Moto G7 Power con Android 10. En el aula de laboratorio quedaron 429 usos, correspondientes a 428 partidas terminadas y una incompleta. Se cotejaron con las dos vistas docentes y con la exportación autorizada. La retirada de cuarto conservó las 97 filas de primero.
+
+El informe de esta intervención incluye el alcance observado por persona y dispositivo, las correcciones nacidas de la prueba y el expediente para la meta de laboratorio TRL 4. C28 corresponde a la exportación por niño, su guion de caso único y el desglose de Nido por tipo de reto. C29 conserva el ensayo integral de seis perfiles, la segunda parte del panel y la distribución formal con DOI. [Informe técnico](C27-TARJETAS-Y-TRAYECTORIAS.md) · [Pendientes](PENDIENTES.md)
+
 # Continuidad C27 · 12 de diciembre de 2026
 
 La carpeta de la laptop incorporó los 60 commits hasta la web 0.32.1 de `main`. La candidata local 0.32.2 reúne las correcciones de medición, entrega, persistencia y lectura docente. Para retomar el trabajo sobre la meta de laboratorio TRL 4, consultar el [informe de C27 con los recorridos y el plan](C27-CONSOLIDACION-TRL4.md) y los [pendientes vigentes](PENDIENTES.md). El expediente reproducible se conserva en `qa-private/c27-consolidacion-20261212/`.
