@@ -237,6 +237,10 @@ El autor adoptó como objetivo la validación técnica de laboratorio para suste
 
 El autor señaló que cuatro partidas eran insuficientes para saber cuánto se practica en cada juego y nivel. Solicitó compilar la r19, recorrer el catálogo con dos alumnos y comprobar los tiempos de primero después de cambiar de dispositivo. Al necesitar la Galaxy para conectar otro teléfono, pidió guardar la prueba en el punto alcanzado. Primero había terminado 105 de las 187 configuraciones y la app conservó aparte la ronda interrumpida. Cuarto ya tenía tarjeta. El relevo y el cotejo final entre profesor e investigador quedaron pendientes. [Desglose por juego, tiempos y punto de reanudación](CRONOLOGIA-DE-VERSIONES.md#matriz-de-juegos-y-niveles-en-android-r19--pausa-del-13-de-diciembre)
 
+### 13 de diciembre de 2026 · La trayectoria de r19 después de la pausa
+
+Al reanudar la prueba, el autor mantuvo la exigencia de recorrer cada juego y nivel y recuperar la trayectoria de primero después de cambiar de dispositivo. Cada alumno completó las 187 configuraciones en la Galaxy. Primero conservó la práctica de la ronda de Río interrumpida y añadió una nueva partida de Sumas desde la laptop mediante su tarjeta repuesta. Las cuatro fuentes de laboratorio confirmaron 189 usos y 52 min 4,828 s para primero, y 187 usos y 51 min 12,707 s para cuarto. Dos revisiones automatizadas cotejaron los registros y la presentación pública. En dos caminos, la modalidad guardada reúne las dos entradas de la pantalla. Un contacto señalado en Río quedó pendiente de diagnóstico. [Validación Android r19](VALIDACION-ANDROID-R19.md) · [Tabla por grado, juego y nivel](TIEMPOS-ANDROID-R19.csv)
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
