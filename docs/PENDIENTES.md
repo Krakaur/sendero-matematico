@@ -1,6 +1,6 @@
 # Pendientes vigentes
 
-Lista acordada con el autor el 11 de diciembre y actualizada el 12 de diciembre de 2026. El estado de la candidata local 0.32.2 y el plan de validación para sustentar TRL 4 se encuentran en el [informe de C27](C27-CONSOLIDACION-TRL4.md).
+Lista acordada con el autor el 11 de diciembre y actualizada tras la prueba de los dos hermanos en diciembre de 2026. La recuperación de trayectorias por tarjeta, la medición por juego y la evidencia de laboratorio de 0.33.0 constan en el [informe del recorrido](C27-TARJETAS-Y-TRAYECTORIAS.md). La auditoría y las seis correcciones de 0.32.2 están en el [informe anterior de C27](C27-CONSOLIDACION-TRL4.md).
 
 ## C27 · Identidad y medición
 
@@ -13,24 +13,24 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
   4. Forma en papel y rúbrica oral provisional.
   5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
-- **Uso en el teléfono.** Se probó la APK 0.32.2 en un Moto G7 Power con Android 10. Quedan la interacción con el dedo, el sonido, el modo avión del sistema y la repetición en otros modelos. El informe de C27 distingue las pruebas automatizadas en el equipo físico y la experiencia de uso pendiente.
+- **Uso en el teléfono.** La prueba de 0.33.0 usó toques programados sobre la APK, un Moto G7 Power con Android 10, dos perfiles y práctica sin red. Quedan la interacción con manos de alumnos, la comprobación auditiva y la variedad de equipos prevista en la fase 2.
 - **Instalación en Android.** La edición WebView vuelve a compilarse. El paquete de laboratorio se instaló junto a la aplicación existente. Para C29 queda comprobar la actualización desde el paquete distribuido, con su identidad y firma habituales.
 
-- Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
+- **Tarjeta personal.** Implementada con dibujo, QR, código de un solo uso y reposición por la docente. Los periodos vinculan los registros del equipo anterior y del nuevo. La prueba de primero reunió en una sola plaza la partida de la laptop y la entrega posterior del Motorola.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.
-- ~~Registro de partidas abandonadas y contexto técnico grueso.~~ Hecho (0.31.0) para caminos, Río rápido y reto. Faltan talleres, misiones y «Jugar juntos», y los cuadros por segundo y el tiempo entre toque y respuesta.
-- Canal de investigación, por el que el autor descarga las series de los códigos autorizados.
-- ~~Aviso de privacidad con el registro de uso, los datos técnicos y la mención de servidores fuera de México.~~ Publicado (versión 2026-12-12), aprobado por el autor. Habrá que volver a tocarlo con el canal de investigación.
+- **Práctica y abandonos.** El registro de uso abarca caminos, Río, reto, Taller, Misión y Jugar juntos. Los tiempos y la cadencia del ensayo con el Motorola se conservan como evidencia de laboratorio. Queda la medición generalizada en el producto de cuadros por segundo y del intervalo toque–respuesta.
+- **Canal de investigación.** Implementado para las series de los códigos autorizados, con llave del estudio y descarga paginada. El cotejo comprobó 835 registros antes de retirar a cuarto y las 97 filas de primero después.
+- **Aviso de privacidad.** La versión 2026-12-12.2 explica la vinculación entre equipos mediante la tarjeta, la autorización del estudio y el canal de investigación. [Texto vigente](../web/privacidad.txt)
 
 ## C28 · Lectura de los datos
 
-- Exportación por niño con guion de análisis para caso único.
+- Exportación individual por semana de práctica por juego y resultados de la sonda, con guion de análisis de caso único y plantilla de línea base múltiple para 5–8 casos. Definir las unidades de análisis, el orden intradía disponible y los vínculos comprobables entre uso y productos.
 - Primera parte del panel docente, que incluirá el avance en «El nido de los números» por tipo de reto.
 
 ## C29 · Ensayo completo
 
 - Un estudio simulado de seis niños de principio a fin.
-- Segunda parte del panel docente y textos fuera del código.
+- Completar las cuatro vistas docentes (Mi grupo, Asignar, Resultados y Ajustes) y extraer los textos de interfaz que siguen en el código.
 - Al cerrar: APK actualizada, pruebas en el teléfono del autor por adb y publicación formal con el primer DOI del programa.
 
 ## Después
@@ -43,7 +43,7 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 
 - **Sonda.** No existe una decisión de tener dos sondas por grado. El párrafo de 60 segundos del plan quedó marcado como sustituido. La sonda se define con una ficha previa (constructo, matriz fija de reactivos, puntuación, colocación) antes de construirse.
 - **Métricas (O03, O04).** Las dos tasas calculan cosas distintas, y los 4 aciertos por minuto son la línea base del proyecto, no una norma. Falta nombrar cada indicador en pantalla.
-- **Identidad (O09).** El límite de 400 vínculos y la asociación por intervalos se resuelven junto con la tarjeta personal.
+- **Identidad (O09).** La tarjeta asocia persona, perfil y periodo en el servidor. La consulta de historial por tarjeta recupera totales y pagina la serie elegida. [Cotejo del cambio de equipo](C27-TARJETAS-Y-TRAYECTORIAS.md)
 - **Hojas (O07).** Son práctica, no formas paralelas de una sonda. La sonda en papel necesita su propia tabla de especificaciones.
 - **Cobertura del camino (O05, O08).** Contar colecciones mayores con agrupaciones variadas, trabajo oral hasta 120 mediado por la docente, y tareas de producir, detectar un error o elegir una representación.
 - **Accesibilidad y voz sin conexión (O10).** Probar en Android sin red, con teclado y con lector de pantalla; alternativa navegable para el reto de contar.
