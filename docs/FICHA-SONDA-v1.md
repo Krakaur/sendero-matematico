@@ -99,9 +99,12 @@ Tres, cada uno con nombre e identificador propios. Así no se confunden con los 
 
 | Nombre en pantalla | Identificador | Definición |
 |---|---|---|
-| Aciertos por minuto | `reto.ritmo.v1` | Retos con la primera respuesta correcta, entre los minutos de respuesta. Con reloj, los minutos son los dos del reto; sin reloj, el tiempo sumado hasta la primera respuesta de cada reto no interrumpido, incluidos los errores |
+| Aciertos por minuto, con reloj | `reto.ritmo.v2` | Primeras respuestas correctas divididas entre dos minutos, incluso al terminar la forma antes del límite. El registro guarda también el tiempo transcurrido. |
+| Aciertos por minuto, sin reloj | `reto.ritmo.v1` | Primeras respuestas correctas de los retos no interrumpidos con tiempo conocido, divididas entre sus minutos de respuesta, incluidos los errores. |
 | Precisión | `reto.precision.v1` | Retos con la primera respuesta correcta, entre los retos respondidos |
 | Por habilidad | `reto.perfil.v1` | Aciertos y respondidos en cada fila de la matriz |
+
+Los registros anteriores con reloj y `reto.ritmo.v1` conservan la tasa original, calculada con el tiempo transcurrido hasta un máximo de dos minutos. Esa serie histórica se presenta por separado.
 
 La gráfica semanal usa los aciertos por minuto; la precisión va al lado. Cada dato exportado lleva el identificador, el numerador y el denominador. Los 4 aciertos por minuto del proyecto son la línea base del autor para el nivel más básico y no se usan como norma ni como regla de colocación.
 

@@ -2,12 +2,18 @@ import { profileList, profileKey, loginProfile } from "./profiles.js";
 import { normalizeEnrollment, escapeHTML as esc } from "./enrollment.js";
 import {
   participationRecord,
-  saveParticipation,
+  mergeMultiplayer,
 } from "./multiplayer-records.js";
 import { exchangeClassroom, applyExchange } from "./classroom.js";
+import {VERSION} from './core.js';
+import {browserEnv,techContext,usageStart,usageAdd,usageEnd} from './usage.js';
+import {projectCounts,questionCounts} from './practice-dose.js';
+import {createAndroidDeliveryJournal} from './android-delivery-journal.js';
 
 // These bindings belong to this tab only. Never attach them to a room snapshot.
 export function togetherProfiles(storage, tabStorage, onChange) {
+  const deliveryJournal = createAndroidDeliveryJournal(globalThis.SenderoAndroid);
+  const snapshots = new Map();
   const key = "sendero.together.profiles";
   let bindings = [null, null, null, null],
     captured = null,
@@ -129,6 +135,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
       if (latest?.classroom?.token !== token || !latest.classroom.enabled)
         return;
       applyExchange(latest, result);
+      deliveryJournal?.recordReceipts(latest,result);
       storage.setItem(pk, JSON.stringify(latest));
       message = latest.classroom.multiplayerReceived?.length
         ? "Participación guardada; el aula confirmó los envíos disponibles."
@@ -147,7 +154,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
       onChange();
     }
   }
-  function capture(match, kind, localId) {
+  function capture(match, kind, localId, abandoned = false) {
     if (!match) return;
     if (captured?.matchId !== match.id) {
       // Refresh enrollment at the beginning of a new match, never mid-match.
@@ -162,23 +169,40 @@ export function togetherProfiles(storage, tabStorage, onChange) {
     for (const p of players) {
       const b = captured.bindings[kind === "local" ? p.seat : 0],
         recordId = match.id + "-" + p.seat;
-      if (!b || p.index !== 8 || processed.has(recordId)) continue;
+      if (!b || processed.has(recordId) || !match.startedAt) continue;
       try {
-        const record = participationRecord(
-          match,
-          p.id,
-          b,
-          kind === "local" ? "local" : "online",
-        );
-        if (record) {
-          saveParticipation(storage, profileKey(b.id), record);
-          processed.add(recordId);
-          message =
-            "Participación guardada en tu perfil, separada de la práctica individual.";
-          void sync(b.id);
+        const stats = p.workshop ? projectCounts(p.workshop,'taller') : questionCounts(p.questions);
+        const status = p.index === 8 ? 'terminada' : abandoned ? 'abandonada' : 'en-curso';
+        const sig = [status,stats.answered,stats.attempts,stats.correct].join('/');
+        if (snapshots.get(recordId) !== sig || p.index===8) {
+          const pk = profileKey(b.id), before = JSON.parse(storage.getItem(pk));
+          if (!before || before.profile !== b.id) continue;
+          const state = structuredClone(before);
+          let usage = (state.usage || []).find(u=>u.game === 'juntos' && u.ref === recordId);
+          if (!usage) {
+            usage = usageStart({version:VERSION, profile:b.id, game:'juntos', trail:match.config.trail, mode:match.config.mode,
+              level:match.config.level, ref:recordId, now:match.startedAt, context:techContext(browserEnv())});
+            state.usage = usageAdd(state.usage,usage,state);
+          }
+          if (usage.status === 'en-curso') {
+            Object.assign(usage,stats,{activeMs:Math.max(0,Math.round(p.finishedMs ?? match.elapsedMs))});
+            if (status !== 'en-curso') usageEnd(usage,{status});
+          }
+          if(p.index===8 && !(state.multiplayerHistory||[]).some(r=>r.id===recordId)){
+            const record=participationRecord(match,p.id,b,kind==='local'?'local':'online');
+            if(!record)continue;
+            state.multiplayerHistory=mergeMultiplayer(state.multiplayerHistory||[],[record]);
+          }
+          const durable = deliveryJournal?.saveChanges(before,state);
+          storage.setItem(pk,JSON.stringify(state));
+          if (durable === false) throw Error('No se pudo confirmar la copia duradera de la participación.');
+          snapshots.set(recordId,sig);
         }
-      } catch (error) {
+        if (p.index !== 8) continue;
         processed.add(recordId);
+        message = "Participación guardada en tu perfil, separada de la práctica individual.";
+        void sync(b.id);
+      } catch (error) {
         message = "No se pudo guardar la participación: " + error.message;
       }
     }

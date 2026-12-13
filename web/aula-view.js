@@ -1,3 +1,5 @@
+import {bindTeacherHistory} from './teacher-history.js';
+import {drawingCard} from './personal-card.js';
 // Panel docente separado del juego: Grupo, Tareas y Resultados.
 // Los nombres del grupo se quedan en este dispositivo; al servidor sólo viajan códigos y perfiles.
 import qrcode from './vendor/qrcode.mjs';
@@ -8,9 +10,10 @@ import {PORTABLE_ENDPOINT} from './portable-account.js';
 import {validateRoundReport, mergeRounds} from './arcade.js';
 import {taskFormHTML} from './assignment-view.js';
 import {groupLink, whatsappLink, GROUP_MAX} from './groups.js';
-import {validResearch, researchRows, researchCSV, researchSettings, researchRetoRows, researchRetoCSV, researchUseRows, researchUseCSV} from './research-export.js';
+import {usesResearchChannel, validResearch, researchRows, researchCSV, researchSettings, researchRetoRows, researchRetoCSV, researchUseRows, researchUseCSV} from './research-export.js';
 import {retoPlacementState} from './reto-run.js';
 import {usageDose} from './usage.js';
+import {practiceDoseHTML} from './practice-dose-view.js';
 import {retoSeries, retoSeriesLabel, retoChartSVG, niceMax, RETO_CHART_COLORS} from './reto-series.js';
 import {RETO_ITEMS_FREE} from './reto.js';
 
@@ -99,7 +102,7 @@ function cardHTML(state, s, card) {
   const link = joinLink(appBase(), card.endpoint || state.classroom.endpoint, card.code);
   const custom = new URL(card.endpoint || state.classroom.endpoint).origin !== new URL(PORTABLE_ENDPOINT).origin;
   const who = s.label?.name ? `${s.list ? s.list + '. ' : ''}${s.label.name}` : s.list ? 'Nº ' + s.list : 'Estudiante';
-  return `<article class="join-card"><header><strong>sendero.</strong><span>Mi grupo</span></header><div class="join-card-name">${esc(who)}</div><div class="join-card-body">${qrSVG(link, 'QR para unirse: ' + who)}<div><span class="join-card-label">Tu código</span><div class="join-card-code">${esc(formatJoinCode(card.code))}</div><ol><li>Abre Sendero y entra con tu perfil de estudiante.</li><li>Escanea el QR o toca «Unirme a mi grupo» y escribe el código.</li></ol></div></div><footer>Un solo uso · válido hasta ${esc(new Date(card.expiresAt).toLocaleDateString('es-MX'))}${custom ? ' · servidor ' + esc(new URL(card.endpoint || state.classroom.endpoint).host) : ''}</footer></article>`;
+  return `<article class="join-card"><header><strong>sendero.</strong><span>Mi grupo</span></header><div class="join-card-name">${esc(who)} ${drawingCard(card.drawing)}</div><div class="join-card-body">${qrSVG(link, 'QR para unirse: ' + who)}<div><span class="join-card-label">Tu código</span><div class="join-card-code">${esc(formatJoinCode(card.code))}</div><ol><li>Abre Sendero y entra con tu perfil de estudiante.</li><li>Escanea el QR o toca «Unirme a mi grupo» y escribe el código.</li></ol></div></div><footer>Un solo uso · válido hasta ${esc(new Date(card.expiresAt).toLocaleDateString('es-MX'))}${custom ? ' · servidor ' + esc(new URL(card.endpoint || state.classroom.endpoint).host) : ''}</footer></article>`;
 }
 
 function linkCardHTML(state) {
@@ -125,8 +128,8 @@ function grupoHTML(state) {
       : s.pending ? `<span class="aula-pill pending">Pendiente</span>${card ? '' : ' <span class="micro">código no guardado aquí</span>'}` : s.profile ? '<span class="aula-pill ok">Unido</span>' : '<span class="aula-pill">Invitación por archivo</span>';
     const nameCell = s.server ? (s.code ? `<input class="aula-name" maxlength="40" value="${esc(s.label.name)}" placeholder="Nombre (sólo aquí)" data-group-name="${esc(s.list)}" aria-label="Nombre del número ${esc(s.list)}, sólo en este dispositivo">` : `<strong>${esc(s.label.name)}</strong>`) : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
     const listCell = s.server ? (s.list ?? '') : `<input class="aula-list" type="number" min="1" max="999" value="${s.list ?? ''}" data-roster-list="${esc(s.id)}" aria-label="Número de lista">`;
-    const actions = `${s.server && !s.pending ? (view.releasing === s.id ? `<span class="aula-release" role="group" aria-label="¿Por qué liberas el número ${esc(s.list)}?"><strong>¿Por qué?</strong><button type="button" class="soft-button" data-release-reason="same_child">Es la misma persona, cambió de dispositivo</button><button type="button" class="soft-button" data-release-reason="other_child">Lo eligió otra persona por error</button><button type="button" class="soft-button" data-release-reason="cancel">Cancelar</button></span>` : `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar número</button>`) : ''}${s.pending && card ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
-    return `<tr><td>${listCell}</td><td>${nameCell}</td><td>${status}</td><td class="aula-actions">${actions}</td></tr>`;
+    const actions = `${s.server && state.classroom?.capabilities?.includes('personal-cards-v1') ? `<button type="button" class="secondary" data-issue-card="${esc(s.id)}">Tarjeta personal${s.profile ? ' para otro dispositivo' : ''}</button>` : ''}${s.server && !s.pending ? (view.releasing === s.id ? `<span class="aula-release" role="group" aria-label="¿Por qué liberas el número ${esc(s.list)}?"><strong>¿Por qué?</strong><button type="button" class="soft-button" data-release-reason="same_child">Es la misma persona, cambió de dispositivo</button><button type="button" class="soft-button" data-release-reason="other_child">Lo eligió otra persona por error</button><button type="button" class="soft-button" data-release-reason="cancel">Cancelar</button></span>` : `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar número</button>`) : ''}${card && (s.pending || card.person) ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
+    return `<tr><td>${listCell}</td><td>${nameCell}</td><td>${status}${card?.person ? `<div>${drawingCard(card.drawing)} <strong>${esc(formatJoinCode(card.code))}</strong></div>` : ''}</td><td class="aula-actions">${actions}</td></tr>`;
   }).join('');
   return `${linkCardHTML(state)}<section class="aula-card"><div class="aula-head"><div><h2>Tu grupo</h2><p>${list.length} en la lista · ${joined} ya entraron</p></div></div>
   ${list.length ? `<div class="aula-table-wrap"><table class="aula-roster"><thead><tr><th>Nº</th><th>Nombre</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>${named.length ? '<p class="micro">Los nombres sólo se guardan en este dispositivo. Si alguien eligió un número que no era el suyo, toca «Liberar número» y pídele que vuelva a tocar el enlace.</p>' : ''}` : '<p>Aún no hay estudiantes.</p>'}
@@ -158,7 +161,7 @@ function readingGuideHTML(state) {
   const ref = referenceRate(state);
   return `<details class="aula-guide" ${view.guideOpen === false ? '' : 'open'}><summary>Cómo leer estos datos</summary><div class="aula-guide-body">
   <p><strong>Qué se cuenta.</strong> Cada reto de cálculo que llegó al estudiante, ya sea en una partida (práctica guiada o carrera) o en Río rápido. Los talleres y problemas de razonamiento no entran en este mapa.</p>
-  <p><strong>Precisión</strong> es el porcentaje de retos acertados en el primer intento. Un reto sin respuesta porque la compuerta pasó cuenta como no acertado.</p>
+  <p><strong>Precisión</strong> es el porcentaje de retos acertados en el primer intento. En Río rápido cuenta cada operación que el estudiante intentó. Si termina el tiempo con una operación nueva todavía sin respuesta, queda fuera del cálculo. Las rondas antiguas pueden incluir omisiones registradas que sí cuentan como desaciertos.</p>
   <p><strong>Ritmo</strong> es cuántos aciertos por minuto lograría el estudiante con su tiempo típico (mediana) de respuesta en aciertos a la primera, sin pistas ni interrupciones. Depende del dispositivo y de si responde con teclado o con toques.</p>
   <ul class="aula-legend">
    <li><span class="band band-fluido"></span><strong>${BANDS.fluido.name}</strong>: precisión de ${THRESHOLDS.accurate}% o más y ritmo igual o mayor al de referencia (${ref} por minuto, unos ${Math.round(60 / ref)} segundos por acierto).</li>
@@ -207,7 +210,7 @@ function resultadosHTML(state) {
   return `${readingGuideHTML(state)}
   <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${profiles.length} estudiantes · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${profiles.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
   <section class="aula-card"><h2>Mapa por operación</h2><p class="micro">Toca una celda para ver sus hechos abajo.</p>${table}</section>
-  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${retoSeriesHTML(state, profiles)}${retoUsoHTML(state, profiles)}${researchHTML(state)}`;
+  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${practiceDoseHTML(state,view.practicePerson,displayName,view.practiceSeries)}${retoSeriesHTML(state, profiles)}${retoUsoHTML(state, profiles)}${researchHTML(state)}`;
 }
 
 // C27 · Opciones del reto de la semana para el grupo (pestaña Tareas). La docente puede fijar reloj y
@@ -277,22 +280,26 @@ function retoUsoHTML(state, profiles) {
   }).join('');
   return `<section class="aula-card" id="aula-reto"><div class="aula-head"><div><h2>Uso de los juegos</h2><p>${count(retos.filter((r) => r.counted).length, 'reto completo', 'retos completos')} · ${count(usage.length, 'partida registrada', 'partidas registradas')}</p></div></div>
   <div class="aula-table-wrap"><table class="aula-map aula-reto-table"><thead><tr><th>Estudiante</th><th>Último reto</th><th>Retos completos</th><th>Prueba de nivel</th><th>Partidas terminadas</th><th>Partidas dejadas</th><th>Minutos de juego</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="micro">Las partidas incluyen los caminos, Río rápido y el reto, terminadas o dejadas a medias; los minutos son tiempo de respuesta, no tiempo con el juego abierto. No son una calificación.</p></section>`;
+  <p class="micro">El detalle por juego, nivel y estudiante aparece en Práctica por estudiante. Los perfiles anteriores pueden tener medidas de tiempo incompletas. No son una calificación.</p></section>`;
 }
 
 function researchHTML(state) {
   if (!(state.classroom?.students || []).some((s) => s.code)) return '';
   const r = validResearch(state.research) ? state.research : null;
   const lists = r ? r.lists.join(', ') : '';
-  const n = r ? researchRows(state).length : 0;
-  const nRetos = r ? new Set(researchRetoRows(state).map((x) => x.reto)).size : 0, nUso = r ? researchUseRows(state).length : 0;
+  const direct=usesResearchChannel(state), localExport=!!r && !direct;
+  const n = localExport ? researchRows(state).length : 0;
+  const nRetos = localExport ? new Set(researchRetoRows(state).map((x) => x.reto)).size : 0, nUso = localExport ? researchUseRows(state).length : 0;
   return `<details class="aula-card aula-more" id="aula-research"${r ? ' open' : ''}><summary>Investigación (sólo con autorización de las familias)</summary>
   <p>Jugar no inscribe a nadie en un estudio. Usa esto sólo si tu escuela participa en un estudio con revisión ética. El archivo no lleva nombres: cada estudiante aparece con un código. La lista de números y nombres se queda en la escuela.</p>
+  <p>Para el canal directo, emite primero una tarjeta personal para cada participante. La lista y las autorizaciones se conservan en el servidor del aula. <a href="./investigacion.html">Abrir la consulta del investigador</a>.</p>
+  <button class="secondary" type="button" id="research-load">Consultar autorización vigente</button>
+  <p role="status" id="research-channel-status"></p>
   <form id="research-form" class="aula-add"><label>Nombre o folio del estudio<input name="study" maxlength="80" value="${esc(r?.study || '')}" required></label>
   <label>Números de lista con carta firmada y asentimiento<input name="lists" inputmode="numeric" placeholder="1-5, 7, 9" value="${esc(lists)}" required></label>
   <label class="aula-check"><input type="checkbox" name="attest" ${r ? 'checked' : ''} required> La escuela conserva las cartas de autorización de madres, padres o tutores y el asentimiento de cada estudiante incluido.</label>
-  <div class="button-row"><button class="primary">Guardar</button>${r ? '<button type="button" class="soft-button danger" id="research-stop">Dejar de participar</button>' : ''}</div></form>
-  ${r ? `<div class="button-row"><button type="button" class="secondary" id="research-export">Exportar datos sin nombres (${n} retos)</button><button type="button" class="secondary" id="research-export-retos">Exportar retos de la semana (${nRetos})</button><button type="button" class="secondary" id="research-export-uso">Exportar registro de uso (${nUso} partidas)</button></div>` : ''}
+  <div class="button-row"><button class="primary">Guardar autorización</button>${r ? '<button type="button" class="secondary" id="research-rotate">Renovar llave</button><button type="button" class="soft-button danger" id="research-stop">Dejar de participar</button>' : ''}</div></form>
+  ${localExport ? `<div class="button-row"><button type="button" class="secondary" id="research-export">Exportar datos sin nombres (${n} retos)</button><button type="button" class="secondary" id="research-export-retos">Exportar retos de la semana (${nRetos})</button><button type="button" class="secondary" id="research-export-uso">Exportar registro de uso (${nUso} partidas)</button></div>` : ''}
   <p role="status" id="aula-status">${esc(view.notice)}</p>
   <p class="micro">Quien no tiene autorización no aparece en el archivo y sigue jugando igual. Puedes quitar un número en cualquier momento.</p></details>`;
 }
@@ -300,7 +307,7 @@ function researchHTML(state) {
 export function aulaHTML(state, teacher) {
   const linked = teacher && !!state.classroom?.enabled && state.classroom.role === 'teacher';
   const pane = !linked ? notLinkedHTML() : view.tab === 'tareas' ? tareasHTML(state) : view.tab === 'resultados' ? resultadosHTML(state) : grupoHTML(state);
-  const sync = linked ? `<div class="aula-sync"><span>${state.classroom.lastSyncAt ? 'Actualizado ' + esc(new Date(state.classroom.lastSyncAt).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'})) : 'Sin consulta todavía'}</span><button type="button" class="soft-button" id="aula-sync">Actualizar</button></div>` : '';
+  const sync = linked ? `<div class="aula-sync"><span id="aula-sync-status" role="status">${state.classroom.error?esc(state.classroom.error):state.classroom.lastSyncAt ? 'Actualizado ' + esc(new Date(state.classroom.lastSyncAt).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'})) : 'Sin consulta todavía'}</span><button type="button" class="soft-button" id="aula-sync">Actualizar</button></div>` : '';
   return `<div class="aula-page"><header class="aula-header"><div><span class="eyebrow">Panel docente</span><h1>Mi grupo</h1></div>${sync}</header>${linked ? tabsHTML() : ''}<div id="aula-pane" role="tabpanel" aria-labelledby="aula-tab-${view.tab}">${pane}</div><div class="aula-print-sheet" id="aula-print-sheet" aria-hidden="true"></div></div>`;
 }
 
@@ -331,7 +338,7 @@ export function bindAula(root, initial, ctx) {
     const order = ['grupo', 'tareas', 'resultados'], i = order.indexOf(view.tab);
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {view.tab = order[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; ctx.rerender(); root.querySelector(`[data-aula-tab="${view.tab}"]`)?.focus();}
   });
-  root.querySelector('#aula-sync')?.addEventListener('click', () => ctx.sync());
+  root.querySelector('#aula-sync')?.addEventListener('click',async()=>{view.historyAttempted=null;view.historyRefresh=true;await ctx.sync();if(root.querySelector('#aula-practice'))bindTeacherHistory(root,view,ctx);});
   root.querySelector('#aula-reference')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const rate = Number(e.currentTarget.elements.rate.value);
@@ -460,8 +467,18 @@ export function bindAula(root, initial, ctx) {
       ctx.rerender();
     } catch (error) {setNotice(error.message);}
   }));
+  root.querySelectorAll('[data-issue-card]').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true;
+    try{
+      const id=button.dataset.issueCard, initialRoom=state.classroom.classId, card=await ctx.request('/students/card',{id});
+      const st=current();if(st.classroom?.classId!==initialRoom)return;
+      (st.joinCards ||= {})[id]={...card,endpoint:st.classroom.endpoint};
+      ctx.save();ctx.rerender();print([id]);
+    }catch(error){setNotice(error.message);}
+    finally{button.disabled=false;}
+  }));
   // Al unirse, el código guardado ya no sirve: se elimina de este dispositivo.
-  for (const s of state.classroom?.students || []) if (!s.pending && state.joinCards?.[s.id]) {delete state.joinCards[s.id]; ctx.save();}
+  for (const s of state.classroom?.students || []) if (!s.pending && state.joinCards?.[s.id] && !state.joinCards[s.id].person) {delete state.joinCards[s.id]; ctx.save();}
 
   // Tareas: el formulario existente, con nombres en lugar de identificadores.
   if (root.querySelector('#class-task')) {
@@ -472,6 +489,9 @@ export function bindAula(root, initial, ctx) {
     ctx.bindTasks();
   }
 
+  bindTeacherHistory(root,view,ctx);
+  root.querySelector('#aula-practice-series')?.addEventListener('change',e=>{view.practiceSeries=e.target.value; ctx.rerender(); root.querySelector('#aula-practice-series')?.focus();});
+  root.querySelector('#aula-practice-person')?.addEventListener('change',e=>{view.practicePerson=e.target.value; ctx.rerender(); root.querySelector('#aula-practice-person')?.focus();});
   // Resultados
   root.querySelector('#aula-op')?.addEventListener('change', (e) => {view.op = e.target.value; ctx.rerender(); root.querySelector('#aula-op')?.focus();});
   root.querySelector('#aula-scope')?.addEventListener('change', (e) => {view.scope = e.target.value; ctx.rerender(); root.querySelector('#aula-scope')?.focus();});
@@ -481,11 +501,36 @@ export function bindAula(root, initial, ctx) {
     target?.scrollIntoView({block: 'start', behavior: 'smooth'});
   }));
   root.querySelector('#aula-export-map')?.addEventListener('click', () => ctx.download('sendero-mapa-por-operacion.csv', '﻿' + mapCSV(state), 'text/csv'));
-  root.querySelector('#research-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const f = e.currentTarget.elements;
-    try {const st = current(); st.research = researchSettings({study: f.study.value, lists: f.lists.value, attest: f.attest.checked}); ctx.save(); view.notice = 'Estudio guardado en este dispositivo.'; ctx.rerender();}
-    catch (error) {setNotice(error.message);}
+  const channelStatus=message=>{const target=root.querySelector('#research-channel-status');if(target)target.textContent=message;};
+  const hasChannel=usesResearchChannel(state);
+  const showKey=key=>{
+    if(!key)return;
+    const n=root.querySelector('#research-channel-status');if(!n)return;
+    const p=document.createElement('p');p.textContent='Llave del investigador. Entrégala por un medio privado. Sólo se muestra esta vez.';
+    const field=document.createElement('input');field.readOnly=true;field.value=key;field.setAttribute('aria-label','Llave del investigador');n.replaceChildren(p,field);field.select();
+  };
+  root.querySelector('#research-load')?.addEventListener('click',async()=>{
+    try{const st=current(),boundary=st.classroom,info=await ctx.request('/research/study',null);
+      if(current().classroom?.token!==boundary.token)return;
+      if(info.lists.length)st.research={...researchSettings({study:info.study,lists:info.lists.join(','),attest:true}),revision:info.revision};else delete st.research;st.researchRevision=info.revision;
+      ctx.save();ctx.rerender();channelStatus(info.lists.length?'Números autorizados: '+info.lists.join(', '):'No hay participantes autorizados.');
+    }catch(error){channelStatus(error.message);}
+  });
+  root.querySelector('#research-form')?.addEventListener('submit',async e=>{
+    e.preventDefault();const f=e.currentTarget.elements,st=current(),boundary=st.classroom;
+    try{
+      const settings=researchSettings({study:f.study.value,lists:f.lists.value,attest:f.attest.checked});
+      const saved=hasChannel?await ctx.request('/research/study',{study:settings.study,lists:settings.lists,attest:true,revision:st.research?.revision??st.researchRevision}):{};
+      if(current().classroom?.token!==boundary.token)return;
+      current().research={...settings,revision:saved.revision};current().researchRevision=saved.revision;ctx.save();ctx.rerender();
+      channelStatus(hasChannel?'Autorización guardada en el aula.':'Estudio guardado sólo en este dispositivo.');showKey(saved.key);
+    }catch(error){channelStatus(error.message);}
+  });
+  root.querySelector('#research-rotate')?.addEventListener('click',async()=>{
+    try{const st=current(),r=st.research;if(!r||!hasChannel)return;
+      if(!confirm('¿Renovar la llave? La anterior dejará de funcionar.'))return;
+      const saved=await ctx.request('/research/study',{study:r.study,lists:r.lists,attest:true,rotate:true,revision:r.revision});r.revision=saved.revision;st.researchRevision=saved.revision;ctx.save();showKey(saved.key);
+    }catch(error){channelStatus(error.message);}
   });
   // C27 · Opciones del reto para el grupo.
   const retoForm = root.querySelector('#reto-options-form');
@@ -520,7 +565,12 @@ export function bindAula(root, initial, ctx) {
       try {ctx.download(name, '\ufeff' + make(current()), 'text/csv');}
       catch (error) {setNotice(error.message);}
     });
-  root.querySelector('#research-stop')?.addEventListener('click', () => {const st = current(); delete st.research; ctx.save(); ctx.rerender();});
+  root.querySelector('#research-stop')?.addEventListener('click',async()=>{
+    try{const st=current(),r=st.research;if(!r)return;
+      if(hasChannel){const saved=await ctx.request('/research/study',{study:r.study,lists:[],revision:r.revision});st.researchRevision=saved.revision;}
+      delete st.research;ctx.save();ctx.rerender();channelStatus('Se retiró la autorización de todo el grupo.');
+    }catch(error){channelStatus(error.message);}
+  });
   root.querySelector('#research-export')?.addEventListener('click', () => {
     try {ctx.download('sendero-investigacion-sin-nombres.csv', '﻿' + researchCSV(current()), 'text/csv');}
     catch (error) {setNotice(error.message);}

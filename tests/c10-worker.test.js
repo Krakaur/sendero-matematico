@@ -1,6 +1,7 @@
+import {applyClassroomMigrations} from './d1-schema.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,writeFile} from 'node:fs/promises';
+import {writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
@@ -17,7 +18,8 @@ test('C10 Worker/D1 receives four supported-protocol6 reports, replay and atomic
  const evidence={publicRequests:0,requests:0,d1RowsRead:0,d1RowsWritten:0,reportedD1Calls:0,unknownD1Calls:0,cpuMilliseconds:null,cpuLimit:'Local execution does not measure public Workers CPU.'};
  const req=async(path,body,token=admin)=>{const response=await runtime.dispatchFetch('https://c9-local.test'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});evidence.requests++;const read=response.headers.get('X-D1-Rows-Read'),written=response.headers.get('X-D1-Rows-Written');if(read!==null&&written!==null){evidence.reportedD1Calls++;evidence.d1RowsRead+=Number(read);evidence.d1RowsWritten+=Number(written);}else evidence.unknownD1Calls++;return {status:response.status,data:await response.json()};};
  try{
-  const db=await runtime.getD1Database('DB');let sql='';for(const file of ['0001_classroom.sql','0002_school_multiplayer.sql'])sql+=await readFile(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8');for(const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|CREATE (?:TABLE|INDEX)[\s\S]*?;/g))await db.prepare(statement).run();await db.prepare('ALTER TABLE rooms ADD COLUMN reto TEXT').run(); /* migración 0010 */
+  const db=await runtime.getD1Database('DB');
+  await applyClassroomMigrations(db);
   const room=await req('/admin-api/rooms',{name:'C10 pruebas sintéticas'});assert.equal(room.status,201);const teacher=room.data.token,classId=room.data.classId;
   const tasks=c9Tasks().slice(0,1).map(t=>({...t,classId,contentId:'reasoning-supported-pack',contentVersion:1})),revision=(await req('/tasks',null,teacher)).data.revision;
   assert.equal((await req('/tasks',{tasks,expectedRevision:revision},teacher)).status,200);

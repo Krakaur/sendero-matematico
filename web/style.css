@@ -960,17 +960,23 @@ th {
     bottom: 0;
     border-radius: 19px 19px 0 0;
     border-bottom: 0;
-    width: 100%;
-    justify-content: space-around;
+    left: 0;
+    right: 0;
+    width: auto;
+    transform: none;
     gap: 0;
-    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    padding: 6px max(4px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
   }
   .bottom-nav a {
     flex-direction: column;
     gap: 0;
-    padding: 3px 8px;
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 3px 2px;
     font-size: 0.66rem;
-    min-width: 70px;
+    white-space: normal;
+    text-align: center;
   }
   .bottom-nav span {
     font-size: 1.3rem;

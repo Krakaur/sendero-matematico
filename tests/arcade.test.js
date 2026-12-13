@@ -31,6 +31,25 @@ test('The default race is to the goal: 12 correct answers end it and the record 
   assert.equal(round.schema, ROUND_SCHEMA);
 });
 
+test('Goal races preserve sub-millisecond finish times and accept historical rounded durations', () => {
+  const round = newRound({trail:'suma', level:1, profile:'p-timing', seed:4});
+  advance(round, 0.25);
+  play(round);
+  assert.equal(round.finishMs, round.elapsedMs);
+  assert.equal(round.finishMs % 1, 0.25);
+  assert.equal(round.result.elapsedMs, Math.round(round.elapsedMs));
+  assert.equal(validateRound(round), round);
+  const historical = {...round, elapsedMs:round.result.elapsedMs};
+  const original = JSON.stringify(historical);
+  assert.equal(validateRound(historical), historical);
+  assert.equal(JSON.stringify(historical), original);
+  for (const finishMs of [-0.1, NaN, Infinity, historical.elapsedMs + 0.5, historical.elapsedMs + 1]) {
+    assert.throws(() => validateRound({...historical, finishMs}));
+  }
+  assert.throws(() => validateRound({...historical, elapsedMs:round.finishMs - 0.1}));
+  assert.throws(() => validateRound({...historical, score:round.target - 1}));
+});
+
 test('Everyone keeps moving: rivals score continuously around the child\'s own pace', () => {
   const round = newRound({trail: 'suma', level: 1, kind: 'tiempo', profile: 'p-1', seed: 3, sessions: history(6000)});
   assert.deepEqual([...round.rivals.rates].sort((a, b) => a - b), [8.5, 11, 14], 'slower, even and faster than 10 per minute');
@@ -99,6 +118,21 @@ test('Round validation rejects tampered records', () => {
   assert.throws(() => validateRoundReport({schema: 'sendero.round-report.v1', profile: 'other', rounds: [round]}));
   const merged = mergeRounds([round], [round, {...structuredClone(round), id: 'r-2'}]);
   assert.equal(merged.added, 1);
+});
+
+test('El tiempo decimal que mide Android genera una ronda válida y conserva la precisión de las rondas anteriores', () => {
+  const ms = 4505.699999999255;
+  const profile = 'alumno-prueba';
+  const round = newRound({trail:'suma',level:1,profile,sessions:history(ms),seed:7});
+  assert.equal(round.paceMs,ms);
+  play(round);
+  const original=structuredClone(round);
+  const report=JSON.parse(JSON.stringify({schema:'sendero.round-report.v1',profile,rounds:[round]}));
+  assert.equal(validateRoundReport(report).rounds[0].paceMs,ms);
+  assert.deepEqual(round,original);
+  for(const paceMs of [699.99,30000.01,NaN,Infinity,'4505.7']){
+    assert.throws(()=>validateRound({...round,paceMs}),/Ritmo de calibración/);
+  }
 });
 
 test('Game-round tasks: fixed table or level, 60 s or 12 correct, and assigned rounds must match them', () => {

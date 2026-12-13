@@ -98,13 +98,20 @@ test('Resultados con reloj: rango amplio, cuatro aciertos son un reto cumplido',
   const low = retoScore(few, {}, RETO_SECONDS * 1000);
   assert.equal(low.status, 'completa');
   assert.deepEqual([low.correct, low.answered], [4, 5]);
-  assert.deepEqual(low.ritmo, {id: 'reto.ritmo.v1', value: 2, numerator: 4, minutes: 2});
+  assert.deepEqual(low.ritmo, {id: 'reto.ritmo.v2', value: 2, numerator: 4, minutes: 2});
   assert.deepEqual(low.precision, {id: 'reto.precision.v1', value: 0.8, numerator: 4, denominator: 5});
   const many = Array.from({length: 40}, (_, position) => ({position, skill: position % 2 ? 'sigue' : 'mayor', correct: true, ms: 2900}));
   const high = retoScore(many, {}, RETO_SECONDS * 1000);
   assert.equal(high.ritmo.value, 20); assert.equal(high.precision.value, 1);
   assert.deepEqual(high.perfil.value, {mayor: {correct: 20, answered: 20}, sigue: {correct: 20, answered: 20}});
   assert.equal(retoScore([], {}, RETO_SECONDS * 1000).status, 'incompleta');
+  // Terminar las 48 preguntas antes del límite conserva el denominador de la sonda.
+  const fast = Array.from({length: RETO_ITEMS_CLOCK}, (_, position) => ({position, skill: 'sigue', correct: true, ms: 1000}));
+  const early = retoScore(fast, {}, 48000);
+  assert.deepEqual(early.ritmo, {id: 'reto.ritmo.v2', value: 24, numerator: 48, minutes: 2});
+  const sample = Array.from({length: 36}, (_, position) => ({position, skill: 'sigue', correct: true, ms: 2500}));
+  assert.deepEqual(retoScore(sample, {}, 90000).ritmo, {id: 'reto.ritmo.v2', value: 18, numerator: 36, minutes: 2});
+  assert.deepEqual(retoScore(sample, {}, 90000, 'reto.ritmo.v1').ritmo, {id: 'reto.ritmo.v1', value: 24, numerator: 36, minutes: 1.5});
   // El tiempo nunca cuenta más que los dos minutos del reto.
   assert.equal(retoScore(few, {}, 999999).ritmo.minutes, 2);
 });

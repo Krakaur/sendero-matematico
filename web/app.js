@@ -1,3 +1,10 @@
+import {watchOfflineStatus} from './offline-status.js';
+import {profileWriteDisposition,preserveProfileBranch} from './classroom-storage.js';
+import {readCardInvitation} from './classroom.js';
+import {chooserHTML,localCards} from './personal-card.js';
+import {writeClassroomMutation} from './classroom-storage.js';
+import {createAndroidDeliveryJournal} from './android-delivery-journal.js';
+import {studentDeliverySummary,deliveryControlHTML,roundReviewHTML} from './student-delivery.js';
 import {fitRaceStage,scheduleRaceFit} from './play-fit.js';
 import {refreshTeacherReading} from './teacher-reading-state.js';
 import {bindBufferedReflection} from './buffered-reflection.js';
@@ -29,7 +36,8 @@ import {learningReviewHTML,mathSupportHTML} from './learning-review.js';
 import {basesPrompt,basesSpeech,basesExplanation,basesStageHTML} from './bases.js';
 import {retoEntryHTML,retoHTML,bindReto,retoActive,disposeReto,retoRecoverPending,retoHistoryHTML} from './reto-view.js';
 import {retoSendable} from './reto-run.js';
-import {techContext,browserEnv,usageStart,usageEnd,usageOpen,usageAdd,usageSweep,validUsage,validateUseReport,USE_REPORT_SCHEMA} from './usage.js';
+import {techContext,browserEnv,usageStart,usageEnd,usageOpen,usageAdd,usageSweep,useEvidence,validUsage,validateUseReport,USE_REPORT_SCHEMA} from './usage.js';
+import {projectClock, questionCounts} from './practice-dose.js';
 import {RiverMotion} from "./race-motion.js";
 import {RiverAudio} from "./race-audio.js";
 import {raceFinishHTML} from "./race-finish.js";
@@ -38,11 +46,11 @@ import {encryptBackup,decryptBackup,restoreSnapshot} from "./backup.js";
 import {createPortable,loginPortable,uploadPortable,fetchPortable,revokePortable,portableAuth,storePortableAuth,PORTABLE_ENDPOINT} from './portable-account.js';
 import {renderFluency} from "./results.js";
 import {narrateLocally, narrate} from "./narration.js";
-import {readInvitation, exchangeClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
+import {readInvitation, createClassroomSyncQueue, drainClassroom, applyExchange, importMultiplayerCopies, applyDeliveryAttempt, deliveryStatus, classroomRequest, validateTasks} from "./classroom.js";
 import {profileList, migrateLegacy, createProfile, loginProfile, updateProfile, profileKey, createOpenProfile, renameOpenProfile, LAST_ACTIVE} from "./profiles.js";
 import {readGroupFragment, validGroupRequest, parseNames, seatLabel, ROSTER_SCHEMA} from "./groups.js";
 import { fluency, interruptTiming } from "./fluency.js";
-import { rememberPractice, practiceQuestion } from "./practice.js";
+import { rememberPractice, practiceQuestion, practiceContext, racePracticeHistory } from "./practice.js";
 import { bankQuestion, optionText, reasoningDimensions, reasoningErrors, bankCount } from "./bank.js";
 import {
   VERSION,
@@ -72,6 +80,13 @@ const desktop = navigator.userAgent.includes("SenderoDesktop/1");
 const android =
   navigator.userAgent.includes("SenderoAndroid/1") && !!window.SenderoAndroid;
 const bundled = desktop || android;
+const deviceDeliveries = createAndroidDeliveryJournal(android ? window.SenderoAndroid : null);
+const journalMessage = 'Android no pudo confirmar la copia duradera de una entrega. Mantén abierto Sendero y exporta una copia o espera el acuse de tu docente.';
+function journalNotice(ok) {
+  const alert = $('#storage-alert');
+  if (!ok) { alert.hidden = false; alert.textContent = journalMessage; }
+  else if (alert.textContent === journalMessage) { alert.hidden = true; alert.textContent = ''; }
+}
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -89,6 +104,8 @@ const fresh = () => ({
   sound: false,
   exportedAt: null,
 });
+let lastBranchKey=null, lastBranchText=null, portablePausedByLocal=false;
+let cardSelected=false;
 let state = fresh();
 let storageOK = true;
 let flushReflection = null;
@@ -191,22 +208,29 @@ function rioContext() {
 // C27 · Registro de uso: cada partida que empieza deja constancia, se termine o no, con su contexto técnico grueso.
 function usageBegin(game, {trail, mode, level, ref}) {
   if (!activeProfile) return;
-  state.usage = usageAdd(state.usage, usageStart({profile: state.profile, game, trail, mode, level: [1, 2, 3, 4].includes(level) ? level : null, version: VERSION, ref, context: techContext(browserEnv())}));
+  state.usage = usageAdd(state.usage, usageStart({profile: state.profile, game, trail, mode, level: [1, 2, 3, 4].includes(level) ? level : null, version: VERSION, ref, context: techContext(browserEnv())}), state);
 }
 function usageClose(ref, status, detail = {}) {
   const open = usageOpen(state.usage, ref);
   if (open) usageEnd(open, {status, ...detail});
 }
 const usageHooks = {begin: usageBegin, close: usageClose};
-const sessionAnswered = (s) => (s?.questions || []).filter((q) => q?.attempts?.length).length;
+const updateProjectClock = projectClock(VERSION);
+const projectRoute = () => location.hash.slice(1).split('?')[0];
 const sessionActive = (s) => (s?.questions || []).reduce((sum, q) => sum + (Number.isFinite(q?.activeMs) ? q.activeMs : 0), 0);
 function usageCloseSession(s, status) {
   // Una carrera que nunca salió de la pantalla de preparación no es una partida: su registro se retira.
   if (status === 'abandonada' && needsRaceStart(s)) { state.usage = (state.usage || []).filter((u) => !(u.status === 'en-curso' && u.ref === s.id)); return; }
-  usageClose(s.id, status, {answered: sessionAnswered(s), activeMs: sessionActive(s)});
+  if (s.taskProtocol === 5 && s.workshop) {
+    const w = s.workshop;
+    const checks = [...w.initial.checks, ...w.probe.checks];
+    const replies = w.explanation.attempts;
+    usageClose(s.id,status,{answered:Number(!!(checks.length || replies.length)),attempts:checks.length+replies.length,
+      correct:checks.filter(c=>c.correct).length + replies.filter(r=>r===w.content.initial.reason).length, activeMs:null});
+  } else usageClose(s.id, status, {...questionCounts(s.questions), activeMs: sessionActive(s)});
 }
 function useReport() {
-  return {schema: USE_REPORT_SCHEMA, profile: state.profile, retos: (state.retos || []).map((r) => retoSendable(r, state.profile)), usage: (state.usage || []).filter(validUsage)};
+  return {schema: USE_REPORT_SCHEMA, profile: state.profile, retos: useEvidence(state, 'retos').map(r => retoSendable(r, state.profile)).filter(r => r.profile === state.profile), usage: useEvidence(state, 'usage').filter(u => u.profile === state.profile && validUsage(u))};
 }
 function retoContext() {
   // La sincronización puede reemplazar el objeto de estado durante el reto: se pide el actual.
@@ -298,21 +322,64 @@ function storageWarning() {
   el.textContent =
     "No se pudo guardar en este dispositivo. Exporta tus resultados antes de cerrar. Comprueba que haya espacio y que el almacenamiento esté permitido.";
 }
+function keepLocalBranch() {
+  const text=JSON.stringify(state);
+  const saved=preserveProfileBranch(localStorage,activeProfile.id,text,lastBranchKey);
+  lastBranchKey=saved.key;lastBranchText=text;
+  return saved;
+}
+function reconcileProfile(saved, notify=false) {
+  const result=profileWriteDisposition(localBaseline,JSON.stringify(state),saved);
+  if(result==='unchanged')return localConflict?'blocked':'write';
+  if(result==='same'||result==='adopt'){
+    if(result==='adopt'){
+      const incoming=JSON.parse(saved || 'null');
+      if(!incoming || incoming.profile!==activeProfile.id || !Array.isArray(incoming.sessions) || !Array.isArray(incoming.teacher))throw Error('invalid_profile');
+      state=incoming;
+      resumeRequired=!!state.current;
+    }
+    if(localConflict){
+      if(portablePausedByLocal)portableConflict=false;
+      localConflict=false;portablePausedByLocal=false;localConflictArchived=false;
+      const alert=$('#storage-alert');if(alert)alert.hidden=true;
+    }
+    localBaseline=saved;storageOK=true;
+    if(result==='adopt' && !document.hidden)queueMicrotask(()=>render(false));
+    return 'settled';
+  }
+  if(localConflict && localConflictArchived && lastBranchText===JSON.stringify(state))return 'blocked';
+  const first=!localConflict;
+  if(first){portablePausedByLocal=!portableConflict;localConflict=true;portableConflict=true;stopTimer(true);flushReflection?.();}
+  storageOK=false;
+  let created=false;
+  try{created=keepLocalBranch().created;localConflictArchived=true;}catch{localConflictArchived=false;}
+  if(first){
+    const alert=$('#storage-alert');alert.hidden=false;
+    alert.textContent=localConflictArchived?'La versión de esta pestaña está guardada por separado. El perfil principal conserva el progreso de la otra pestaña.':'No se pudo guardar una copia del progreso de esta pestaña. Déjala abierta y exporta una copia.';
+    if(notify && created)announce('Se conservaron las dos versiones del progreso.');
+    if(notify && !document.hidden)render(false);
+  }
+  return 'blocked';
+}
 function save() {
   if(!KEY || !activeProfile) return;
+  if(!localConflict)updateProjectClock(state,projectRoute(),!document.hidden);
   try {
     const previous=localStorage.getItem(KEY),stored=JSON.parse(previous||'null');
-    if(localConflict)throw Error('conflict');
-    if(localBaseline!==null&&previous!==localBaseline){
-      if(previous===JSON.stringify(state)){localBaseline=previous;storageOK=true;return;}
-      localConflict=true;portableConflict=true;
-      try{localStorage.setItem(`sendero.conflict.${activeProfile.id}.${Date.now()}`,JSON.stringify(state));localConflictArchived=true;}catch{localConflictArchived=false;}
-      const alert=$('#storage-alert');alert.hidden=false;alert.textContent=localConflictArchived?'Otra pestaña cambió este perfil. Se conservó una rama local separada; no se enviará a la nube. Cierra las otras pestañas y recupera tu copia antes de continuar.':'Otra pestaña cambió este perfil y no pudo guardarse la rama separada. Conserva esta pestaña abierta y exporta una copia antes de continuar.';
-      throw Error('conflict');
+    if(localBaseline!==null && (previous!==localBaseline || localConflict)){
+      if(reconcileProfile(previous)!=='write')return;
     }
     if(stored?.multiplayerHistory)state.multiplayerHistory=mergeMultiplayer(state.multiplayerHistory||[],stored.multiplayerHistory);
+    if (deviceDeliveries) {
+      const restored = deviceDeliveries.recover(state);
+      const written = deviceDeliveries.saveChanges(stored, state);
+      journalNotice(restored && written);
+    }
     const serialized=JSON.stringify(state);
-    if(previous!==serialized){localStorage.setItem(KEY,serialized);localBaseline=serialized;schedulePortableSync();}
+    if(previous!==serialized){
+      const latest=localStorage.getItem(KEY);
+      if(latest!==previous && reconcileProfile(latest)!=='write')return;
+      localStorage.setItem(KEY,serialized);localBaseline=serialized;schedulePortableSync();}
     storageOK = true;
   } catch {
     storageOK = false;
@@ -352,9 +419,10 @@ async function syncPortable() {
 window.addEventListener('online',()=>schedulePortableSync(1000));
 // C27: un «Reto de la semana» que quedó a medias (página cerrada) se anota como abandonado.
 if (storageOK && activeProfile) {
+  if (deviceDeliveries) journalNotice(deviceDeliveries.recover(state));
   const lost = retoRecoverPending(state);
-  if (lost) usageClose(lost.id, 'abandonada', {answered: lost.responses.length, activeMs: lost.clockMs ?? lost.responses.reduce((sum, r) => sum + (r.ms || 0), 0), now: null});
-  usageSweep(state.usage, [state.current?.id]);
+  if (lost) usageClose(lost.id, 'abandonada', {answered: lost.responses.length, attempts: lost.responses.length, correct: lost.score.correct, activeMs: lost.clockMs ?? lost.responses.reduce((sum, r) => sum + (r.ms || 0), 0), now: null});
+  usageSweep(state.usage, [state.current?.id,state.workshop?.id,state.mission?.id]);
 }
 if (!storageOK) storageWarning();
 else save();
@@ -362,67 +430,132 @@ if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state
 function announce(text) {
   $("#announce").textContent = text;
 }
-let syncBusy = false, syncQueued = false;
+function classroomSyncContext() {
+  const link = state.classroom;
+  if (!activeProfile || state.profile !== activeProfile.id || !link?.enabled) return null;
+  return {profile: activeProfile.id, classId: link.classId, endpoint: link.endpoint, role: link.role, token: link.token,
+    available: navigator.onLine && storageOK && !localConflict, retryAt: link.retryAt, serverRetryAt: link.serverRetryAt};
+}
+const classroomQueue = createClassroomSyncQueue(classroomSyncContext, runClassroomExchange, displayQueuedDeliveries);
+function displayQueuedDeliveries() {
+  for (const button of main.querySelectorAll('button[data-send-record]')) {
+    const queued = classroomQueue.has(button.dataset.sendKind, button.dataset.sendRecord);
+    if (queued && !button.dataset.queueLabel) {
+      button.dataset.queueLabel = button.textContent;
+      button.textContent = 'En cola de envío…';
+      button.disabled = true;
+    } else if (!queued && button.dataset.queueLabel) {
+      button.textContent = button.dataset.queueLabel;
+      delete button.dataset.queueLabel;
+      button.disabled = false;
+    }
+  }
+}
+function refreshDeliveryControls() {
+  for (const container of main.querySelectorAll('[data-delivery-kind]')) {
+    const {deliveryKind: kind, deliveryId: id} = container.dataset;
+    const list = kind === 'retos' ? useEvidence(state, kind) : state[kind];
+    const record = list?.find(item => item.id === id);
+    if (record) container.outerHTML = deliveryControlHTML(state, kind, record);
+  }
+}
+main.addEventListener('click', event => {
+  const button = event.target.closest('button[data-send-record]');
+  if (!button) return;
+  if (!navigator.onLine) { announce('Sin conexión. La entrega sigue pendiente en este dispositivo.'); return; }
+  syncClassroom({manual: true, target: {kind: button.dataset.sendKind, id: button.dataset.sendRecord}});
+});
 function classroomHTML() {
   const link=state.classroom,teacherRole=activeProfile?.role==='teacher';
-  const pending=state.sessions.filter(s=>(s.assignment?deliveryStatus(state,s).stage!=='acknowledged':!link?.received?.includes(s.id))&&(!s.assignment||s.assignment.classId===link?.classId)).length;
-  return `<section class="panel"><h2>${teacherRole?'Mi aula y las tareas':'Compartir con mi docente'}</h2>${link?`<p>Aula vinculada: ${esc(new URL(link.endpoint).host)}. ${teacherRole?(link.enabled?'Consulta automática de informes habilitada.':'Conexión pausada; no se consultan informes automáticamente.'):`${pending} aventuras pendientes de confirmar.`}</p><p>${teacherRole?(link.lastSyncAt?'Última consulta del aula: '+esc(new Date(link.lastSyncAt).toLocaleString('es')):'Todavía sin consulta confirmada del aula.'):(link.lastReceipt?'Último acuse de entrega: '+esc(new Date(link.lastReceipt).toLocaleString('es')):'Todavía sin acuse de entrega guardado.')}</p><p role="status">${esc(link.error||'')}</p><div class="button-row"><button id="sync-now" class="primary" ${link.enabled?'':'disabled'}>${link.enabled?'Conectar ahora':'Conexión pausada'}</button>${!link.enabled?'<p>Para reanudar, vuelve a vincular la invitación del aula. Los informes conservados siguen disponibles.</p>':''}<button id="unlink-class" class="secondary">Desvincular</button></div>`:'<p>Importa una invitación entregada por la persona responsable del aula. Sin invitación, puedes seguir compartiendo los informes mediante archivos.</p>'}
+  const pending=link && !teacherRole ? studentDeliverySummary(state) : null;
+  const pendingTotal=pending?Object.values(pending).reduce((total,count)=>total+count,0):0;
+  return `<section class="panel"><h2>${teacherRole?'Mi aula y las tareas':'Compartir con mi docente'}</h2><p id="sync-progress" role="status"></p>${link?`<p>Aula vinculada: ${esc(new URL(link.endpoint).host)}. ${teacherRole?(link.enabled?'Consulta automática de informes habilitada.':'Conexión pausada; no se consultan informes automáticamente.'):`Pendientes de acuse: ${pending.sessions} aventuras, ${pending.retos} retos semanales, ${pending.rounds} rondas, ${pending.usage} registros de práctica, ${pending.projects} productos de Taller y ${pending.multiplayer} participaciones en Juntos.`}</p>${pending?roundReviewHTML(state):''}<p>${teacherRole?(link.lastSyncAt?'Última consulta del aula: '+esc(new Date(link.lastSyncAt).toLocaleString('es')):'Todavía sin consulta confirmada del aula.'):(link.lastReceipt?'Último acuse de entrega: '+esc(new Date(link.lastReceipt).toLocaleString('es')):'Todavía sin acuse de entrega guardado.')}</p><p role="status">${esc(link.error||'')}</p><div class="button-row"><button id="sync-now" class="primary" ${link.enabled?'':'disabled'}>${!link.enabled?'Conexión pausada':pendingTotal?'Enviar '+pendingTotal+(pendingTotal===1?' registro pendiente':' registros pendientes'):'Conectar ahora'}</button>${!link.enabled?'<p>Para reanudar, vuelve a vincular la invitación del aula. Los informes conservados siguen disponibles.</p>':''}<button id="unlink-class" class="secondary">Desvincular</button></div>`:'<p>Importa una invitación entregada por la persona responsable del aula. Sin invitación, puedes seguir compartiendo los informes mediante archivos.</p>'}
   <details><summary>${link?'Cambiar invitación':'Vincular con un aula'}</summary><p>La invitación contiene una clave privada y el servidor de destino. Al confirmar, se enviarán automáticamente las aventuras y tareas asignadas completas de este perfil, con sus respuestas, ayudas, revisiones y notas opcionales, cuando el juego esté abierto y haya conexión. El control de talleres libres no detiene las entregas asignadas. No se enviarán contraseñas ni alias. Si registras escuela, grado, grupo y número de lista, se compartirán privadamente con tu docente.</p><label>Archivo de invitación<input id="class-invite" type="file" accept=".json,application/json"></label><p id="class-status" role="status"></p></details>
   ${taskListHTML(state,teacherRole)}
   ${teacherRole&&link?taskFormHTML(state):''}<p class="micro">La confirmación registra recepción técnica, no que el docente haya leído el informe. Las tareas versionadas mantienen sus condiciones de práctica; estos registros no son exámenes.</p></section>`;
 }
 // Persist delivery metadata before presenting it or starting a report POST.
 function persistClassroomMutation(id, snapshot, mutate) {
-  const current=activeProfile?.id===id?state:JSON.parse(localStorage.getItem(profileKey(id))||'null');
-  const a=current?.classroom,b=snapshot.classroom;
-  if(!a?.enabled||a.token!==b.token||a.classId!==b.classId||a.endpoint!==b.endpoint||a.role!==b.role)
-    throw Error('El vínculo del aula cambió durante la conexión.');
-  const candidate=structuredClone(current);
-  mutate(candidate);
+  const active = activeProfile?.id === id ? {state, baseline: localBaseline, conflict: localConflict} : null;
   try {
-    const stored=JSON.parse(localStorage.getItem(profileKey(id))||'null');
-    if(stored?.multiplayerHistory)candidate.multiplayerHistory=mergeMultiplayer(candidate.multiplayerHistory||[],stored.multiplayerHistory);
-    const serialized=JSON.stringify(candidate);
-    localStorage.setItem(profileKey(id),serialized);
-    // La escritura propia de la sincronización es la nueva base: no es un cambio de otra pestaña.
-    if(activeProfile?.id===id)localBaseline=serialized;
-  } catch {
-    if(activeProfile?.id===id){storageOK=false;storageWarning();}
-    throw Error('No se pudo guardar el estado de entrega. Conserva una copia; la recepción aún no queda confirmada en este dispositivo.');
+    const {candidate, serialized} = writeClassroomMutation(localStorage, profileKey(id), snapshot.classroom, mutate, active);
+    if (active) {
+      // Project controls keep a reference to the active profile while a classroom request is in flight.
+      Object.assign(state,candidate);
+      localBaseline = serialized;
+      storageOK = true;
+    }
+    return candidate;
+  } catch (error) {
+    if (active && error.profileConflict) save(); // La ruta ordinaria conserva la rama en conflicto.
+    if (active && !error.profileConflict && !localConflict && error.name === 'QuotaExceededError') {
+      storageOK = false;
+      storageWarning();
+    }
+    throw error;
   }
-  if(activeProfile?.id===id){state=candidate;storageOK=true;}
-  return candidate;
 }
-async function syncClassroom() {
-  if(syncBusy){syncQueued=true;return;}
-  if(!activeProfile||!state.classroom?.enabled||!navigator.onLine||Date.now()<(state.classroom.retryAt||0))return;
+function syncClassroom(options = {}) {
+  const current = classroomSyncContext();
+  if (options.manual === true && (!current?.available || Date.now() < (current.serverRetryAt || 0)))
+    announce(state.classroom?.error || 'La entrega sigue en este dispositivo. Se requiere conexión con el aula.');
+  return classroomQueue.request(options);
+}
+async function runClassroomExchange(options) {
+  const manual = options.manual;
   const id=state.profile,snapshot=structuredClone(state);
-  syncBusy=true;
   try {
-    const result=await exchangeClassroom(snapshot,fetch,{onAttempt:event=>
-      persistClassroomMutation(id,snapshot,current=>applyDeliveryAttempt(current,event))});
-    if(result)persistClassroomMutation(id,snapshot,current=>applyExchange(current,result));
+    let batches=0;
+    const store=(part)=>{
+      const applied=persistClassroomMutation(id,snapshot,current=>applyExchange(current,part));
+      if(deviceDeliveries && snapshot.classroom.role==='student' && !deviceDeliveries.recordReceipts(applied,part) && activeProfile?.id===id)journalNotice(false);
+      return applied;
+    };
+    const progress=(label)=>{
+      if(activeProfile?.id!==id)return;
+      const status=main.querySelector('#aula-sync-status,#sync-progress');
+      if(status)status.textContent=label;
+    };
+    progress('Consultando el aula…');
+    await drainClassroom(snapshot,fetch,{target:options.target,isolateRejected:manual,store,
+      stillCurrent:()=>activeProfile?.id===id&&navigator.onLine,
+      onAttempt:event=>persistClassroomMutation(id,snapshot,current=>applyDeliveryAttempt(current,event)),
+      onPage:part=>{store(part);progress('Recibidos '+(++batches)+' lotes. Consultando el aula…');},
+      onBatch:part=>{store(part);progress('Enviados '+(++batches)+' lotes.');}});
   }catch(e){
     if(activeProfile?.id===id&&state.classroom?.enabled&&state.classroom.token===snapshot.classroom.token&&state.classroom.classId===snapshot.classroom.classId&&state.classroom.endpoint===snapshot.classroom.endpoint&&state.classroom.role===snapshot.classroom.role){
-      state.classroom.error=e.message;state.classroom.retryAt=Date.now()+(e.retryAfter||60)*1000;save();
+      if (!localConflict && !e.profileConflict) {
+        try {
+          persistClassroomMutation(id, snapshot, current => {
+            const link = current.classroom;
+            link.error = e.message; link.retryAt = Date.now() + (e.retryAfter || 60) * 1000;
+            if ([429, 503].includes(e.status)) link.serverRetryAt = link.retryAt;
+          });
+        } catch { /* El vínculo o la copia local cambiaron mientras fallaba la red. */ }
+      }
+      const status=main.querySelector('#aula-sync-status,#sync-progress');if(status)status.textContent=e.message;
+      if (manual) announce(e.message);
     }
   }
-  finally {syncBusy=false;if(activeProfile?.id===id&&['#docentes','#progreso','#aula'].includes(location.hash)&&!(location.hash==='#aula'&&main.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))){if(main.querySelector('#class-task[data-task-dirty="true"]')){const notice=main.querySelector('#task-preview-status');if(notice)notice.textContent='Consulta del aula terminada. Tu borrador se conserva; al publicar se comprobará la versión actual del aula. '+(state.classroom?.error||'');}else if(location.hash==='#docentes' && activeProfile?.role==='teacher') {
+  finally {if(activeProfile?.id===id&&['#docentes','#progreso','#aula'].includes(location.hash)&&!(location.hash==='#aula'&&main.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))){if(main.querySelector('#class-task[data-task-dirty="true"]')){const notice=main.querySelector('#task-preview-status');if(notice)notice.textContent='Consulta del aula terminada. Tu borrador se conserva; al publicar se comprobará la versión actual del aula. '+(state.classroom?.error||'');}else if(location.hash==='#docentes' && activeProfile?.role==='teacher') {
       const getContext=()=>JSON.stringify([activeProfile?.id,state.classroom?.classId,state.classroom?.endpoint,state.classroom?.role,location.hash]);
       refreshTeacherReading(main,{getContext,render:()=>render(false)});
-    }else render(false);}if(syncQueued){syncQueued=false;queueMicrotask(syncClassroom);}}
+    }else render(false);}
+    if (activeProfile?.id === id) refreshDeliveryControls();
+
+  }
 }
 function bindClassroom() {
   const taskPreview = bindTaskFields(main,{link:state.classroom,uid});
-  $('#sync-now')?.addEventListener('click',syncClassroom);
-  $('#unlink-class')?.addEventListener('click',()=>{delete state.classroom;save();render(false);});
+  $('#sync-now')?.addEventListener('click',()=>syncClassroom({manual:true}));
+  $('#unlink-class')?.addEventListener('click',()=>{classroomQueue.clear();delete state.classroom;save();render(false);});
   $('#class-invite')?.addEventListener('change',async e=>{
     try {
       const file=e.target.files[0];if(!file||file.size>10000)throw Error('Invitación demasiado grande.');
       const link=readInvitation(JSON.parse(await file.text()),activeProfile.role);
       if(!confirm(`¿Vincular este perfil con ${new URL(link.endpoint).origin}? Se compartirán los informes completos, las notas opcionales de las tareas asignadas y los datos escolares registrados con ese servidor. El control de talleres libres no detiene las entregas asignadas. La invitación es privada.`))return;
       if(state.classroom?.endpoint!==link.endpoint||state.classroom?.token!==link.token)state.cloudRevision=0;
-      state.classroom=link;save();render(false);syncClassroom();
+      classroomQueue.clear();state.classroom=link;save();render(false);syncClassroom();
     }catch(err){$('#class-status').textContent=err.message;}
   });
   main.querySelectorAll('#class-task,#class-task-legacy').forEach(form=>form.addEventListener('submit',async e=>{
@@ -452,7 +585,9 @@ function profilesScreen() {
 function enterProfile(p,s,navigate=true) {
   stopTimer(true);save();
   if(KEY && !storageOK)throw Error("No se pudo guardar el perfil anterior. Exporta una copia antes de cambiar.");
+  classroomQueue.clear();
   activeProfile=p;KEY=profileKey(p.id);state=s;portableConflict=false;localConflict=false;localConflictArchived=false;portableNotice='';localBaseline=localStorage.getItem(KEY);portableBaseRevision=portableAuth(localStorage,p.id)?.revision??null;resumeRequired=false;
+  if (deviceDeliveries) journalNotice(deviceDeliveries.recover(state));
   if(!needsRaceStart(state.current))interruptTiming(state.current?.questions[state.current.index]);
   sessionStorage.setItem('sendero.active',p.id);
   if(p.password)localStorage.removeItem(LAST_ACTIVE);else localStorage.setItem(LAST_ACTIVE,p.id);
@@ -502,7 +637,7 @@ function bindProfiles() {
       if(!confirm('Se conservará una copia local anterior y se cargará el progreso confirmado en la nube. Los cambios locales posteriores a esa copia dejarán de estar activos. ¿Continuar?'))return;
       if(activeProfile?.id!==id||KEY!==key||portableAuth(localStorage,id)?.revision!==auth.revision)throw Error('Cambió el perfil o su copia durante la confirmación; vuelve a intentarlo.');
       stopTimer(true);flushReflection?.();
-      if(localConflict)localStorage.setItem(`sendero.conflict.${id}.${Date.now()}`,JSON.stringify(state));
+      if(localConflict)keepLocalBranch();
       else{save();if(!storageOK)throw Error('No se pudo confirmar el guardado local; conserva este dispositivo.');}
       const previous=localStorage.getItem(key),authKey=`sendero.portable.${id}`,previousAuth=localStorage.getItem(authKey);
       localStorage.setItem(`sendero.restore.previous.${id}.${Date.now()}`,previous);
@@ -534,11 +669,11 @@ function bindProfiles() {
     e.preventDefault();const form=e.currentTarget,b=form.querySelector('button');b.disabled=true;
     try {const f=new FormData(form),file=f.get('file');if(file.size>30*1024*1024)throw Error('El respaldo supera 30 MB.');const copy=await decryptBackup(JSON.parse(await file.text()),f.get('password'));
       if(!confirm(`¿Restaurar el perfil ${copy.profile.name}? Si ya existe, se reemplazará su estado con esta copia y cambiará su contraseña. Se conservará un registro local previo para recuperación técnica.`))return;
-      stopTimer(true);save();await restoreSnapshot(localStorage,copy,f.get('new-password'));activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');localStorage.removeItem(LAST_ACTIVE);render(false);$('#profile-message').textContent='Perfil recuperado. Entra con la nueva contraseña.';
+      stopTimer(true);save();await restoreSnapshot(localStorage,copy,f.get('new-password'));classroomQueue.clear();activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');localStorage.removeItem(LAST_ACTIVE);render(false);$('#profile-message').textContent='Perfil recuperado. Entra con la nueva contraseña.';
     }catch(err){$('#profile-message').textContent=err.message;}finally{b.disabled=false;}
   });
   $('#logout')?.addEventListener('click',()=>{
-    stopTimer(true);save();if(!storageOK)return;activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');render(false);
+    stopTimer(true);save();if(!storageOK)return;classroomQueue.clear();activeProfile=null;KEY=null;state=fresh();portableNotice='';localBaseline=null;portableBaseRevision=null;sessionStorage.removeItem('sendero.active');render(false);
   });
   for(const id of ['create-profile','login-profile','edit-profile']) {
     $('#'+id)?.addEventListener('submit',async e=>{
@@ -654,7 +789,7 @@ async function loadRoster(group) {
   const key = group.endpoint + '/' + group.joinId;
   groupRoster = {key, status: 'loading'};
   try {
-    const r = await fetch(new URL('/groups/' + group.joinId, group.endpoint), {signal: AbortSignal.timeout(15000)});
+    const r = await fetch(new URL('/groups/' + group.joinId, group.endpoint), {redirect: 'error', signal: AbortSignal.timeout(15000)});
     if (r.status === 404) throw Error('Este enlace de grupo ya no existe. Pide a tu docente el enlace nuevo.');
     if (!r.ok) throw Error('El servidor del grupo no respondió.');
     const data = await r.json();
@@ -696,12 +831,12 @@ function bindGroupJoin() {
         const fresh0 = fresh(), p = createOpenProfile(localStorage, seatAlias(chosen), 'student', fresh0);
         enterProfile(p, fresh0, false);
       }
-      const r = await fetch(new URL('/groups/' + group.joinId + '/claim', group.endpoint), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seat: chosen.id, profile: state.profile}), signal: AbortSignal.timeout(15000)});
+      const r = await fetch(new URL('/groups/' + group.joinId + '/claim', group.endpoint), {redirect: 'error', method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seat: chosen.id, profile: state.profile}), signal: AbortSignal.timeout(15000)});
       if (r.status === 409) { groupRoster = null; render(false); $('#who-status') && ($('#who-status').textContent = 'Ese número ya lo eligió alguien. Si es el tuyo, avisa a tu docente.'); return; }
       if (!r.ok) throw Error('No se pudo entrar. Intenta otra vez.');
       const inv = await r.json();
       const link = readInvitation({schema: inv.schema, role: inv.role, classId: inv.classId, token: inv.token, endpoint: inv.endpoint || group.endpoint}, 'student');
-      state.cloudRevision = 0; state.classroom = link; save();
+      classroomQueue.clear();state.cloudRevision = 0; state.classroom = link; save();
       activeProfile = renameOpenProfile(localStorage, activeProfile.id, seatAlias(chosen)) || activeProfile;
       localStorage.removeItem('sendero.group'); groupRoster = null;
       announce('¡Listo! Eres el número ' + (chosen.list ?? '') + '.');
@@ -721,23 +856,55 @@ async function createGroup(name, studentsText, endpoint) {
     if (existing) { const r = await loginProfile(localStorage, existing.id, ''); enterProfile(r.profile, r.state, false); }
     else { const s0 = fresh(), p = createOpenProfile(localStorage, 'Docente', 'teacher', s0); enterProfile(p, s0, false); }
   }
-  const r = await fetch(origin + '/groups', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(group), signal: AbortSignal.timeout(20000)}).catch(() => { throw Error('No hay conexión. Crea el grupo cuando haya internet.'); });
+  const r = await fetch(origin + '/groups', {redirect: 'error', method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(group), signal: AbortSignal.timeout(20000)}).catch(() => { throw Error('No hay conexión. Crea el grupo cuando haya internet.'); });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Error(data.message || (r.status === 429 ? 'Hoy se crearon muchos grupos. Intenta mañana.' : 'No se pudo crear el grupo.'));
   const link = readInvitation({...data.teacher, endpoint: data.teacher.endpoint || origin}, 'teacher');
-  state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}};
+  classroomQueue.clear();state.cloudRevision = 0; state.classroom = {...link, group: {joinId: data.joinId, name: data.name}};
   state.groupNames = Object.fromEntries(local.map((s) => [s.list, s.name])); save();
   await syncClassroom();
   location.hash = '#aula'; render(false);
 }
+
+function needsCardChoice() {
+  return !cardSelected && activeProfile?.role==='student' && localCards(localStorage).length>1;
+}
 function joinPanel() {
-  if (activeProfile?.role !== 'student' || state.classroom?.enabled) return '';
+  if (activeProfile?.role !== 'student') return '';
+  const linked=state.classroom?.enabled;
+  const cardMessage=linked && state.classroom.cardAccess ? `<p class="micro" role="status">${state.classroom.cardAccess.current?'El aula recibe las partidas iniciadas durante los periodos activos de tu tarjeta.':'Tu tarjeta pasó a otro dispositivo. Aquí puedes seguir jugando. Las partidas nuevas quedan en este equipo. Pide una tarjeta a tu docente y canjéala aquí para volver a enviar las próximas.'}</p>` : '';
+  const sharing=linked ? `${cardMessage}<details class="join-details"><summary>Qué comparto con mi docente</summary><form id="optional-sharing"><label><input type="checkbox" name="projects" ${state.classroom.includeProjects?'checked':''}> Compartir los productos de mis misiones y talleres</label><label><input type="checkbox" name="multiplayer" ${state.classroom.includeMultiplayer?'checked':''}> Compartir mis participaciones en Juntos</label><button class="secondary">Guardar</button><span role="status" id="sharing-status"></span></form></details>` : '';
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('sendero.join') || 'null'); } catch {}
-  const endpoint = pending?.endpoint || PORTABLE_ENDPOINT;
-  return `<details class="join-details"${pending ? ' open' : ''}><summary>¿Tienes una tarjeta con código?</summary><section class="join-panel${pending ? ' join-ready' : ''}" aria-labelledby="join-title"><div><h2 id="join-title">Unirme a mi grupo</h2><p>Escribe el código de la tarjeta que te dio tu docente${pending ? ' o confirma el que escaneaste' : ''}.</p></div><form id="join-form" class="join-form"><label>Código<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" value="${esc(pending?.code ? pending.code.slice(0,4)+'-'+pending.code.slice(4) : '')}" required></label><details${pending && new URL(endpoint).origin !== new URL(PORTABLE_ENDPOINT).origin ? ' open' : ''}><summary>Servidor del aula</summary><label>Dirección<input name="endpoint" inputmode="url" value="${esc(endpoint)}"></label></details><button class="primary">Unirme</button></form><p class="micro">Al unirte, tus partidas, rondas de Río rápido y datos escolares se compartirán con tu docente.</p><p role="status" id="join-status"></p></section></details>`;
+  const endpoint = linked ? state.classroom.endpoint : pending?.endpoint || PORTABLE_ENDPOINT;
+  return `${sharing}<details class="join-details"${pending ? ' open' : ''}><summary>${linked ? 'Canjear mi tarjeta de regreso o corregir mi número' : '¿Tienes una tarjeta con código?'}</summary><section class="join-panel${pending ? ' join-ready' : ''}" aria-labelledby="join-title"><div><h2 id="join-title">Unirme a mi grupo</h2><p>Escribe el código de la tarjeta que te dio tu docente${pending ? ' o confirma el que escaneaste' : ''}.</p></div><form id="join-form" class="join-form"><label>Código<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" value="${esc(pending?.code ? pending.code.slice(0,4)+'-'+pending.code.slice(4) : '')}" required></label><details${pending && new URL(endpoint).origin !== new URL(PORTABLE_ENDPOINT).origin ? ' open' : ''}><summary>Servidor del aula</summary><label>Dirección<input name="endpoint" inputmode="url" value="${esc(endpoint)}" ${linked?'readonly':''}></label></details><label><input name="projects" type="checkbox" ${linked && state.classroom.includeProjects?'checked':''}> Compartir los productos de mis misiones y talleres</label><label><input name="multiplayer" type="checkbox" ${linked && state.classroom.includeMultiplayer?'checked':''}> Compartir mis participaciones en Juntos</label><button class="primary">Unirme</button></form><p class="micro">Al unirte, tus partidas, rondas de Río rápido y datos escolares se compartirán con tu docente.</p><p role="status" id="join-status"></p></section></details>`;
 }
 function bindJoin() {
+  main.querySelector('#optional-sharing')?.addEventListener('submit',event=>{
+    event.preventDefault();const f=event.currentTarget.elements;
+    state.classroom.includeProjects=f.projects.checked;state.classroom.includeMultiplayer=f.multiplayer.checked;save();
+    main.querySelector('#sharing-status').textContent='Opciones guardadas.';syncClassroom();
+  });
+  for (const button of main.querySelectorAll('[data-choose-card]')) button.addEventListener('click',()=>{
+    const chosen=localCards(localStorage).find(x=>x.profile.id===decodeURIComponent(button.dataset.chooseCard));
+    if(!chosen)return;
+    const p=chosen.profile;
+    if(p.password && activeProfile?.id!==p.id){
+      location.hash='#perfiles';render(false);
+      const login=main.querySelector('#login-profile');if(login){login.elements.profile.value=p.id;login.elements.password.focus();}
+      return;
+    }
+    cardSelected=true;
+    if(activeProfile?.id===p.id){location.hash='#explorar';render(false);return;}
+    enterProfile(p,JSON.parse(localStorage.getItem(profileKey(p.id))));
+  });
+  main.querySelector('#other-personal-card')?.addEventListener('click',()=>{
+    try {
+      const s=fresh(),p=createOpenProfile(localStorage,'Jugador '+(profileList(localStorage).length+1),'student',s);
+      cardSelected=true;enterProfile(p,s);
+      const details=main.querySelector('.join-details');if(details){details.open=true;details.querySelector('[name=code]')?.focus();}
+    }catch(error){const status=main.querySelector('#personal-card-status');if(status)status.textContent=error.message;}
+  });
   $('#join-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.currentTarget, status = $('#join-status'), button = form.querySelector('button');
@@ -746,19 +913,32 @@ function bindJoin() {
     button.disabled = true; status.textContent = 'Uniéndote…';
     const profileId = state.profile;
     try {
-      const invitation = await redeemJoinCode(form.elements.endpoint.value.trim(), code);
+      const invitation = await redeemJoinCode(form.elements.endpoint.value.trim(), code, fetch, profileId, state.classroom?.enabled ? state.classroom.classId : null);
       if (state.profile !== profileId) return;
-      const link = readInvitation(invitation, 'student');
-      state.cloudRevision = 0; state.classroom = link; save();
+      const link=readCardInvitation(state.classroom,state.personalCard,invitation);
+      link.includeProjects=form.elements.projects.checked;link.includeMultiplayer=form.elements.multiplayer.checked;
+      if(Number.isInteger(invitation.drawing) && invitation.person){
+        state.personalCard={drawing:invitation.drawing,person:invitation.person,list:invitation.list};
+        localStorage.setItem('sendero.card.'+state.profile,JSON.stringify(state.personalCard));
+        cardSelected=true;
+      }
+      classroomQueue.clear();state.cloudRevision = 0; state.classroom = link; save();
       try { sessionStorage.removeItem('sendero.join'); } catch {}
       announce('Te uniste a tu grupo.');
       render(false); syncClassroom();
     } catch (error) { status.textContent = error.message; button.disabled = false; }
   });
 }
+function practiceLevelHTML() {
+  const trails = Object.entries(TRAILS).map(([id,t]) => `<option value="${id}">${t.name}</option>`).join('');
+  const levels = [1,2,3,4].map(n => `<option value="${n}">Nivel ${n}</option>`).join('');
+  return `<details class="panel" id="practice-choice"><summary>Practicar un nivel concreto</summary><p>Elige ocho retos del mismo nivel. Tu camino habitual conservará su dificultad.</p><label>Camino <select id="practice-trail">${trails}</select></label> <label>Nivel de práctica <select id="practice-level">${levels}</select></label> <button type="button" class="secondary" id="practice-level-start">Empezar práctica</button></details>`;
+}
 function home() {
+  const cards=activeProfile?.role==='student'?chooserHTML(localStorage,activeProfile,needsCardChoice()):'';
+  if(needsCardChoice())return cards;
   const total = state.sessions.length;
-  return `${joinPanel()}${activeProfile?.role !== 'teacher' && !state.classroom?.enabled ? '<p class="teacher-entry"><a href="#aula">¿Eres docente? Crea tu grupo ↗</a></p>' : ''}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section>${retoEntryHTML(state)}<section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><span class="eyebrow">NUEVO · 60 SEGUNDOS</span><h2 id="rio-entry-title">Río rápido</h2><p>La operación va en tu canoa. Las respuestas flotan hacia ti. Cada acierto te impulsa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
+  return `${cards}${joinPanel()}${activeProfile?.role !== 'teacher' && !state.classroom?.enabled ? '<p class="teacher-entry"><a href="#aula">¿Eres docente? Crea tu grupo ↗</a></p>' : ''}<section class="hero fade-in"><div class="hero-copy"><span class="eyebrow">Pequeños pasos. Grandes descubrimientos.</span><h1>Las matemáticas<br>te llevan <em>lejos.</em></h1><p>Practica cálculo y resuelve situaciones con Luma. Compite en el río o practica con calma. Tú eliges cómo jugar.</p><button class="primary" id="quick-start">${state.current ? "Continuar mi aventura" : "Comenzar aventura"} <span aria-hidden="true">↗</span></button><span class="micro">8 desafíos · Sin anuncios · También sin internet</span></div><div class="hero-art"><img src="./assets/luma-forest-c8.webp" width="1056" height="704" fetchpriority="high" decoding="async" alt="Luma, una zorra con bufanda dorada, descubre un puente y un sendero en un bosque iluminado."><div class="art-label"><strong>Tu próxima aventura está aquí</strong>${total ? `${total} ${total === 1 ? "sendero recorrido" : "senderos recorridos"}` : "Todo comienza con un pequeño paso"}</div></div></section>${retoEntryHTML(state)}<section class="together-invitation panel"><div><span class="eyebrow">COMPARTE EL RECORRIDO</span><h2>Jugar con otras personas</h2><p>De dos a cuatro en esta pantalla o por enlace. Carrera y cooperación, con los mismos retos.</p></div><a class="primary" href="./juntos.html">Jugar juntos ↗</a></section><section class="rio-entry" aria-labelledby="rio-entry-title"><div class="rio-entry-art" aria-hidden="true"><span class="rio-entry-buoy b1">12</span><span class="rio-entry-buoy b2">7</span><span class="rio-entry-buoy b3">9</span></div><div class="rio-entry-copy"><h2 id="rio-entry-title">Río rápido</h2><p>Toca la boya con la respuesta. Cada acierto impulsa tu canoa.</p></div><a class="rio-entry-go" href="#rapido">¡Al agua! ↗</a></section><section class="mode-picker" aria-label="Forma de jugar"><div><span class="eyebrow">ELIGE TU EXPERIENCIA</span><h2>¿Carrera o exploración?</h2></div><div class="mode-options"><button data-mode="race" class="mode-card ${(state.playMode||'race')==='race'?'selected':''}" aria-pressed="${(state.playMode||'race')==='race'}"><strong>⚑ Carrera del río</strong><span>Tres rivales virtuales · puntos · tu propio reto</span></button><button data-mode="calm" class="mode-card ${state.playMode==='calm'?'selected':''}" aria-pressed="${state.playMode==='calm'}"><strong>✧ A mi ritmo</strong><span>Explora sin competir · todas las ayudas</span></button></div><p class="micro">El taller de razonamiento siempre va sin carrera. La elección se aplica a la siguiente aventura.</p></section><section aria-labelledby="trails-title"><div class="section-header"><h2 id="trails-title">Elige tu camino</h2><span class="micro">La dificultad crece contigo</span></div><div class="trail-grid">${Object.entries(
     TRAILS,
   )
     .map(
@@ -767,7 +947,7 @@ function home() {
     )
     .join(
       "",
-    )}</div></section><section class="art-workshop-link">${artIcon("razonar")}<div><h2>Piensa con las manos.</h2><p>Construye, compara y explica en ocho talleres del bosque. Sin reloj ni rivales.</p><a class="secondary" href="#taller">Explorar los talleres ↗</a></div></section><div class="notice"><span class="notice-icon" aria-hidden="true">⌁</span><p><strong>Tu aventura también va sin internet.</strong>Prepara el juego una vez y lleva tus descubrimientos contigo.</p></div><div class="download-strip"><p><strong>Lleva Sendero contigo.</strong> Descarga el juego completo para usarlo sin internet.</p><div class="button-row"><a class="soft-button" href="https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-Nativo-0.4.0.apk" target="_blank" rel="noopener">Android 14–16 · APK nativa ↓</a><a class="soft-button" href="https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-0.4.0-Windows-x64.exe" target="_blank" rel="noopener">Windows ↓</a></div></div><p class="footer-note">Explorador ${profileCode()} · Progreso guardado en este dispositivo</p>`;
+    )}</div>${practiceLevelHTML()}</section><section class="art-workshop-link">${artIcon("razonar")}<div><h2>Piensa con las manos.</h2><p>Construye, compara y explica en ocho talleres del bosque. Sin reloj ni rivales.</p><a class="secondary" href="#taller">Explorar los talleres ↗</a></div></section><div class="notice"><span class="notice-icon" aria-hidden="true">⌁</span><p><strong>Tu aventura también va sin internet.</strong>Prepara el juego una vez y lleva tus descubrimientos contigo.</p></div><div class="download-strip"><p><strong>Lleva Sendero contigo.</strong> Descarga el juego completo para usarlo sin internet.</p><div class="button-row"><a class="soft-button" href="https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-Nativo-0.4.0.apk" target="_blank" rel="noopener">Android 14–16 · APK nativa ↓</a><a class="soft-button" href="https://github.com/Krakaur/sendero-matematico/releases/download/v0.4.0/Sendero-0.4.0-Windows-x64.exe" target="_blank" rel="noopener">Windows ↓</a></div></div><p class="footer-note">Explorador ${profileCode()} · Progreso guardado en este dispositivo</p>`;
 }
 const reportFilters={days:'all',trail:'all'};
 function progress() {
@@ -1018,8 +1198,8 @@ function finished() {
   if (!s) return home();
   if(s.taskProtocol===5)return assignedWorkshopFinishedHTML(s,storageOK&&KEY&&activeProfile);
   const r = summarize([s]);
-  if(s.race)return raceFinishHTML(s,esc,activeProfile.name,state.adaptive[s.trail]?.level||s.race.level,TRAILS[s.trail].short,learningReviewHTML(s)+statsHTML(r)+fluencyHTML([s]));
-  return `<section class="celebration fade-in"><span class="eyebrow">Aventura completada</span>${s.race?competitionHTML(s,esc,activeProfile.name):s.trail !== "razonar" ? (s.assignment?`<div class="medal" aria-hidden="true">${s.questions.length}</div>`:raceHTML(7,8)) : '<div class="medal" aria-hidden="true">❋</div>'}<h1>${s.trail !== "razonar" ? "¡Llegaste a la meta!" : "¡Tu sendero florece!"}</h1><p>${esc(activeProfile?.name||"Estudiante")}, completaste ${s.questions.length} ejercicios. Aquí están tus resultados.</p>${s.race?`<div class="race-award"><strong>¡${raceStats(s).rank}.º lugar · ${raceStats(s).points} puntos!</strong><p>${raceStats(s).best} aciertos seguidos como mejor racha. Tu próxima carrera empieza en nivel ${state.adaptive[s.trail]?.level||1}.</p><small>Puntos de juego: 10 por reto completado + 5 por acierto inicial sin ayuda. Nunca pierdes puntos.</small></div>`:""}${s.assignment?`<section class="panel"><h2>${esc(s.assignment.title)} · versión ${s.assignmentVersion}</h2><p>${s.questions.length} respuestas registradas; completar no exige acertarlas todas. ${storageOK && KEY && activeProfile?'El cierre está guardado en este dispositivo.':'No se confirmó el guardado del cierre. Exporta una copia de tus resultados antes de salir.'} La recepción se consulta por separado en tu informe.</p>${![3,6].includes(s.taskProtocol)&&s.questions.at(-1).attempts.at(-1)!==s.questions.at(-1).answer?solutionHTML(s,s.questions.at(-1)):''}<a href="#progreso" class="secondary">Revisar la tarea y su recepción</a></section>`:''}${learningReviewHTML(s)}${statsHTML(r)}${s.trail !== "razonar" && s.trail !== "bases" ? fluencyHTML([s]) : ""}<div class="panel"><h3>Una semilla más para tu camino</h3><p>Llevas ${state.sessions.length} ${state.sessions.length === 1 ? "aventura completa" : "aventuras completas"}. Las pistas y los nuevos intentos también te ayudan a aprender.</p></div><div class="button-row"><button class="primary" id="play-again" data-trail="${s.trail}">${s.assignment?'Práctica libre ↗':'Otra aventura ↗'}</button><a class="secondary" href="#progreso">Ver mi progreso</a></div><a class="micro" href="#explorar">Explorar otro camino</a></section>`;
+  if(s.race)return raceFinishHTML(s,esc,activeProfile.name,s.practiceLevel||state.adaptive[s.trail]?.level||s.race.level,TRAILS[s.trail].short,learningReviewHTML(s)+statsHTML(r)+fluencyHTML([s]));
+  return `<section class="celebration fade-in"><span class="eyebrow">Aventura completada</span>${s.race?competitionHTML(s,esc,activeProfile.name):s.trail !== "razonar" ? (s.assignment?`<div class="medal" aria-hidden="true">${s.questions.length}</div>`:raceHTML(7,8)) : '<div class="medal" aria-hidden="true">❋</div>'}<h1>${s.trail !== "razonar" ? "¡Llegaste a la meta!" : "¡Tu sendero florece!"}</h1><p>${esc(activeProfile?.name||"Estudiante")}, completaste ${s.questions.length} ejercicios. Aquí están tus resultados.</p>${s.race?`<div class="race-award"><strong>¡${raceStats(s).rank}.º lugar · ${raceStats(s).points} puntos!</strong><p>${raceStats(s).best} aciertos seguidos como mejor racha. Tu próxima carrera empieza en nivel ${state.adaptive[s.trail]?.level||1}.</p><small>Puntos de juego: 10 por reto completado + 5 por acierto inicial sin ayuda. Nunca pierdes puntos.</small></div>`:""}${s.assignment?`<section class="panel"><h2>${esc(s.assignment.title)} · versión ${s.assignmentVersion}</h2><p>${s.questions.length} respuestas registradas; completar no exige acertarlas todas. ${storageOK && KEY && activeProfile?'El cierre está guardado en este dispositivo.':'No se confirmó el guardado del cierre. Exporta una copia de tus resultados antes de salir.'} La recepción se consulta por separado en tu informe.</p>${![3,6].includes(s.taskProtocol)&&s.questions.at(-1).attempts.at(-1)!==s.questions.at(-1).answer?solutionHTML(s,s.questions.at(-1)):''}${deliveryControlHTML(state,'sessions',s)}<a href="#progreso" class="secondary">Revisar la tarea y su recepción</a></section>`:''}${learningReviewHTML(s)}${statsHTML(r)}${s.trail !== "razonar" && s.trail !== "bases" ? fluencyHTML([s]) : ""}<div class="panel"><h3>Una semilla más para tu camino</h3><p>Llevas ${state.sessions.length} ${state.sessions.length === 1 ? "aventura completa" : "aventuras completas"}. Las pistas y los nuevos intentos también te ayudan a aprender.</p></div><div class="button-row"><button class="primary" id="play-again" data-trail="${s.trail}">${s.assignment?'Práctica libre ↗':'Otra aventura ↗'}</button><a class="secondary" href="#progreso">Ver mi progreso</a></div><a class="micro" href="#explorar">Explorar otro camino</a></section>`;
 }
 function render(persistState = true) {
   // Una ronda de Río rápido en curso no se reconstruye por una sincronización o un evento ajeno.
@@ -1050,7 +1230,7 @@ function render(persistState = true) {
   }
   document.querySelector('[data-nav="aula"]')?.toggleAttribute('hidden', activeProfile?.role !== 'teacher');
   const requestedRoute = location.hash.slice(1) || "explorar";
-  const route = activeProfile || requestedRoute === 'acerca' ? requestedRoute : 'perfiles';
+  const route = needsCardChoice() && !['perfiles','acerca'].includes(requestedRoute) ? 'explorar' : activeProfile || requestedRoute === 'acerca' ? requestedRoute : 'perfiles';
   document.body.classList.toggle('reasoning-playing',route==='jugar'&&state.current?.trail==='razonar');
   syncMusic();
   document.body.classList.toggle('project-playing',route==='taller'||route==='mision'||route==='jugar'&&state.current?.taskProtocol===5);
@@ -1099,14 +1279,20 @@ function render(persistState = true) {
   if(route==='reto')bindReto(main,retoContext());
   if(route==='progreso'){const retos=retoHistoryHTML(state);if(retos)main.insertAdjacentHTML('beforeend',retos);
     $('#export-use')?.addEventListener('click',()=>{const report=useReport();try{validateUseReport(report);download('sendero-retos-y-uso.json',JSON.stringify(report,null,2),'application/json');}catch(error){announce('No se pudo preparar el archivo: '+error.message);}});}
+  if (route === 'progreso' && activeProfile?.role === 'student' && state.classroom) {
+    const deliveries = (state.sessions || []).filter(s => s.assignment?.classId === state.classroom.classId);
+    if (deliveries.length) main.insertAdjacentHTML('beforeend', '<section class="panel"><h2>Entrega de mis tareas</h2>' +
+      deliveries.slice().reverse().map(s => '<div><strong>' + esc(s.assignment.title) + ' · versión ' +
+        esc(s.assignmentVersion) + '</strong>' + deliveryControlHTML(state, 'sessions', s) + '</div>').join('') + '</section>');
+  }
   if(route==='progreso'&&(state.rounds||[]).length){
     const names={suma:'Sumas',resta:'Restas',multi:'Multiplicación',division:'División',tablas20:'Tablas ampliadas'};
-    const recent=state.rounds.slice(-6).reverse();
-    main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${r.result.solved} aciertos${r.assignment?' · tarea':''}</p></div><span class="pill">${r.result.rank}º</span></div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
-    $('#export-rounds').addEventListener('click',()=>download('sendero-rondas.json',JSON.stringify({schema:ROUND_REPORT_SCHEMA,profile:state.profile,rounds:state.rounds},null,2),'application/json'));
+    const recent=state.rounds.filter(Boolean).slice(-6).reverse();
+    main.insertAdjacentHTML('beforeend',`<section class="panel rio-history"><h2>Río rápido</h2><p>Tus últimas rondas. El lugar depende del ritmo de los rivales y no es una calificación.</p>${recent.map(r=>`<div class="session-row"><div><strong>${esc(names[r.trail]||r.trail)} · ${r.kind==='tiempo'?'60 s':'meta de '+r.target}</strong><p>${esc(new Date(r.completedAt).toLocaleString('es-MX'))} · ${Number.isInteger(r.result?.solved)?r.result.solved+' aciertos':'Resultado en revisión'}${r.assignment?' · tarea':''}</p></div><span class="pill">${Number.isInteger(r.result?.rank)?r.result.rank+'º':'—'}</span>${r.assignment?deliveryControlHTML(state,'rounds',r):''}</div>`).join('')}<button class="secondary" id="export-rounds">Exportar rondas JSON</button></section>`);
+    $('#export-rounds').addEventListener('click',()=>download('sendero-rondas.json',JSON.stringify({schema:ROUND_REPORT_SCHEMA,profile:state.profile,rounds:useEvidence(state,'rounds')},null,2),'application/json'));
   }
   if(route==='grupo')bindGroupJoin();
-  if(route==='aula')bindAula(main,state,{createGroup,getState:()=>state,save,rerender:()=>render(false),request:(path,body)=>classroomRequest(state.classroom,path,body),sync:()=>syncClassroom(),bindTasks:()=>bindClassroom(),download});
+  if(route==='aula')bindAula(main,state,{createGroup,getState:()=>state,save,rerender:()=>render(false),request:(path,body)=>classroomRequest(state.classroom,path,body),sync:()=>syncClassroom({manual:true}),bindTasks:()=>bindClassroom(),download});
   if(route==='explorar'&&activeProfile?.role==='student')bindJoin();
   if(route==='jugar'&&state.current&&(resumeRequired||localConflict)){
     const overlay=document.createElement('section');overlay.className='resume-overlay panel';
@@ -1130,7 +1316,12 @@ function render(persistState = true) {
     );
   main
     .querySelectorAll("[data-trail]")
-    .forEach((b) => b.addEventListener("click", () => begin(b.dataset.trail)));
+    .forEach((b) => b.addEventListener("click", () => begin(b.dataset.trail,false,null,b.id === 'play-again' ? state.sessions.at(-1)?.practiceLevel : null)));
+  main.querySelector('#practice-level-start')?.addEventListener('click', () => {
+    const trail = main.querySelector('#practice-trail').value;
+    const level = Number(main.querySelector('#practice-level').value);
+    if (Object.hasOwn(TRAILS,trail) && [1,2,3,4].includes(level)) begin(trail,false,null,level);
+  });
   main.querySelector("#pause")?.addEventListener("click", () => {
     stopTimer(true);
     save();
@@ -1176,7 +1367,7 @@ function render(persistState = true) {
     if(!needsRaceStart(state.current)||launchCountdown||!Object.hasOwn(CHALLENGES,button.dataset.challenge))return;
     const old=state.current.race;
     state.raceChallenge=button.dataset.challenge;
-    state.current.race={...newRace(state.sessions,state.current.trail,old.level,old.seed,state.raceChallenge),circuit:old.circuit||'bosque',launch:'ready'};
+    state.current.race={...newRace(racePracticeHistory(state.sessions,state.current.practiceLevel),state.current.trail,old.level,old.seed,state.raceChallenge),circuit:old.circuit||'bosque',launch:'ready'};
     save();render(false);main.querySelector(`[data-challenge="${state.raceChallenge}"]`)?.focus({preventScroll:true});
   }));
   $('#launch-cancel')?.addEventListener('click',event=>{
@@ -1257,6 +1448,7 @@ function render(persistState = true) {
   if(route==='mision')bindMission(main,state,{save,render:()=>render(false),download,sound:tone});
   const cloudProfileId=activeProfile?.id;
   bindCloud(main,activeProfile,state,{save,render:()=>render(false),enter:enterProfile,download,sync:syncClassroom,isCurrent:()=>activeProfile?.id===cloudProfileId});
+  displayQueuedDeliveries();
   bindProfiles();
   bindRaceSettings();
   startTimer();
@@ -1266,12 +1458,12 @@ function goGame() {
   if (location.hash === "#jugar") render();
   else location.hash = "#jugar";
 }
-function begin(trail,bankOnly=false,task=null) {
+function begin(trail,bankOnly=false,task=null,practiceLevel=null) {
   resumeRequired=false;
   if(task&&!isAssignedTask(task))throw Error('Tarea no compatible.');
   if(!activeProfile){location.hash="#perfiles";return;}
   if (state.current) {
-    const sameTask=task?assignmentMatches(state.current,task):!state.current.assignment;
+    const sameTask=task?assignmentMatches(state.current,task):!state.current.assignment && (state.current.practiceLevel ?? null) === (practiceLevel ?? null);
     if (state.current.trail === trail && sameTask) {
       goGame();
       return;
@@ -1284,13 +1476,15 @@ function begin(trail,bankOnly=false,task=null) {
       return;
   }
   if (state.current) usageCloseSession(state.current, 'abandonada');
-  const a = state.adaptive[trail] || { level: 1, streak: 0, support: 0 };
-  state.current = task?newAssignedSession(task,state.profile):trail === "razonar" ? {id:uid(),profile:state.profile,trail,level:a.level,version:VERSION,startedAt:new Date().toISOString(),completedAt:null,index:0,questions:[bankQuestion(state,a.level)]} : newSession(trail, a.level, state.profile);
-  if(!task&&trail !== "razonar"){state.current.questions[0]=practiceQuestion(state,trail,a.level);if(state.playMode==='calm'&&trail!=='bases'){state.current.responseMode='write';state.current.questions[0].responseMode='write';}}
+  const practice = practiceContext(state,practiceLevel);
+  const a = practiceLevel ? {level:practiceLevel,streak:0,support:0} : state.adaptive[trail] || { level: 1, streak: 0, support: 0 };
+  state.current = task?newAssignedSession(task,state.profile):trail === "razonar" ? {id:uid(),profile:state.profile,trail,level:a.level,version:VERSION,startedAt:new Date().toISOString(),completedAt:null,index:0,questions:[bankQuestion(practice,a.level)]} : newSession(trail, a.level, state.profile);
+  if (practiceLevel) state.current.practiceLevel = practiceLevel;
+  if(!task&&trail !== "razonar"){state.current.questions[0]=practiceQuestion(practice,trail,a.level);if(state.playMode==='calm'&&trail!=='bases'){state.current.responseMode='write';state.current.questions[0].responseMode='write';}}
   if(state.current.taskProtocol!==5)state.current.adaptation = { ...a };
   state.current.enrollment=normalizeEnrollment(state.enrollment);
-  if(!task&&trail!=="razonar"&&trail!=="bases"&&(state.playMode||"race")==="race")state.current.race={...newRace(state.sessions,trail,a.level,undefined,state.raceChallenge),circuit:state.raceCircuit||'bosque',launch:'ready'};
-  usageBegin('camino', {trail, mode: task ? 'tarea' : state.current.race ? 'carrera' : 'exploracion', level: state.current.level, ref: state.current.id});
+  if(!task&&trail!=="razonar"&&trail!=="bases"&&(state.playMode||"race")==="race")state.current.race={...newRace(racePracticeHistory(state.sessions,practiceLevel),trail,a.level,undefined,state.raceChallenge),circuit:state.raceCircuit||'bosque',launch:'ready'};
+  usageBegin(state.current.taskProtocol === 5 ? 'taller' : 'camino', {trail, mode: task ? 'tarea' : state.current.race ? 'carrera' : 'exploracion', level: state.current.level, ref: state.current.id});
   save();
   goGame();
 }
@@ -1309,7 +1503,7 @@ function answer(n) {
   if(q.bankId&&n!==q.answer&&!q.solutionRequested)q.solutionShown=false;
   if (n === q.answer) {
     q.done = true;
-    if(!s.race&&!s.assignment)s.adaptation = adapt(s.adaptation, q);
+    if(!s.race&&!s.assignment&&!s.practiceLevel)s.adaptation = adapt(s.adaptation, q);
     if (s.index !== 7 || q.bankId) tone(q.attempts.length > 1 ? 'recover' : 'correct');
   } else tone(false);
   if (s.race) raceReact(n === q.answer ? q.attempts.length > 1 ? 'recover' : 'correct' : 'error');
@@ -1376,13 +1570,16 @@ function next() {
     }else{save();render();main.querySelector('.word-problem,.equation,.solution-callout')?.focus({preventScroll:true});}
     return;
   }
-  rememberPractice(state,s.trail,s.questions[s.index]);
+  const practice = practiceContext(state,s.practiceLevel);
+  rememberPractice(practice,s.trail,s.questions[s.index]);
   if (s.index === 7) {
     s.completedAt = new Date().toISOString();
     usageCloseSession(s, 'terminada');
     state.sessions.push(s);
-    if(s.race)s.adaptation={level:raceLevel(s),streak:0,support:0};
-    state.adaptive[s.trail] = { ...s.adaptation };
+    if (!s.practiceLevel) {
+      if(s.race)s.adaptation={level:raceLevel(s),streak:0,support:0};
+      state.adaptive[s.trail] = { ...s.adaptation };
+    }
     state.current = null;
     riverAudio.river(false);
     save();
@@ -1393,7 +1590,7 @@ function next() {
   }
   s.index++;
   if (s.trail !== 'razonar') raceMove = {id:s.id, index:s.index};
-  s.questions[s.index] = s.trail === "razonar" ? bankQuestion(state,s.adaptation.level,s.index === 7) : practiceQuestion(state,s.trail, s.race?s.race.level:s.adaptation.level,Math.random,s.questions[s.index-1]);
+  s.questions[s.index] = s.trail === "razonar" ? bankQuestion(practice,s.adaptation.level,s.index === 7) : practiceQuestion(practice,s.trail, s.race?s.race.level:s.adaptation.level,Math.random,s.questions[s.index-1]);
   if(s.responseMode==='write')s.questions[s.index].responseMode='write';
   save();
   render();
@@ -1564,7 +1761,10 @@ document.addEventListener("visibilitychange", () => {
     resetLaunch();
     stopTimer(true);
     save();
-  } else startTimer();
+  } else {
+    if (activeProfile) updateProjectClock(state,projectRoute(),true);
+    startTimer();
+  }
   syncMusic();
 });
 window.addEventListener("pagehide", () => {
@@ -1622,91 +1822,37 @@ async function offline() {
     badge.textContent = "Sin modo sin conexión";
     return;
   }
-  const cached = async () => {
-    if (!("caches" in window)) return false;
-    const cache = await caches.open(`sendero-${VERSION}-reto-c27`);
-    const files = [
-      "./teacher-reading-state.js",
-      "./cloud-room-ui.js", "./cloud-room-contract.js", "./cloud-room-link.js", "./cloud-room-view.js",
-      "./mission-packets.js", "./mission-packets-view.js", "./mission-packets.css",
-      "./assigned-workshop.js", "./assigned-workshop-view.js", "./workshop-catalog.js", "./workshop-model-v1.js", "./reasoning-c8.js", "./reasoning-c9.js","./reasoning-support.js","./buffered-reflection.js","./teaching-insights.js","./teaching-insights.css", "./task-preview.js", "./teacher-c9.css",
-      "./index.html",
-      "./app.js", "./reto.js", "./reto-run.js", "./reto-view.js", "./reto.css", "./usage.js", "./reto-series.js",
-      "./core.js",
-      "./style.css",
-      "./regatta.css", "./race.js", "./race-art.js", "./race-audio.js", "./music.js",
-      "./race-finish.js",
-      "./race-start.js", "./race-start.css",
-      "./race-motion.js", "./race-world.css", "./circuit.js", "./circuit.css", "./play-fit.js", "./play-fit.css", "./project-fit.css", "./learning-review.js",
-      "./juntos.html", "./together.css", "./together.js", "./room.js", "./room-link.js", "./vendor/peerjs-1.5.5.min.js",
-      "./art.js", "./art.css", "./assets/luma-forest-c8.webp", "./assets/workshops-atlas-c8.webp",
-      "./assets/forest-river-v1.png", "./assets/river-racers-v1.png",
-      "./landscape.svg",
-      "./icon.svg",
-      "./fluency.js",
-      "./bank.js",
-      "./bank-data.js",
-      "./bank-v05.js",
-      "./practice.js",
-    ];
-    return (
-      await Promise.all(
-        files.map((file) => cache.match(new URL(file, location.href))),
-      )
-    ).every(Boolean);
-  };
-  const checkVersion = () => navigator.serviceWorker.controller?.postMessage({type:'GET_VERSION'});
-  const markReady = () => cached().then(ready => { if(ready) badge.textContent = 'Lista sin conexión'; }, () => {});
   // Only a NEWER complete version stored by the worker reloads the page; a page
   // fetched from the network by an older worker never reloads into older files.
   const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   let safeTimer = null;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    checkVersion();
-    markReady();
-  });
-  navigator.serviceWorker.addEventListener('message', event => {
-    if(event.data?.type !== 'SENDER_VERSION') return;
-    if(newer(event.data.version, VERSION)){
+  const checkVersion=watchOfflineStatus(navigator.serviceWorker,({ready,version})=>{
+    badge.textContent=ready?'Lista sin conexión':'Preparación pendiente';
+    if(ready && newer(version,VERSION)){
       pendingFrontend=true;applyFrontendWhenSafe();
-      // Retry quietly until the player reaches a safe moment (focus left, form sent, safe route).
-      if(!safeTimer) safeTimer = setInterval(applyFrontendWhenSafe, 3000);
-    } else if(event.data.version === VERSION) markReady();
+      if(!safeTimer)safeTimer=setInterval(applyFrontendWhenSafe,3000);
+    }
   });
   try {
-    if (await cached()) badge.textContent = "Lista sin conexión";
-    const registration = await navigator.serviceWorker.register("./sw.js", {updateViaCache:'none'});
-    registration.update().catch(() => {});
+    const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    registration.update().catch(()=>{});
     await navigator.serviceWorker.ready;
-    checkVersion();
-    badge.textContent = (await cached())
-      ? "Lista sin conexión"
-      : "Preparación pendiente";
-  } catch {
-    badge.textContent = (await cached())
-      ? "Lista sin conexión"
-      : "Preparación pendiente";
-  }
+  } catch { /* A previous controller can keep serving even if registration failed. */ }
+  checkVersion();
 }
 window.addEventListener("storage", (event) => {
-  if (!KEY || event.key !== KEY || !event.newValue) return;
-  try {
-    const incoming = JSON.parse(event.newValue);
-    if (
-      incoming.profile === activeProfile?.id &&
-      Array.isArray(incoming.sessions) &&
-      Array.isArray(incoming.teacher)
-    ) {
-      if(event.newValue===JSON.stringify(state)){localBaseline=event.newValue;return;}
-      stopTimer(true);localConflict=true;portableConflict=true;storageOK=false;flushReflection?.();
-      try{localStorage.setItem(`sendero.conflict.${activeProfile.id}.${Date.now()}`,JSON.stringify(state));localConflictArchived=true;}catch{localConflictArchived=false;}
-      const alert=$('#storage-alert');alert.hidden=false;alert.textContent=localConflictArchived?'Otra pestaña cambió este perfil. Se guardó una rama separada; esta pestaña no sustituirá sus datos ni enviará una copia antigua a la nube. Cierra las demás pestañas antes de resolver el conflicto.':'Otra pestaña cambió este perfil y no se pudo guardar la rama separada. Conserva esta pestaña abierta y exporta una copia antes de cerrarla.';
-      announce('Se detuvo la partida para conservar dos ramas del progreso.');
-      render(false);
+  if(!KEY || event.key!==KEY || !event.newValue)return;
+  try{
+    const latest=localStorage.getItem(KEY);
+    // A queued event may arrive after the profile has already advanced again.
+    if(latest!==event.newValue || latest===localBaseline)return;
+    if(!localConflict && latest!==JSON.stringify(state)){
+      if(timerStart!==null)stopTimer(true);
+      flushReflection?.();
     }
-  } catch {
-    storageWarning();
-  }
+    reconcileProfile(latest,true);
+  }catch{storageOK=false;storageWarning();}
+
 });
 render();
 offline();

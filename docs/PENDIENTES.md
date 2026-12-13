@@ -1,6 +1,6 @@
 # Pendientes vigentes
 
-Lista única de lo que falta, confirmada por el autor el 11 de diciembre de 2026 al autorizar la web 0.29.1. Se actualiza al cerrar cada ciclo; lo terminado se borra de aquí y queda en el documento del ciclo. Los planes anteriores (`PLAN-INTEGRADO-C26-C29.md`) se conservan como historia.
+Lista acordada con el autor el 11 de diciembre y actualizada el 12 de diciembre de 2026. El estado de la candidata local 0.32.2 y el plan de validación para sustentar TRL 4 se encuentran en el [informe de C27](C27-CONSOLIDACION-TRL4.md).
 
 ## C27 · Identidad y medición
 
@@ -13,8 +13,8 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
   4. Forma en papel y rúbrica oral provisional.
   5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
-- **Primera prueba en un teléfono real** hecha el 12 de diciembre (`C27-BARRIDO-Y-SONDA.md`, sección 10). Queda: prueba con el dedo y con sonido, sin conexión en modo avión, y repetirla en otros modelos después de actualizar la APK. La web 0.32.1 (aviso inicial compacto en pantallas bajas) está en la rama, sin publicar.
-- **Instalación en Android:** la instalación desde Chrome como aplicación depende de la tienda del teléfono y falló en la prueba; la envoltura de `android/` no se compila desde septiembre y su verificación exige menos de 5 MB (hoy `web/` pesa 10.5 MB). Decidir en C29 el camino de instalación sin tienda.
+- **Uso en el teléfono.** Se probó la APK 0.32.2 en un Moto G7 Power con Android 10. Quedan la interacción con el dedo, el sonido, el modo avión del sistema y la repetición en otros modelos. El informe de C27 distingue las pruebas automatizadas en el equipo físico y la experiencia de uso pendiente.
+- **Instalación en Android.** La edición WebView vuelve a compilarse. El paquete de laboratorio se instaló junto a la aplicación existente. Para C29 queda comprobar la actualización desde el paquete distribuido, con su identidad y firma habituales.
 
 - Tarjeta personal como enlace de un solo uso, con QR y un dibujo propio, para que nadie tome el número de otra persona.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.
@@ -61,7 +61,6 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 - **Pruebas múltiples.** Decisión del autor: sólo después de actualizar la APK, y eso sólo después de terminar de configurar bien los juegos.
 - **INDAUTOR.** Sin decidir. Elementos: el registro es declarativo; se sugirió registrar la versión que cierre C29 y consultar antes a un especialista por el criterio de la Suprema Corte sobre obras generadas con IA (Amparo Directo 6/2025) y por la titularidad si el proyecto se vincula con la UdG.
 - **IMPI.** Marca y diseño industrial, cuando la interfaz se estabilice.
-- **Copia local en la laptop del autor.** Seguía en la 0.19.0; requiere `git pull`.
 - **Licencia de contenidos.** CC BY-SA 4.0 elegida por el autor; falta el inventario de materiales de terceros antes de declararla para todo el repositorio.
 
 ## Defectos conocidos sin corregir
@@ -70,4 +69,4 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
 - Falta revisar qué ve un estudiante cuando la docente lo quita del grupo (el servidor le responde 401).
 - El barrido de controles no llenó formularios ni cubrió contenido aleatorio, y dejó en cola el segundo nivel de las secciones de docente y de estudiante en grupo.
 - Hallazgos de la fase 1 de pruebas: informes recibidos sin identificar y sin CSV (R01, R02); pestaña Docentes larga y con jerga (R09, R10); demás detalles en `C25-PRIVACIDAD-RED-Y-BETA.md`.
-- Sin probar: teléfono físico, Firefox, WebKit y lector de pantalla.
+- Pendientes de compatibilidad y accesibilidad: Firefox, WebKit y lector de pantalla.

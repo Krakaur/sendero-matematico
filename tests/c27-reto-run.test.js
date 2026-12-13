@@ -1,3 +1,4 @@
+import {boot} from './service-worker-fixture.mjs';
 // C27 · Partida del «Reto de la semana» en modalidad «solo»: ensayo, respuestas, registro y marca personal.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -159,10 +160,22 @@ test('La pantalla del reto queda disponible sin conexión y la versión es la mi
   const version = core.match(/export const VERSION = "([^"]+)"/)[1];
   assert(sw.includes(`const VERSION = "${version}"`));
   assert(citation.includes(`version: ${version}`));
-  for (const file of ['reto.js', 'reto-run.js', 'reto-view.js', 'reto.css']) {
-    assert(sw.includes(`"./${file}"`), `${file} en la caché del service worker`);
-    assert(app.includes(`"./${file}"`), `${file} en la comprobación de «Lista sin conexión»`);
+  const files=['reto.js','reto-run.js','reto-view.js','reto.css'];
+  const content=new Map(await Promise.all(files.map(async file=>[file,await read('web/'+file)])));
+  let connected=true;
+  const worker=boot({store:new Map(),net:url=>{
+    if(!connected)throw Error('La red está desconectada.');
+    return new Response(content.get(new URL(url).pathname.split('/').pop()) || 'activo sintético');
+  }});
+  await worker.install();await worker.activate();connected=false;
+  const initialRequests=worker.netLog.length;
+  await worker.message();
+  assert.equal(worker.posted.at(-1).version,version);
+  assert(worker.caches.store.has(worker.posted.at(-1).cacheName));
+  for(const file of files){
+    assert.equal(await (await worker.fetch('./'+file)).text(),content.get(file),file+' disponible sin red');
   }
+  assert.equal(worker.netLog.length,initialRequests,'Ningún módulo de Reto depende de la red tras la instalación.');
   assert(index.includes('href="./reto.css"'));
   assert(app.includes("reto: () => retoHTML(state)"), 'ruta #reto');
 });

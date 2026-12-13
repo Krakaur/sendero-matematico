@@ -1,7 +1,8 @@
+import {trimUseHistory} from './use-outbox.js';
 // C27 · Partida del «Reto de la semana» en modalidad «solo» (docs/FICHA-SONDA-v1.md).
 // Funciones puras: no tocan la pantalla ni miden el tiempo. La vista mide y les pasa los milisegundos;
 // aquí se decide qué se anota, qué cuenta para la marca personal y qué no se compara.
-import {RETO_MATRIX, RETO_SECONDS, RETO_SKILLS, retoConfig, retoItems, retoTrial, retoSeriesKey, retoScore, retoPlacement} from './reto.js';
+import {RETO_MATRIX, RETO_SECONDS, RETO_RATE_V1, RETO_FIXED_RATE, RETO_SKILLS, retoConfig, retoItems, retoTrial, retoSeriesKey, retoScore, retoPlacement} from './reto.js';
 
 export const RETO_RECORD_SCHEMA = 'sendero.reto-registro.v1';
 export const RETO_MAX_RECORDS = 120;      // unos dos años de retos semanales, con repeticiones
@@ -87,7 +88,10 @@ export function retoRespond(run, value, {ms = null, interrupted = false, listene
 export function retoFinish(run, {elapsedMs = null, now = new Date(), abandoned = false} = {}) {
   const clockMs = run.config.clock ? Math.min(RETO_SECONDS * 1000, Math.max(0, Math.round(Number(elapsedMs) || 0))) : null;
   const responses = run.responses.map((r) => ({...r}));
-  const score = retoScore(responses, run.config, clockMs);
+  // Una partida pendiente conserva la fórmula de la serie que creó el dispositivo.
+  const oldKey = retoSeriesKey(run.level, run.config, run.mode, RETO_RATE_V1);
+  const rateId = run.seriesKey === oldKey ? RETO_RATE_V1 : RETO_FIXED_RATE;
+  const score = retoScore(responses, run.config, clockMs, rateId);
   const status = abandoned ? 'abandonada' : score.status, purpose = run.purpose ?? 'semanal';
   return {
     schema: RETO_RECORD_SCHEMA, id: run.id, profile: run.profile ?? null, matrix: run.matrix, level: run.level, week: run.week, purpose,
@@ -110,7 +114,8 @@ export function retoRecover(snapshot, now = new Date()) {
   return retoFinish({...snapshot, config: retoConfig(snapshot.config), trialResults: isList(snapshot.trialResults) ? snapshot.trialResults : []}, {elapsedMs: snapshot.elapsedMs, now, abandoned: true});
 }
 
-export const retoAddRecord = (history, record) => [...(isList(history) ? history : []), record].slice(-RETO_MAX_RECORDS);
+export const retoAddRecord = (history, record, state) =>
+  trimUseHistory([...(isList(history) ? history : []), record], RETO_MAX_RECORDS, state, 'retos');
 
 // Marca personal: se compite con el resultado anterior de la misma serie (misma matriz, nivel,
 // modalidad y configuración). Lo que no es comparable no se compara.
@@ -121,7 +126,7 @@ export function retoPrevious(history, seriesKey, beforeId = null) {
 }
 export function retoImproved(record, previous) {
   const now = record?.score?.ritmo?.value, before = previous?.score?.ritmo?.value;
-  return !!record?.counted && Number.isFinite(now) && Number.isFinite(before) && now > before;
+  return !!record?.counted && record.seriesKey === previous?.seriesKey && Number.isFinite(now) && Number.isFinite(before) && now > before;
 }
 
 export const retoErrors = (record) => (record?.responses || []).filter((r) => r.correct !== true);
@@ -159,7 +164,9 @@ export function validRetoRecord(r) {
   if (!onlyKeys(r, RECORD_KEYS) || r.schema !== RETO_RECORD_SCHEMA || !idText(r.id) || !idText(r.profile) || r.matrix !== RETO_MATRIX) return false;
   if (!whole(r.level, 1, 4) || !RETO_PURPOSES.includes(r.purpose) || !whole(r.week, r.purpose === 'colocacion' ? 0 : 1, r.purpose === 'colocacion' ? 0 : 520)) return false;
   if (!same(r.seed, {level: r.level, week: r.week}) || !same(r.config, retoConfig(r.config)) || r.config.company !== 'solo' || (r.purpose === 'colocacion' && r.config.clock)) return false;
-  if (r.mode !== 'pantalla' || r.seriesKey !== retoSeriesKey(r.level, r.config, r.mode) || !['ninguno', 'escuchar'].includes(r.support)) return false;
+  const rateId = r.score?.ritmo?.id;
+  if (rateId !== RETO_RATE_V1 && rateId !== RETO_FIXED_RATE) return false;
+  if (r.mode !== 'pantalla' || r.seriesKey !== retoSeriesKey(r.level, r.config, r.mode, rateId) || !['ninguno', 'escuchar'].includes(r.support)) return false;
   if (!isoText(r.startedAt) || !isoText(r.finishedAt) || !['completa', 'interrumpida', 'incompleta', 'abandonada'].includes(r.status)) return false;
   if (typeof r.repeated !== 'boolean' || r.counted !== (r.status === 'completa' && !r.repeated && r.purpose === 'semanal')) return false;
   if (typeof r.version !== 'string' || !/^[0-9a-zA-Z.+-]{1,20}$/.test(r.version) || !['trial', 'ready', 'test'].includes(r.phase)) return false;
@@ -176,7 +183,7 @@ export function validRetoRecord(r) {
     if (!(x.ms === null || whole(x.ms, 0, 3600000)) || typeof x.interrupted !== 'boolean' || typeof x.listened !== 'boolean') return false;
   }
   if ((r.support === 'escuchar') !== r.responses.some((x) => x.listened)) return false;
-  const score = retoScore(r.responses, r.config, r.clockMs);
+  const score = retoScore(r.responses, r.config, r.clockMs, rateId);
   if (!same(r.score, JSON.parse(JSON.stringify(score)))) return false;
   return r.status === 'abandonada' || r.status === score.status;
 }

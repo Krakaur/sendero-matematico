@@ -1,9 +1,10 @@
+import {deliveryControlHTML} from './student-delivery.js';
 // C27 · Pantalla del «Reto de la semana» en modalidad «solo» (docs/FICHA-SONDA-v1.md, secciones 3 a 11).
 // Teclado numérico grande; al comparar se toca uno de los cuatro números. Reloj de dos minutos a la vista
 // (por omisión) o 24 retos sin reloj. Tres retos de ensayo con corrección. Señal breve al responder y
 // explicación de cada error al terminar. Marca personal: se compite con el resultado anterior de la misma
 // serie. Sin pistas ni solución durante el reto; el botón Escuchar sí está permitido y se anota.
-import {RETO_SECONDS, RETO_ITEMS_FREE, retoConfig, retoSeriesKey, retoWeek} from './reto.js';
+import {RETO_SECONDS, RETO_ITEMS_FREE, RETO_RATE_V1, retoConfig, retoSeriesKey, retoWeek} from './reto.js';
 import {newRetoRun, retoCurrentItem, retoAnswerTrial, retoNextTrial, retoBeginTest, retoRespond, retoFinish, retoSnapshot, retoRecover, retoAddRecord, retoPrevious, retoImproved, retoErrors, retoWeekRecord, retoValidAnswer, retoPlacementState, RETO_MAX_DIGITS} from './reto-run.js';
 import {RETO_PLACEMENT_CUT} from './reto.js';
 import {basesPrompt, basesSpeech, basesExplanation, basesLabel, basesDrawingHTML} from './bases.js';
@@ -33,7 +34,7 @@ export function retoSettings(state) {
 export function retoRecoverPending(state) {
   if (!state?.retoLive || live) return null;
   const record = retoRecover(state.retoLive);
-  if (record) state.retos = retoAddRecord(state.retos, record);
+  if (record) state.retos = retoAddRecord(state.retos, record, state);
   delete state.retoLive;
   return record;
 }
@@ -44,6 +45,7 @@ const rate = (v) => (Number.isFinite(v) ? (Math.round(v * 10) / 10).toLocaleStri
 const fmtClock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 // En comparar se toca el número; en lo demás se escribe.
 const verb = (q) => (q.kind === 'mayor' || q.kind === 'menor' ? 'Tocaste' : 'Escribiste');
+const legacyTimed = (record) => record.config.clock && record.score.ritmo.id === RETO_RATE_V1;
 const markLabel = (r) => (r.config.clock ? plural(r.score.correct, 'acierto', 'aciertos') : `${rate(r.score.ritmo.value)} aciertos por minuto`);
 
 // Tarjeta de entrada en la pantalla de inicio.
@@ -59,7 +61,7 @@ export function retoEntryHTML(state) {
 // Ruta #reto: preparación, o el resultado que se acaba de obtener.
 export function retoHTML(state) {
   const record = shownResult && (state.retos || []).find((r) => r.id === shownResult);
-  if (record) return resultsHTML(record, state.retos);
+  if (record) return resultsHTML(record, state);
   return setupHTML(state);
 }
 
@@ -133,7 +135,8 @@ function medal(kind) {
   return `<div class="reto-medal reto-medal-${kind}"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 2h10l4 14H24zM34 2h10l-4 14H30z" fill="${kind === 'improve' ? '#2e7d6b' : '#b5532f'}"/><circle cx="32" cy="36" r="24" fill="${kind === 'improve' ? '#c8901c' : '#2f7d5b'}" stroke="#fff" stroke-width="3"/>${art}</svg><span>${kind === 'improve' ? '¡Superaste tu marca!' : '¡Terminaste!'}</span></div>`;
 }
 
-function resultsHTML(record, history) {
+function resultsHTML(record, state) {
+  const history = state.retos || [];
   if (record.purpose === 'colocacion') return placementResultsHTML(record, history);
   const previous = retoPrevious(history, record.seriesKey, record.id), improved = retoImproved(record, previous);
   const errors = retoErrors(record), sc = record.score;
@@ -154,11 +157,12 @@ function resultsHTML(record, history) {
     <h1 id="reto-results-title" tabindex="-1">${title}</h1>
     <div class="reto-stats">
       <div><strong>${sc.correct}</strong><span>Aciertos</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
-      <div><strong>${rate(sc.ritmo.value)}</strong><span>Aciertos por minuto</span><small>${record.config.clock ? 'en los dos minutos' : 'contando el tiempo de responder'}</small></div>
+      <div><strong>${rate(sc.ritmo.value)}</strong><span>Aciertos por minuto</span><small>${legacyTimed(record) ? 'según el tiempo transcurrido (histórico)' : record.config.clock ? 'en los dos minutos' : 'contando el tiempo de responder'}</small></div>
       <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>Precisión</span><small>bien a la primera</small></div>
     </div>
     <p class="reto-compare">${esc(note)}</p>
     ${errors.length ? `<section class="reto-review" aria-labelledby="reto-review-title"><h2 id="reto-review-title">Para aprender de cada error</h2><ol>${review}</ol></section>` : sc.answered ? '<p class="reto-perfect">Todas tus respuestas fueron correctas.</p>' : ''}
+    ${deliveryControlHTML(state,'retos',record)}
     <div class="reto-actions"><a class="reto-go" href="#explorar">Volver al inicio</a><a class="reto-quiet" href="#progreso">Ver mis retos</a></div>
   </div>
 </section>`;
@@ -169,7 +173,7 @@ export function retoHistoryHTML(state) {
   const list = (state?.retos || []).slice(-8).reverse();
   if (!list.length) return '';
   const status = {completa: 'completo', interrumpida: 'con pausas', incompleta: 'incompleto', abandonada: 'sin terminar'};
-  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? 'Prueba de nivel' : `Semana ${r.week}`} · nivel ${r.level} · ${r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.purpose === 'colocacion' ? 'prueba de nivel' : r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span></div>`).join('')}<button class="secondary" id="export-use">Exportar retos y uso JSON</button><p class="micro">El archivo lleva tus retos de la semana y el registro de partidas empezadas, terminadas o no, con datos técnicos generales del dispositivo. No lleva tu nombre.</p></section>`;
+  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? 'Prueba de nivel' : `Semana ${r.week}`} · nivel ${r.level} · ${legacyTimed(r) ? 'con reloj, tiempo transcurrido (histórico)' : r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.purpose === 'colocacion' ? 'prueba de nivel' : r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span>${deliveryControlHTML(state, 'retos', r)}</div>`).join('')}<button class="secondary" id="export-use">Exportar retos y uso JSON</button><p class="micro">El archivo lleva tus retos de la semana y el registro de partidas empezadas, terminadas o no, con datos técnicos generales del dispositivo. No lleva tu nombre.</p></section>`;
 }
 
 // ── Partida ──────────────────────────────────────────────────────────────────────────────────────────
@@ -512,21 +516,21 @@ function finish() {
   run.phase = 'done';
   const state = ctx.getState();
   if (sameProfile()) {
-    state.retos = retoAddRecord(state.retos, record);
+    state.retos = retoAddRecord(state.retos, record, state);
     delete state.retoLive;
     if (record.purpose === 'colocacion') {
       // El nivel encontrado queda elegido para el reto de la semana.
       const placed = retoPlacementState(state.retos);
       if (placed.decided) state.reto = {...(state.reto || {}), level: placed.level};
     }
-    ctx.usage?.close(run.id, 'terminada', {answered: record.responses.length, activeMs: usedMs(record)});
+    ctx.usage?.close(run.id, 'terminada', {answered: record.responses.length, attempts: record.responses.length, correct: record.score.correct, activeMs: usedMs(record)});
     ctx.save();
     ctx.sync?.();
   }
   ctx.sound('finish');
   shownResult = record.id;
   teardown();
-  live.root.innerHTML = resultsHTML(record, state.retos);
+  live.root.innerHTML = resultsHTML(record, state);
   document.body.classList.remove('reto-running');
   bindResults(live.root, ctx);
   window.scrollTo(0, 0);
@@ -542,9 +546,9 @@ function abandon() {
   run.phase = 'done';
   if (!sameProfile()) return;
   const state = ctx.getState();
-  state.retos = retoAddRecord(state.retos, record);
+  state.retos = retoAddRecord(state.retos, record, state);
   delete state.retoLive;
-  ctx.usage?.close(run.id, 'abandonada', {answered: record.responses.length, activeMs: usedMs(record)});
+  ctx.usage?.close(run.id, 'abandonada', {answered: record.responses.length, attempts: record.responses.length, correct: record.score.correct, activeMs: usedMs(record)});
   ctx.save();
 }
 

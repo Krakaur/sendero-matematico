@@ -1,8 +1,8 @@
+import {applyClassroomMigrations} from './d1-schema.mjs';
 // C27 · Paso 2: el aula recibe los retos de la semana y el registro de uso. Ejecución local con Miniflare:
 // no hay solicitudes al servicio público de Cloudflare.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
@@ -28,9 +28,7 @@ test('C27 Worker/D1: el aula guarda retos y uso, inmutables y sólo del perfil q
   };
   try {
     const db = await runtime.getD1Database('DB');
-    let sql = '';
-    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql', '0009_use_records.sql', '0010_reto_options.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
-    for (const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g)) await db.prepare(statement).run();
+    await applyClassroomMigrations(db);
     const room = await req('/admin-api/rooms', {name: 'C27 sintética'});
     const teacher = room.data.token, classId = room.data.classId;
     assert((await req('/capabilities', null, teacher)).data.features.includes('use-v1'));
@@ -86,8 +84,13 @@ test('C27 Worker/D1: el aula guarda retos y uso, inmutables y sólo del perfil q
     applyExchange(teacherState, await exchangeClassroom(teacherState, fetcher));
     assert.equal(teacherState.teacherRetos.length, 4, 'dos de Ana (uno abandonado), el de Beto y el de Carla');
     assert(teacherState.teacherRetos.some((r) => r.profile === 'p-carla' && r.purpose === 'semanal'), 'el registro antiguo llega completado');
-    assert.equal(teacherState.teacherUsage.length, 3 + 1 + 1);
-    assert(teacherState.classroom.useCursor > 0);
+    assert.equal(teacherState.teacherUsage?.length||0,0,'la consulta docente mantiene las partidas en el servidor');
+    for(const [profile,count] of [['p-ana',3],['p-beto',1],['p-carla',1]]){
+      const series=await req('/practice/summary?profile='+profile,null,teacher);
+      assert.equal(series.status,200);
+      assert.equal(series.data.rows.reduce((n,row)=>n+row.count,0),count,'prácticas recuperables de '+profile);
+    }
+    assert(teacherState.classroom.useRetoCursor > 0, 'el canal docente de retos recuerda la página recibida');
     applyExchange(teacherState, await exchangeClassroom(teacherState, fetcher));
     assert.equal(teacherState.teacherRetos.length, 4, 'leer otra vez no duplica');
 

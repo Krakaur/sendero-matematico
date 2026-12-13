@@ -57,25 +57,42 @@ public class OfflineGameTest {
             web.evaluateJavascript(script, null);
         });
     }
-    @Test public void bundledGameKeepsProgressAndTeachesAfterAnError() throws Exception {
-        // The production manifest has no INTERNET permission: first load is necessarily local.
-        until("document.querySelector('#offline-badge')?.textContent === 'Incluida sin conexión'");
-        assertEquals("true", js("document.querySelector('#main').textContent.includes('El bosque de las sumas')"));
-        act("document.querySelector('[data-trail=\"suma\"]').click()");
-        until("!!document.querySelector('.answer')");
-        // Choose a wrong option from the visible exercise; then follow the revealed solution.
-        act("(()=>{const text=document.querySelector('.equation').textContent; const ns=text.match(/\\d+/g).map(Number); const correct=ns[0]+ns[1]; [...document.querySelectorAll('.answer')].find(x=>Number(x.textContent)!==correct).click();})()");
-        until("!!document.querySelector('.solution-callout')");
-        assertEquals("true", js("/^¡.*=!?.*!$/.test(document.querySelector('.solution-callout strong').textContent)"));
+    private int engine() {
+        AtomicReference<String> agent = new AtomicReference<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
+            agent.set(android.webkit.WebSettings.getDefaultUserAgent(rule.getActivity())));
+        return MainActivity.webViewMajor(agent.get());
+    }
+    @Test public void bundledGameOpensAcceptsTheNoticeAndKeepsItAfterReload() throws Exception {
+        // Las imágenes de Android 10 a 12 traen un WebView anterior al mínimo: ese caso lo cubre la otra prueba.
+        org.junit.Assume.assumeTrue(engine() >= MainActivity.MIN_WEBVIEW);
+        // The APK bundles the game assets. The offline badge identifies this installed edition.
+        until("document.querySelector('#offline-badge') && document.querySelector('#offline-badge').textContent === 'Incluida sin conexión'");
+        assertEquals("true", js("document.querySelector('#main').textContent.includes('Reto de la semana')"));
+        until("!!document.querySelector('#research-notice[open]')");
+        act("(function(){document.querySelector('[data-terms-check]').click();document.querySelector('[data-notice-close]').click();})()");
+        until("!document.querySelector('#research-notice[open]') && !!localStorage.getItem('sendero.research-notice')");
+        act("location.hash='#reto'");
+        until("!!document.querySelector('#reto-start')");
+        act("document.querySelector('#reto-start').click()");
+        until("!!document.querySelector('.reto-prompt') && !!document.querySelector('[data-key=\"ok\"], [data-pick]')");
         assertEquals("true", js("document.documentElement.scrollWidth <= window.innerWidth"));
-        String solution = js("document.querySelector('.solution-callout strong').textContent");
         js("window.__senderoTestOldDocument = true");
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> findWeb(rule.getActivity().getWindow().getDecorView()).reload());
-        until("!window.__senderoTestOldDocument && document.readyState === 'complete' && !!document.querySelector('.solution-callout')");
-        assertEquals(solution, js("document.querySelector('.solution-callout strong').textContent"));
-        act("(()=>{const answer=document.querySelector('.solution-callout strong').textContent.match(/=\\s*(\\d+)/)[1]; [...document.querySelectorAll('.answer')].find(x=>x.textContent.trim()===answer).click();})()");
-        until("document.querySelector('.solution-callout').textContent.includes('Ya puedes continuar')");
-        assertEquals("true", js("JSON.parse(localStorage.getItem('sendero.state.v1')).current.questions[0].solutionShown === true"));
-        assertEquals("2", js("JSON.parse(localStorage.getItem('sendero.state.v1')).current.questions[0].attempts.length"));
+        until("!window.__senderoTestOldDocument && document.readyState === 'complete' && !!document.querySelector('#offline-badge')");
+        assertEquals("false", js("!!document.querySelector('#research-notice[open]')"));
+        assertEquals("true", js("!!localStorage.getItem('sendero.research-notice')"));
+    }
+    @Test public void anOutdatedWebViewGetsAnExplanationInsteadOfABlankScreen() throws Exception {
+        org.junit.Assume.assumeTrue(engine() > 0 && engine() < MainActivity.MIN_WEBVIEW);
+        Thread.sleep(1500);
+        AtomicReference<String> url = new AtomicReference<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            WebView web = findWeb(rule.getActivity().getWindow().getDecorView());
+            url.set(web == null ? null : web.getUrl());
+        });
+        // No se cargó el juego y la actividad sigue abierta, mostrando el aviso para la persona adulta.
+        assertNull(url.get());
+        assertFalse(rule.getActivity().isFinishing());
     }
 }

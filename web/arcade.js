@@ -286,7 +286,7 @@ export function finishRound(round, at = new Date().toISOString()) {
   const stats = roundStats(round);
   round.completedAt = at;
   round.result = {rank: playerRank(round), solved: stats.solved, distance: round.score, elapsedMs: Math.round(round.elapsedMs)};
-  round.elapsedMs = Math.round(round.elapsedMs);
+  // Keep the original clock for comparison with the exact finish times used in standings.
   delete round.rivals.nextMs;
   for (const item of round.questions) {
     item.activeMs = Math.round(item.activeMs);
@@ -305,16 +305,24 @@ export function validateRound(r) {
   if (!id(r.id) || !id(r.profile) || !ARCADE_TRAILS.includes(r.trail) || !int(r.level, 1, 4) || !Object.hasOwn(ROUND_KINDS, r.kind)) fail();
   if (typeof r.version !== 'string' || r.version.length > 20 || !iso(r.startedAt) || !iso(r.completedAt) || Date.parse(r.completedAt) < Date.parse(r.startedAt)) fail();
   if (r.kind === 'tiempo' ? r.seconds !== 60 || r.target !== null : r.seconds !== null || !int(r.target, 4, 40)) fail();
-  if (!Number.isFinite(r.elapsedMs) || r.elapsedMs < 0 || r.elapsedMs > 900000 || !int(r.paceMs, PACE_LIMITS.min, PACE_LIMITS.max)) fail();
+  if (!Number.isFinite(r.elapsedMs) || r.elapsedMs < 0 || r.elapsedMs > 900000) fail();
+  // Calibration uses the median of observed response times, including sub-millisecond precision.
+  if (!Number.isFinite(r.paceMs) || r.paceMs < PACE_LIMITS.min || r.paceMs > PACE_LIMITS.max) fail('Ritmo de calibración de Río fuera de rango.');
   if (!v2 && !int(r.gateMs, GATE_LIMITS.min, GATE_LIMITS.max)) fail();
   if (!r.content || typeof r.content !== 'object' || !['adaptive', 'assigned'].includes(r.content.source)) fail();
   if (r.content.table !== undefined && !(int(r.content.table, 1, 20) && ['multi', 'tablas20'].includes(r.trail))) fail();
   if (v2) {
+    // Older goal races rounded the total duration but kept the instant of crossing at full precision.
+    const legacyRoundedFinish = r.kind === 'meta' && r.score >= r.target &&
+      Number.isInteger(r.elapsedMs) && r.result?.elapsedMs === r.elapsedMs &&
+      Math.round(r.finishMs) === r.elapsedMs;
+    const validFinish = r.finishMs === null || (Number.isFinite(r.finishMs) && r.finishMs >= 0 &&
+      (r.finishMs <= r.elapsedMs || legacyRoundedFinish));
     const rv = r.rivals, three = (x, ok) => Array.isArray(x) && x.length === 3 && x.every(ok);
     if (!rv || !three(rv.rates, (x) => Number.isFinite(x) && x >= 0.5 && x <= 120) || !three(rv.accuracy, (x) => Number.isFinite(x) && x > 0.5 && x <= 1)
       || !three(rv.scores, (x) => int(x, 0, MAX_QUESTIONS)) || !three(rv.hits, (x) => int(x, 0, 2000)) || !three(rv.misses, (x) => int(x, 0, 2000))
       || !three(rv.finishMs, (x) => x === null || (Number.isFinite(x) && x >= 0 && x <= 900000)) || !int(r.score, 0, MAX_QUESTIONS)
-      || !(r.finishMs === null || (Number.isFinite(r.finishMs) && r.finishMs <= r.elapsedMs))) fail();
+      || !validFinish) fail();
     if (r.questions.some((q) => q.missed)) fail('Ronda con un cierre de reto incoherente.');
   } else if (!r.rivals || !Array.isArray(r.rivals.factors) || r.rivals.factors.length !== 3 || !r.rivals.factors.every((f) => Number.isFinite(f) && f > 0.5 && f < 1.5)) fail();
   if (!r.result || !int(r.result.rank, 1, 4) || !int(r.result.solved, 0, MAX_QUESTIONS)) fail();

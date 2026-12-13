@@ -1,11 +1,15 @@
 <resources>
+    <!-- Barras del sistema en verde bosque, el mismo tono que el theme_color de la web: los iconos
+         claros del sistema se leen con contraste alto desde Android 6 y enmarcan el juego crema. -->
+    <color name="forest">#163E35</color>
+    <color name="cream">#FAF8F0</color>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#2B6042</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">#FAF8F0</item>
-        <item name="android:navigationBarColor">#FAF8F0</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/forest</item>
+        <item name="android:navigationBarColor">@color/forest</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#FAF8F0</item>
+        <item name="android:windowBackground">@color/cream</item>
     </style>
 </resources>

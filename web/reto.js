@@ -9,6 +9,8 @@ export const RETO_CYCLE = 8;       // retos por ciclo: todas las habilidades del
 export const RETO_ITEMS_CLOCK = 48; // con reloj: más de los que casi nadie alcanza, para que no haya techo
 export const RETO_ITEMS_FREE = 24;  // sin reloj: los tres primeros ciclos de la misma forma
 export const RETO_SECONDS = 120;
+export const RETO_RATE_V1 = 'reto.ritmo.v1';
+export const RETO_FIXED_RATE = 'reto.ritmo.v2';
 export const RETO_SKILLS = {contar: 'Contar', sigue: 'Qué sigue', antes: 'Qué va antes', serie: 'Sucesión de 2, 5 o 10', mayor: 'Mayor', menor: 'Menor', formar: 'Formar con grupos de diez', falta: 'Completar'};
 // Orden fijo de habilidades dentro de cada ciclo (ficha, sección 6).
 const CYCLES = {
@@ -26,9 +28,11 @@ export function retoConfig(raw = {}) {
   return {clock: raw.clock === undefined ? true : raw.clock === true, feedback: FEEDBACK.includes(raw.feedback) ? raw.feedback : 'signal', company: COMPANY.includes(raw.company) ? raw.company : 'solo'};
 }
 // Regla de serie: sólo se comparan retos con la misma matriz, nivel, modalidad y configuración.
-export function retoSeriesKey(level, config, mode = 'pantalla') {
+export function retoSeriesKey(level, config, mode = 'pantalla', rateId = RETO_FIXED_RATE) {
   const c = retoConfig(config);
-  return [RETO_MATRIX, `N${level}`, mode, c.clock ? 'reloj' : 'sin-reloj', c.feedback, c.company].join('|');
+  const parts = [RETO_MATRIX, `N${level}`, mode, c.clock ? 'reloj' : 'sin-reloj', c.feedback, c.company];
+  if (c.clock && rateId === RETO_FIXED_RATE) parts.push(rateId);
+  return parts.join('|');
 }
 
 function seeded(seed) {
@@ -152,13 +156,17 @@ const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
 // Resultados de un reto. `responses`: [{position, skill, correct, ms, interrupted}] en el orden respondido;
 // `correct` es la primera respuesta. `elapsedMs`: tiempo transcurrido con reloj (se detiene a los dos minutos).
-export function retoScore(responses, config = {}, elapsedMs = null) {
+export function retoScore(responses, config = {}, elapsedMs = null, rateId = RETO_FIXED_RATE) {
   const c = retoConfig(config), list = Array.isArray(responses) ? responses.filter((r) => r && Number.isInteger(r.position)) : [];
   const answered = list.length, correct = list.filter((r) => r.correct === true).length, interrupted = list.filter((r) => r.interrupted === true).length;
   // Con reloj, los minutos son los del reto; sin reloj, el tiempo sumado hasta la primera respuesta
   // de cada reto no interrumpido, incluidos los errores.
   const timed = list.filter((r) => !r.interrupted && Number.isFinite(r.ms) && r.ms >= 0);
-  const ms = c.clock ? Math.min(RETO_SECONDS * 1000, Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : RETO_SECONDS * 1000) : timed.reduce((sum, r) => sum + r.ms, 0);
+  // Los registros con reloj de la primera versión usaban el tiempo transcurrido.
+  const legacyClock = c.clock && rateId === RETO_RATE_V1;
+  const duration = RETO_SECONDS * 1000;
+  const clockMs = legacyClock && Number.isFinite(elapsedMs) && elapsedMs > 0 ? Math.min(duration, elapsedMs) : duration;
+  const ms = c.clock ? clockMs : timed.reduce((sum, r) => sum + r.ms, 0);
   const rateCorrect = c.clock ? correct : timed.filter((r) => r.correct === true).length;
   const profile = {};
   for (const r of list) { const p = profile[r.skill] ||= {correct: 0, answered: 0}; p.answered++; if (r.correct === true) p.correct++; }
@@ -168,7 +176,7 @@ export function retoScore(responses, config = {}, elapsedMs = null) {
   else if (c.clock && answered === 0) status = 'incompleta';
   return {
     status, answered, correct, interrupted,
-    ritmo: {id: 'reto.ritmo.v1', value: ms > 0 ? round(rateCorrect / (ms / 60000)) : null, numerator: rateCorrect, minutes: round(ms / 60000, 3)},
+    ritmo: {id: c.clock && !legacyClock ? RETO_FIXED_RATE : RETO_RATE_V1, value: ms > 0 ? round(rateCorrect / (ms / 60000)) : null, numerator: rateCorrect, minutes: round(ms / 60000, 3)},
     precision: {id: 'reto.precision.v1', value: answered ? round(correct / answered, 3) : null, numerator: correct, denominator: answered},
     perfil: {id: 'reto.perfil.v1', value: profile},
   };

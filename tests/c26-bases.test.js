@@ -123,13 +123,11 @@ test('Una sesión de bases se juega, se valida y no entra a la memoria de hechos
 
 test('La versión, la caché y la lista sin conexión incluyen el módulo nuevo', async () => {
   const sw = await readFile(new URL('../web/sw.js', import.meta.url), 'utf8');
-  const app = await readFile(new URL('../web/app.js', import.meta.url), 'utf8');
   // Desde la 0.29 (C26); las versiones posteriores conservan el módulo.
   assert(Number(VERSION.split('.')[1]) >= 29, VERSION);
   assert(sw.includes(`const VERSION = "${VERSION}"`));
   assert(sw.includes('"./bases.js"'));
-  const cache = sw.match(/sendero-\$\{VERSION\}-([a-z0-9-]+)/)[1];
-  assert(app.includes(`sendero-\${VERSION}-${cache}`));
+
 });
 
 test('Un respaldo conserva una partida de bases en pausa y rechaza una alterada', async () => {

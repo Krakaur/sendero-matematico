@@ -1,3 +1,5 @@
+import {practiceHistory} from '../server/practice-history.mjs';
+import {cardAccess,personalRoster, issueCard, redeemPersonal, releaseCard, studySettings, researchPage} from '../server/personal-cards.mjs';
 import { validateReport, SCHEMA } from "../web/core.js";
 import { portableRoute } from './portable.mjs';
 import { LIVE_RECORD, liveBytes, isServerLiveId } from '../web/cloud-room-contract.js';
@@ -118,6 +120,7 @@ export default {
     const run = async (sql, ...args) => track(await stmt(sql, ...args).run());
     const batch = async (statements) =>
       (await env.DB.batch(statements)).map(track);
+    const personal = {first,all,run,batch,stmt,require,token,digest};
     try {
       require(!origin || headers["Access-Control-Allow-Origin"], 403, "origin");
       if (request.method === "OPTIONS")
@@ -158,6 +161,9 @@ export default {
         const codeHash = await joinCodeHash(code), now = Date.now();
         const row = await first("SELECT j.access_id,j.room FROM join_codes j JOIN access a ON a.id=j.access_id AND a.room=j.room WHERE j.hash=? AND j.expires_at>? AND a.role='student' AND a.hash LIKE 'pending:%'", codeHash, now);
         require(row, 404, "join_code");
+        const issue=await first("SELECT i.room,i.person,i.device,p.drawing,a.list_number AS list FROM card_issues i JOIN card_people p ON p.room=i.room AND p.person=i.person JOIN access a ON a.id=p.seat WHERE i.device=?",row.access_id);
+        if(body.classId) require(issue && body.classId===row.room,403,"correct_card_room");
+        if(issue) return respond(await redeemPersonal(personal,issue,body.profile,codeHash,url.origin));
         const secret = token(), secretHash = await digest(secret);
         const results = await batch([
           stmt("UPDATE access SET hash=? WHERE id=? AND room=? AND role='student' AND hash LIKE 'pending:%' AND EXISTS(SELECT 1 FROM join_codes WHERE hash=? AND access_id=? AND expires_at>?)", secretHash, row.access_id, row.room, codeHash, row.access_id, now),
@@ -190,7 +196,7 @@ export default {
         const room = await first("SELECT id,name FROM rooms WHERE join_id=?", groupRoute[1]);
         require(room, 404, "group");
         if (!groupRoute[2]) {
-          const seats = await all("SELECT id,list_number,(hash LIKE 'pending:%') AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number", room.id);
+          const seats = await all("SELECT id,list_number,(hash LIKE 'pending:%' AND NOT EXISTS(SELECT 1 FROM card_people p WHERE p.seat=access.id)) AS free FROM access WHERE room=? AND role='student' AND label IS NOT NULL ORDER BY list_number", room.id);
           // El código seudónimo no se muestra en el enlace público; «name» sólo conserva compatibilidad.
           return respond({ schema: ROSTER_SCHEMA, classId: room.id, name: room.name, seats: seats.map((s) => ({ id: s.id, list: s.list_number, name: seatLabel(s.list_number), taken: !s.free })) });
         }
@@ -198,7 +204,7 @@ export default {
         require(typeof body?.seat === "string" && body.seat.length <= 80 && validProfileId(body?.profile), 400, "claim");
         const secret = token();
         const results = await batch([
-          stmt("UPDATE access SET hash=?,profile=? WHERE id=? AND room=? AND role='student' AND label IS NOT NULL AND hash LIKE 'pending:%' AND NOT EXISTS(SELECT 1 FROM access WHERE room=? AND profile=?)", await digest(secret), body.profile, body.seat, room.id, room.id, body.profile),
+          stmt("UPDATE access SET hash=?,profile=? WHERE id=? AND room=? AND role='student' AND label IS NOT NULL AND hash LIKE 'pending:%' AND NOT EXISTS(SELECT 1 FROM card_people p WHERE p.seat=access.id) AND NOT EXISTS(SELECT 1 FROM access WHERE room=? AND profile=?)", await digest(secret), body.profile, body.seat, room.id, room.id, body.profile),
           stmt("DELETE FROM join_codes WHERE access_id=? AND EXISTS(SELECT 1 FROM access WHERE id=? AND profile=?)", body.seat, body.seat, body.profile),
         ]);
         require(results[0].meta.changes === 1, 409, "seat_taken");
@@ -227,9 +233,14 @@ export default {
       if (admin)
         require(env.ADMIN_TOKEN_HASH &&
           hash === env.ADMIN_TOKEN_HASH, 401, "unauthorized");
-      else {
+      else if (path==='/research/data' && request.method==='GET') {
+        const study=await first("SELECT room FROM research_studies WHERE key_hash=?",hash);
+        require(study,401,'unauthorized');
+        who={room:study.room,role:'researcher'};
+      } else {
         who = await first("SELECT * FROM access WHERE hash=?", hash);
         require(who, 401, "unauthorized");
+        if(who.label && await first("SELECT 1 FROM card_people p WHERE p.seat=? AND NOT EXISTS(SELECT 1 FROM card_membership_periods d WHERE d.device=p.seat AND d.valid=1)",who.id))throw new HttpError(401,"revoked");
       }
       const day = new Date().toISOString().slice(0, 10);
       if (path !== "/admin-api/usage") {
@@ -253,6 +264,7 @@ export default {
           }
         }
       }
+      if(who?.role==='researcher') return respond(await researchPage(personal,hash,url));
       if (liveTicket) {
         require(who.role==='student' && who.room===liveTicket.classroom && who.profile===liveTicket.profile,403,'membership');
         const principal={classroom:who.room,role:who.role,profile:who.profile,hash,generation:liveTicket.generation};
@@ -263,6 +275,8 @@ export default {
         if(upgraded.status===101)responseHeaders.delete('Content-Type');
         return new Response(upgraded.status===101?null:upgraded.body,{status:upgraded.status,headers:responseHeaders,...(upgraded.webSocket?{webSocket:upgraded.webSocket}:{})});
       }
+      // The guard's trigger validates every event against this credential inside the same D1 transaction as its write.
+      const periodGuard=records=>who?.personal_card ? [stmt("INSERT INTO card_write_guard(device,started_at) SELECT ?,value FROM json_each(?)",who.id,JSON.stringify(records.map(r=>r.startedAt||r.createdAt||r.completedAt||r.finishedAt||null)))] : [];
       const data = request.method === "POST" ? await readBody(request) : null;
       const is = (p, m = "GET") => path === p && request.method === m;
       if (path.startsWith('/live/')) {
@@ -350,7 +364,7 @@ export default {
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1", "reto-options-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1", "reto-options-v1", "personal-cards-v1", "research-channel-v1", "practice-history-v1",
             ...(liveEnabled(env)?['classroom-live-four-v1','classroom-live-websocket-v1']:[]),
           ],
           pageSize: PAGE,
@@ -364,6 +378,7 @@ export default {
         const tasks = validateTasks(JSON.parse(row.tasks));
         return respond({
           tasks: who.role === "teacher" ? tasks : visibleTasks(tasks, who.profile),
+          ...(who.personal_card ? {cardAccess:await cardAccess(personal,who.id)}:{}),
           revision: await digest(row.tasks),
           // C27 · Opciones del reto de la semana para el grupo; viajan con las tareas, sin otra solicitud.
           reto: row.reto ? retoGroupOptions(JSON.parse(row.reto)) : null,
@@ -402,15 +417,24 @@ export default {
         require(result.meta.changes === 1, 409, "task_history_changed");
         return respond({ tasks, revision: await digest(serialized) });
       }
+      if(is('/students/card','POST')) {
+        require(who.role==='teacher',403,'role');
+        return respond(await issueCard(personal,who.room,data.id));
+      }
+      if(path==='/research/study') {
+        require(who.role==='teacher',403,'role');
+        return respond(await studySettings(personal,who.room,data));
+      }
       if (is("/students")) {
         require(who.role === "teacher", 403, "role");
         const students = await all(
-          "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' ORDER BY a.rowid LIMIT 60",
+          "SELECT a.id,a.profile,a.label,a.list_number,e.body,(a.hash LIKE 'pending:%') AS pending,j.expires_at FROM access a LEFT JOIN enrollments e ON a.room=e.room AND a.profile=e.profile LEFT JOIN join_codes j ON j.access_id=a.id WHERE a.room=? AND a.role='student' AND (a.label IS NOT NULL OR (NOT EXISTS(SELECT 1 FROM card_membership_periods d WHERE d.device=a.id) AND NOT EXISTS(SELECT 1 FROM card_issues i WHERE i.device=a.id))) ORDER BY a.rowid LIMIT 60",
           who.room,
         );
         // Historial de vínculos: perfiles que tuvo antes cada código, con el motivo de la liberación.
         // Si un grupo acumulara más de 400 cambios, se conservan los más recientes (auditoría O09).
         const links = (await all("SELECT code,profile,released_at,reason FROM seat_links WHERE room=? ORDER BY seq DESC LIMIT 400", who.room)).reverse();
+        const personalSeats=await personalRoster(personal,who.room);
         const previous = (code) => links.filter((l) => l.code === code).map((l) => ({ profile: l.profile, releasedAt: l.released_at, reason: l.reason }));
         return respond({
           group: await first("SELECT name,join_id AS joinId FROM rooms WHERE id=?", who.room),
@@ -419,7 +443,8 @@ export default {
             profile,
             ...(label ? { code: label, list: list_number, name: seatLabel(list_number), previous: previous(label) } : {}),
             enrollment: body ? JSON.parse(body) : null,
-            ...(pending ? { pending: true, expiresAt: expires_at ? new Date(expires_at).toISOString() : null } : {}),
+            ...((personalSeats.has(id) ? !personalSeats.get(id).profile : pending) ? { pending: true, expiresAt: expires_at ? new Date(expires_at).toISOString() : null } : {}),
+            ...(personalSeats.has(id)?{...personalSeats.get(id),previous:[...previous(label),...personalSeats.get(id).previous]}:{}),
           })),
         });
       }
@@ -451,7 +476,7 @@ export default {
         require(who.role === "teacher", 403, "role");
         const secret = token();
         const r = await run(
-          "INSERT INTO access(hash,id,room,role) SELECT ?,?,?,'student' WHERE (SELECT count(*) FROM access WHERE room=? AND role='student')<60",
+          "INSERT INTO access(hash,id,room,role) SELECT ?,?,?,'student' WHERE (SELECT count(*) FROM access WHERE room=? AND role='student' AND NOT EXISTS(SELECT 1 FROM card_membership_periods WHERE device=access.id AND access.label IS NULL) AND NOT EXISTS(SELECT 1 FROM card_issues WHERE device=access.id))<60",
           await digest(secret),
           crypto.randomUUID(),
           who.room,
@@ -471,6 +496,10 @@ export default {
         require(who.role === "teacher", 403, "role");
         const seat = await first("SELECT id,label,list_number FROM access WHERE id=? AND room=? AND role='student' AND label IS NOT NULL", data.id, who.room);
         require(seat, 404, "seat");
+        if(await first("SELECT person FROM card_people WHERE seat=?",seat.id)) {
+          await releaseCard(personal,who.room,seat,releaseReason(data.reason));
+          return respond({released:seat.id});
+        }
         const results = await batch([
           // El vínculo anterior se conserva con su motivo antes de liberar la plaza.
           stmt("INSERT INTO seat_links(room,code,list_number,profile,released_at,reason) SELECT room,label,list_number,profile,?,? FROM access WHERE id=? AND room=? AND role='student' AND profile IS NOT NULL", new Date().toISOString(), releaseReason(data.reason), seat.id, who.room),
@@ -485,7 +514,7 @@ export default {
         let seats;
         try { seats = parseSeats(data.students); } catch (error) { return respond({ error: "names", message: error.message }, 400); }
         require(seats.length > 0);
-        const existing = await all("SELECT list_number AS n FROM access WHERE room=? AND role='student'", who.room);
+        const existing = await all("SELECT list_number AS n FROM access WHERE room=? AND role='student' AND NOT EXISTS(SELECT 1 FROM card_membership_periods WHERE device=access.id AND access.label IS NULL) AND NOT EXISTS(SELECT 1 FROM card_issues WHERE device=access.id)", who.room);
         require(existing.length + seats.length <= GROUP_MAX, 409, "class_limit");
         const taken = new Set(existing.map((r) => r.n).filter(Number.isInteger));
         const repeated = seats.find((s) => taken.has(s.list));
@@ -496,7 +525,7 @@ export default {
       if (is("/students/codes", "POST")) {
         require(who.role === "teacher", 403, "role");
         require(Number.isInteger(data.count) && data.count >= 1 && data.count <= JOIN_BATCH_MAX);
-        const existing = await first("SELECT count(*) AS n FROM access WHERE room=? AND role='student'", who.room);
+        const existing = await first("SELECT count(*) AS n FROM access WHERE room=? AND role='student' AND NOT EXISTS(SELECT 1 FROM card_membership_periods WHERE device=access.id AND access.label IS NULL) AND NOT EXISTS(SELECT 1 FROM card_issues WHERE device=access.id)", who.room);
         require(existing.n + data.count <= 60, 409, "class_limit");
         const expires = Date.now() + JOIN_TTL_MS, codes = [], statements = [];
         for (let i = 0; i < data.count; i++) {
@@ -532,6 +561,10 @@ export default {
         );
         return respond({ revoked: true });
       }
+      if(is('/practice/summary') || is('/practice/history')){
+        require(who.role==='teacher',403,'role');
+        return respond(await practiceHistory({all,first,require},who.room,url.searchParams,path==='/practice/history'));
+      }
       if (path === "/rounds") {
         if (request.method === "GET") {
           require(who.role === "teacher", 403, "role");
@@ -557,6 +590,7 @@ export default {
           ...report.rounds.map((r) => stmt(
             "INSERT INTO rounds(room,profile,id,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM access WHERE hash=? AND profile=?) ON CONFLICT(room,profile,id) DO UPDATE SET body=excluded.body WHERE rounds.body <> excluded.body",
             who.room, report.profile, r.id, JSON.stringify(canonical(r)), hash, report.profile)),
+          ...periodGuard(report.rounds),
         ]);
         require(results[0].meta.changes === 1, 401, "revoked");
         return respond({ classId: who.room, profile: report.profile, accepted: report.rounds.map((r) => r.id), receivedAt: new Date().toISOString() });
@@ -567,7 +601,8 @@ export default {
           require(who.role === "teacher", 403, "role");
           const after = Number(url.searchParams.get("after") || 0);
           require(Number.isSafeInteger(after) && after >= 0);
-          const rows = await all("SELECT seq,profile,kind,body FROM use_records WHERE room=? AND seq>? ORDER BY seq LIMIT ?", who.room, after, USE_PAGE);
+          const retosOnly=url.searchParams.get('retos')==='1';
+          const rows = await all("SELECT seq,profile,kind,body FROM use_records WHERE room=? AND seq>?"+(retosOnly?" AND kind='reto'":"")+" ORDER BY seq LIMIT ?", who.room, after, USE_PAGE);
           const groups = new Map();
           for (const row of rows) {
             if (!groups.has(row.profile)) groups.set(row.profile, { schema: USE_REPORT_SCHEMA, profile: row.profile, retos: [], usage: [] });
@@ -586,6 +621,7 @@ export default {
           ...entries.map(([kind, x]) => stmt(
             "INSERT INTO use_records(room,profile,kind,id,body) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM access WHERE hash=? AND profile=?) ON CONFLICT(room,profile,kind,id) DO UPDATE SET body=excluded.body WHERE use_records.body <> excluded.body",
             who.room, report.profile, kind, x.id, JSON.stringify(canonical(x)), hash, report.profile)),
+          ...periodGuard(entries.map(([,record])=>record)),
         ]);
         require(results[0].meta.changes === 1, 401, "revoked");
         return respond({ classId: who.room, profile: report.profile, accepted: { retos: report.retos.map((r) => r.id), usage: report.usage.map((u) => u.id) }, receivedAt: new Date().toISOString() });
@@ -669,8 +705,9 @@ export default {
               data.profile,
             ),
           ),
+          ...periodGuard(data[key]),
         ]);
-        require(results[0].meta.changes === 1 && results.slice(1).every((r) =>
+        require(results[0].meta.changes === 1 && results.slice(1,1+records.length).every((r) =>
           r.meta.changes === 1 || (key === "sessions" && r.meta.changes === 0)), 401, "revoked");
         return respond({
           classId: who.room,
@@ -856,6 +893,7 @@ export default {
       const code = error.message || "";
       if (error instanceof HttpError)
         return respond({ error: code }, error.status);
+      if(code.includes("card_outside_period"))return respond({error:"card_outside_period"},422);
       if (/profile_conflict|immutable_conflict/.test(code))
         return respond({ error: "conflicting_record" }, 409);
       if (/D1|SQLITE|quota|limit|database/i.test(code)) {

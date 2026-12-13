@@ -1,5 +1,13 @@
 import { makeQuestion, arithmeticOptions, operate } from './core.js';
 import { makeBasesQuestion } from './bases.js';
+// Los repasos y la rotación de problemas del nivel elegido conservan su propia memoria.
+export function practiceContext(profile, level) {
+  if (!level) return profile;
+  return profile.levelPractice ??= {};
+}
+export function racePracticeHistory(sessions, level) {
+  return sessions.filter(s => (s.practiceLevel ?? null) === (level ?? null));
+}
 export function rememberPractice(profile,trail,q){
   if(trail==='razonar'||trail==='bases')return;
   const memory=profile.practiceMemory??={}, track=memory[trail]??={step:0,facts:{}};

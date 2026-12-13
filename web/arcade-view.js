@@ -1,5 +1,7 @@
-// Vista de Río rápido: pantalla completa, operación sobre la canoa de Luma,
-// compuerta de boyas que se acerca y cuatro carriles siempre visibles.
+import {trimRoundHistory} from './use-outbox.js';
+import {questionCounts} from './practice-dose.js';
+// Río rápido: las cuatro canoas recorren el escenario. La operación y las boyas
+// permanecen fijas durante la carrera.
 import {canoeSVG} from './race-art.js';
 import {newRound, advance, answerRound, continueRound, currentQuestion, finishRound, roundStats, playerDistance, rivalDistance, playerRank, isFinished, ROUND_KINDS, ARCADE_TRAILS, RIVAL_NAMES} from './arcade.js';
 import {TRAILS} from './core.js';
@@ -10,7 +12,6 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&l
 const SYMBOL = {suma: '+', resta: '−', multi: '×', division: '÷', tablas20: '×'};
 const BUOY_COLORS = ['#ff6b3d', '#ffc93c', '#2ec4b6', '#9b6dff'];
 const RACER_COLORS = ['#f6b94f', '#b6a0d6', '#e48a70', '#8eb98e'];
-const MAX_LOCAL_ROUNDS = 40; // 6–24 KB por ronda (24 KB a más de 120 por minuto)
 
 let live = null; // ronda en curso (solo en memoria)
 let pendingTask = null;
@@ -28,7 +29,7 @@ export function disposeRio() {
   if (!live) return;
   if (!live.round.completedAt && live.ctx.usage) {
     // C27: una ronda que se deja a medias queda anotada como abandonada, con lo respondido.
-    live.ctx.usage.close(live.round.id, 'abandonada', {answered: live.round.questions.filter((q) => q.attempts.length).length, activeMs: live.round.elapsedMs});
+    live.ctx.usage.close(live.round.id, 'abandonada', {...questionCounts(live.round.questions), activeMs: live.round.elapsedMs});
     live.ctx.save();
   }
   cancelAnimationFrame(live.frame);
@@ -78,12 +79,13 @@ function stageHTML(round, alias) {
   return `<section class="rio-screen rio-play" aria-label="Río rápido en curso">
   <div class="rio-stage" id="rio-stage">
     <div class="rio-sky" aria-hidden="true"></div>
-    <div class="rio-bank rio-bank-top" aria-hidden="true"></div>
+    <div class="rio-bank rio-bank-top" aria-hidden="true"><div class="rio-shore-panorama"><i></i><i></i><i></i></div><div class="rio-shore-marks"></div></div>
     <div class="rio-water" aria-hidden="true"><div class="rio-ripples"></div></div>
     <div class="rio-bank rio-bank-bottom" aria-hidden="true"></div>
     <div class="rio-finish" id="rio-finish" aria-hidden="true" hidden><span>META</span></div>
-    ${lanes.map((racer, laneIndex) => `<div class="rio-lane ${racer === 0 ? 'rio-player-lane' : ''}" style="--lane:${laneIndex}" aria-hidden="true"><div class="rio-lane-marks" data-lane-marks></div></div>`).join('')}
-    ${lanes.map((racer, laneIndex) => `<div class="rio-boat ${racer === 0 ? 'rio-luma' : ''}" data-boat="${racer}" style="--lane:${laneIndex};--racer:${RACER_COLORS[racer]}"><span class="rio-wake" aria-hidden="true"></span>${canoeSVG(racer)}<span class="rio-name">${esc(names[racer])}</span>${racer === 0 ? '<div class="rio-plate" id="rio-plate" aria-live="off"><span id="rio-equation"></span><span class="rio-typed" id="rio-typed"></span></div>' : ''}</div>`).join('')}
+    ${lanes.map((racer, laneIndex) => `<div class="rio-lane ${racer === 0 ? 'rio-player-lane' : ''}" style="--lane:${laneIndex}" aria-hidden="true"></div>`).join('')}
+    ${lanes.map((racer, laneIndex) => `<div class="rio-boat ${racer === 0 ? 'rio-luma' : ''}" data-boat="${racer}" style="--lane:${laneIndex};--racer:${RACER_COLORS[racer]}"><span class="rio-wake" aria-hidden="true"></span>${canoeSVG(racer)}<span class="rio-name">${esc(names[racer])}</span></div>`).join('')}
+    <div class="rio-plate" id="rio-plate" aria-live="off"><span id="rio-equation"></span><span class="rio-typed" id="rio-typed"></span></div>
     <div class="rio-gate" id="rio-gate">${[0, 1, 2, 3].map((i) => `<button type="button" class="rio-buoy" data-buoy="${i}" style="--lane:${i};--buoy-color:${BUOY_COLORS[i]}"><span></span></button>`).join('')}</div>
     <div class="rio-fx" id="rio-fx" aria-hidden="true"></div>
     <div class="rio-hud">
@@ -194,12 +196,12 @@ function start(root, state, ctx, rebuilt = null) {
     stage: $('#rio-stage'),
     boats: [...root.querySelectorAll('[data-boat]')],
     buoys: [...root.querySelectorAll('[data-buoy]')],
-    marks: [...root.querySelectorAll('[data-lane-marks]')],
+    shore: $('.rio-shore-marks'), panorama: $('.rio-shore-panorama'),
     gate: $('#rio-gate'), plate: $('#rio-plate'), equation: $('#rio-equation'), typed: $('#rio-typed'),
     clock: $('#rio-clock-fill'), clockText: $('#rio-clock-text'), rank: $('#rio-rank'), streakEl: $('#rio-streak'),
     finishEl: $('#rio-finish'), fx: $('#rio-fx'), say: $('#rio-say'), countdownEl: $('#rio-countdown'),
     frame: 0, last: 0, running: false, revealing: false, typedText: '', shownId: null,
-    shown: [0, 0, 0, 0], vel: [0, 0, 0, 0], stroke: [0, 0, 0], scale: 90, lastRank: 4, streak: 0, stallUntil: 0, flow: 0,
+    shown: [0, 0, 0, 0], camera: 0, lastRank: 4, streak: 0,
     dots: [...root.querySelectorAll('[data-dot]')],
   };
   measure();
@@ -225,14 +227,9 @@ function measure() {
   if (!live) return;
   const r = live.stage.getBoundingClientRect();
   live.W = r.width;
-  live.H = r.height;
-  live.portrait = r.height > r.width * 1.1;
-  live.lumaBase = live.W * (live.portrait ? 0.2 : 0.24);
-  live.lumaX = live.lumaBase;
   live.boatW = live.boats[0].offsetWidth || 100;
-  live.base = Math.max(64, Math.min(150, live.W / (live.portrait ? 5 : 8)));
+  live.base = Math.max(48, Math.min(130, live.W * 0.15));
   live.buoySize = live.buoys[0].offsetWidth || 70;
-  placeGate();
 }
 
 function countdown() {
@@ -252,6 +249,7 @@ function countdown() {
       if (!live) return;
       live.countdownEl.textContent = '';
       live.running = true;
+      live.stage.classList.add('underway');
       live.last = performance.now();
       live.ctx.river?.(true);
       live.say.textContent = equationText(currentQuestion(live.round));
@@ -279,10 +277,7 @@ function showQuestion() {
     b.className = 'rio-buoy';
     b.disabled = false;
   });
-  live.gate.classList.remove('leaving', 'entering');
-  void live.gate.offsetWidth;
-  live.gate.classList.add('entering');
-  placeGate();
+  live.gate.classList.remove('leaving');
   if (live.running) live.say.textContent = equationText(q);
 }
 
@@ -302,7 +297,7 @@ function choose(value) {
     live.plate.classList.remove('shake');
     void live.plate.offsetWidth;
     live.plate.classList.add('shake');
-    live.stallUntil = performance.now() + 450;
+    stroke(0, true);
     live.streak = 0;
     live.ctx.sound('error');
     const right = live.buoys.find((b) => Number(b.dataset.value) === result.question.answer);
@@ -313,8 +308,8 @@ function choose(value) {
   buoy.classList.add('popped');
   live.plate.classList.add('good');
   emit(live.fx, bx, by, getComputedStyle(buoy).getPropertyValue("--buoy-color"), reduced);
-  floatText(live.fx, bx, by - 30, '+1', 'rio-plus');
-  live.vel[0] += reduced ? 0 : 3;
+  if (!reduced) floatText(live.fx, bx, by - 30, '+1', 'rio-plus');
+  stroke(0);
   live.streak = result.type === 'correct' ? live.streak + 1 : 0;
   live.ctx.sound(result.type);
   live.gate.classList.add('leaving');
@@ -352,12 +347,13 @@ function onKey(e) {
 function end() {
   if (!live || live.round.completedAt) return;
   live.running = false;
+  live.stage.classList.remove('underway');
   const round = finishRound(live.round);
   const ctx = live.ctx;
   // La sincronización del aula puede reemplazar el objeto de estado durante la ronda.
   const state = ctx.getState?.() || live.state;
-  state.rounds = [...(state.rounds || []), round].slice(-MAX_LOCAL_ROUNDS);
-  ctx.usage?.close(round.id, 'terminada', {answered: round.questions.filter((q) => q.attempts.length).length, activeMs: round.elapsedMs});
+  state.rounds = trimRoundHistory(state, [...(state.rounds || []), round]);
+  ctx.usage?.close(round.id, 'terminada', {...questionCounts(round.questions), activeMs: round.elapsedMs});
   ctx.save();
   ctx.sync?.();
   ctx.river?.(false);
@@ -390,91 +386,83 @@ function draw(now) {
       const step = Math.min(50, remaining);
       remaining -= step;
       for (const event of advance(L.round, step)) {
-        if (event.type === 'rivalHit') L.stroke[event.index] = event.at;
-        if (event.type === 'rivalHit') surge(event.index + 1);
+        if (event.type === 'rivalHit') stroke(event.index + 1);
+        if (event.type === 'rivalMiss') stroke(event.index + 1, true);
         if (event.type === 'rivalFinish') L.boats.find((b) => b.dataset.boat === String(event.index + 1))?.classList.add('finished');
         if (event.type === 'time') {end(); break;}
       }
     }
   }
   render(dt);
-  L.frame = requestAnimationFrame(draw);
+  if (!L.round.completedAt) L.frame = requestAnimationFrame(draw);
 }
 
-// La compuerta de respuestas espera junto a Luma: la prisa la ponen los rivales, no las boyas.
-// C21: the gate goes after the plate's layout box. The on-screen box is smaller
-// while the plate pops in (scale animation), which used to put the fourth buoy
-// under the plate on the first question.
-function placeGate() {
-  if (!live?.plate) return;
-  const plateRight = live.lumaX - live.boatW / 2 + live.plate.offsetLeft + live.plate.offsetWidth;
-  const x = Math.min(live.W - live.buoySize * 0.75, plateRight + live.buoySize / 2 + 28);
-  live.plateW = live.plate.offsetWidth;
-  live.gate.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
-}
-
-function surge(racer) {
-  const boat = live?.boats.find((b) => b.dataset.boat === String(racer));
-  if (!boat || live.ctx.reducedMotion()) return;
-  live.vel[racer] += 2.2;
-  boat.classList.remove('surge');
-  void boat.offsetWidth;
-  boat.classList.add('surge');
+// Un golpe de pala reacciona al mismo evento que modifica la distancia en el motor.
+// Sólo la ilustración y su estela reciben el gesto; la etiqueta y las boyas quedan quietas.
+function stroke(racer, brake = false) {
+  if (!live || live.ctx.reducedMotion()) return;
+  const boat = live.boats.find((item) => Number(item.dataset.boat) === racer);
+  const hull = boat.querySelector('.canoe-art');
+  const wake = boat.querySelector('.rio-wake');
+  hull.getAnimations().forEach((anim) => anim.cancel());
+  wake.getAnimations().forEach((anim) => anim.cancel());
+  const timing = {duration: brake ? 310 : 420, easing: 'ease-out'};
+  hull.animate([
+    {transform: 'rotate(0deg)'},
+    {transform: brake ? 'rotate(3deg)' : 'rotate(-4deg)', offset: 0.35},
+    {transform: 'rotate(0deg)'},
+  ], timing);
+  wake.animate([
+    {transform: 'scaleX(1)', opacity: 0.55},
+    {transform: brake ? 'scaleX(.55)' : 'scaleX(1.8)', opacity: brake ? 0.2 : 1, offset: 0.35},
+    {transform: 'scaleX(1)', opacity: 0.55},
+  ], timing);
 }
 
 function render(dt) {
   const L = live, round = L.round, reduced = L.ctx.reducedMotion();
-  const seconds = dt / 1000;
-  // C21: between strokes a rival keeps paddling towards its next attempt (presentation
-  // only; the score is unchanged). At a 20 s pace they used to sit still for ~15 s.
-  const glide = (i) => {
-    const rv = round.rivals;
-    if (!L.running || rv.finishMs[i] !== null || !rv.nextMs) return 0;
-    const from = L.stroke[i] ?? 0, to = rv.nextMs[i];
-    return 0.7 * Math.max(0, Math.min(1, (round.elapsedMs - from) / Math.max(1, to - from)));
-  };
-  const targets = [playerDistance(round), ...[0, 1, 2].map((i) => rivalDistance(round, i) + glide(i))];
-  if (L.plate && L.plate.offsetWidth !== L.plateW) placeGate();
-  // Cada canoa persigue su distancia con un resorte amortiguado: impulso al acertar, deslizamiento suave.
-  for (let i = 0; i < 4; i++) {
-    if (reduced) {L.shown[i] = targets[i]; continue;}
-    const stalled = i === 0 && performance.now() < L.stallUntil;
-    L.vel[i] = (L.vel[i] + (targets[i] - L.shown[i]) * 18 * seconds) * Math.exp(-6 * seconds);
-    if (stalled) L.vel[i] *= Math.exp(-20 * seconds);
-    L.shown[i] += L.vel[i] * seconds;
+  if (reduced !== L.reduced) {
+    L.reduced = reduced;
+    L.stage.classList.toggle('still-water', reduced);
+    if (reduced) L.boats.forEach((boat) => {
+      for (const part of boat.querySelectorAll('.canoe-art, .rio-wake')) {
+        part.getAnimations().forEach((animation) => animation.cancel());
+      }
+    });
   }
-  // La cámara sigue al grupo: Luma queda en su sitio y los demás se acomodan por la diferencia.
-  const me = L.shown[0];
-  const diffs = L.shown.slice(1).map((d) => d - me);
-  const ahead = Math.max(0, ...diffs), behind = Math.max(0, ...diffs.map((d) => -d));
-  // C21: when rivals fall behind, Luma slides right (as far as the plate and the
-  // buoys still fit) so they stay on the water instead of piling up at the edge.
-  const plateOffset = L.plate ? L.plate.offsetLeft + L.plate.offsetWidth - L.boatW / 2 : L.boatW;
-  const maxLuma = Math.max(L.lumaBase, L.W - L.buoySize * 1.25 - 28 - plateOffset);
-  const wantLuma = Math.min(maxLuma, Math.max(L.lumaBase, L.boatW * 0.6 + behind * L.scale));
-  const lumaBefore = L.lumaX;
-  L.lumaX += reduced ? wantLuma - L.lumaX : (wantLuma - L.lumaX) * Math.min(1, seconds * 2);
-  const right = L.W - L.boatW * 0.6 - L.lumaX, left = L.lumaX - L.boatW * 0.6;
-  const wanted = Math.max(14, Math.min(L.base, right / Math.max(0.001, ahead), left / Math.max(0.001, behind)));
-  L.scale += (wanted - L.scale) * Math.min(1, seconds * 3);
-  if (Math.abs(L.lumaX - lumaBefore) > 0.3) placeGate();
-  const xOf = (d) => L.lumaX + (d - me) * L.scale;
+  const seconds = dt / 1000;
+  const targets = [playerDistance(round), ...[0, 1, 2].map((i) => rivalDistance(round, i))];
+  const ease = reduced || round.completedAt ? 1 : 1 - Math.exp(-7 * seconds);
+  for (let i = 0; i < targets.length; i++) {
+    L.shown[i] += (targets[i] - L.shown[i]) * ease;
+    if (Math.abs(targets[i] - L.shown[i]) < 0.001) L.shown[i] = targets[i];
+  }
+  // Encuadra al primero y al último aun con grandes diferencias. La cámara sigue
+  // con retraso al grupo para que cada punto mueva el casco delante de la orilla.
+  const start = L.boatW * 0.55;
+  const span = Math.max(1, L.W - L.buoySize - 26 - 2 * start);
+  const first = Math.max(...L.shown), last = Math.min(...L.shown);
+  const scale = Math.min(L.base, span / Math.max(1, first - last));
+  const visible = span / scale;
+  const follow = Math.max(0, (first + last) / 2 - visible * 0.36);
+  L.camera += (follow - L.camera) * (reduced ? 1 : 1 - Math.exp(-1.4 * seconds));
+  L.camera = Math.max(first - visible, Math.min(last, L.camera));
+  const xOf = (distance) => start + (distance - L.camera) * scale;
   L.boats.forEach((boat) => {
     const i = Number(boat.dataset.boat);
-    const raw = i === 0 ? L.lumaX : xOf(L.shown[i]);
-    const x = Math.max(L.boatW * 0.55, Math.min(L.W - L.boatW * 0.55, raw));
-    boat.classList.toggle('pinned', x !== raw);
-    boat.classList.toggle('ahead', raw > x);
-    boat.style.transform = `translate3d(${(x - L.boatW / 2).toFixed(1)}px,0,0)`;
-    boat.style.setProperty('--speed', Math.max(0, Math.min(1, 0.35 + L.vel[i] / 4)).toFixed(3));
+    boat.style.transform = `translate3d(${(xOf(L.shown[i]) - L.boatW / 2).toFixed(1)}px,0,0)`;
   });
-  // El río nunca se detiene: todos reman y el agua corre; corre más cuando el grupo acierta.
-  const total = targets.reduce((a, b) => a + b, 0);
-  L.flow += (reduced ? 0 : (60 + 4 * total + 40 * Math.max(0, L.vel[0]))) * seconds;
-  L.marks.forEach((m) => {m.style.backgroundPositionX = (-L.flow).toFixed(1) + 'px'; m.style.backgroundSize = '90px 100%';});
+  // La corriente arrastra por igual a las cuatro canoas; la puntuación determina
+  // sus distancias entre sí. Al avanzar el grupo, el paisaje cercano pasa más deprisa.
+  const mean = L.shown.reduce((sum, score) => sum + score, 0) / L.shown.length;
+  const travel = reduced ? 0 : round.elapsedMs * 0.018 + (mean * 0.5 + L.camera * 0.5) * L.base;
+  L.shore.style.transform = `translate3d(${-(travel % 160).toFixed(1)}px,0,0)`;
+  L.panorama.style.transform = `translate3d(${-(travel * 0.55 % (2 * L.W)).toFixed(1)}px,0,0)`;
+
   if (round.kind === 'meta') {
     const fx = xOf(round.target);
-    L.finishEl.hidden = fx > L.W + 40;
+    const nearFinish = Math.max(...targets) >= round.target - Math.max(2, Math.ceil(round.target / 4));
+    L.finishEl.hidden = !nearFinish || fx > L.W - L.buoySize - 14;
     L.finishEl.style.transform = `translate3d(${fx.toFixed(1)}px,0,0)`;
   }
   // Pista superior: quién va adelante, siempre a la vista.

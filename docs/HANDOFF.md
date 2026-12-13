@@ -1,3 +1,7 @@
+# Continuidad C27 · 12 de diciembre de 2026
+
+La carpeta de la laptop incorporó los 60 commits hasta la web 0.32.1 de `main`. La candidata local 0.32.2 reúne las correcciones de medición, entrega, persistencia y lectura docente. Para retomar el trabajo sobre la meta de laboratorio TRL 4, consultar el [informe de C27 con los recorridos y el plan](C27-CONSOLIDACION-TRL4.md) y los [pendientes vigentes](PENDIENTES.md). El expediente reproducible se conserva en `qa-private/c27-consolidacion-20261212/`.
+
 # Continuidad C12: interfaz fiable y evidencia pública
 
 Candidata 0.17.0, caché `contracts-c12-v1`. Leer `CICLOS-C9-C12.md`. La mejora de foco, teclado, exportación cloud y trayectorias por perfil conserva contratos y datos previos. El harness local y las comprobaciones públicas tienen evidencias separadas. La activación de salas es un cambio de infraestructura independiente; su estado publicado sólo se acredita en el manifiesto `qa-private/publish-c12-20261022/release.json`.

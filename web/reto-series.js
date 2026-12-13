@@ -3,11 +3,11 @@
 // propia gráfica: dos series nunca se unen. Sólo entran los retos que cuentan (completos y no repetidos).
 // La gráfica semanal usa los aciertos por minuto; la precisión va al lado, en su propia gráfica y con su
 // propia escala: no hay dos escalas en un mismo eje.
-import {RETO_ITEMS_FREE} from './reto.js';
+import {RETO_ITEMS_FREE, RETO_RATE_V1} from './reto.js';
 
 const isList = (x) => Array.isArray(x);
 const FEEDBACK_SHORT = {signal: 'señal breve', none: 'sin señal', full: 'corrección completa'};
-export const retoSeriesLabel = ({level, config}) => `Nivel ${level} · ${config.clock ? 'dos minutos' : `sin reloj (${RETO_ITEMS_FREE} retos)`} · ${FEEDBACK_SHORT[config.feedback] || config.feedback}`;
+export const retoSeriesLabel = ({level, config, rateId}) => `Nivel ${level} · ${config.clock ? (rateId === RETO_RATE_V1 ? 'con reloj, tiempo transcurrido (histórico)' : 'dos minutos') : `sin reloj (${RETO_ITEMS_FREE} retos)`} · ${FEEDBACK_SHORT[config.feedback] || config.feedback}`;
 
 // → [{key, level, config, firstWeek, lastWeek, latest, students: [{profile, points: [{week, ritmo, precision, correct, answered, date}]}]}]
 // Series ordenadas de la más reciente a la más antigua; puntos por semana ascendente.
@@ -15,7 +15,7 @@ export function retoSeries(records) {
   const series = new Map();
   for (const r of isList(records) ? records : []) {
     if (!r?.counted || !r.score || typeof r.seriesKey !== 'string' || !Number.isFinite(r.score.ritmo?.value)) continue;
-    const s = series.get(r.seriesKey) || {key: r.seriesKey, level: r.level, config: {...r.config}, firstWeek: r.week, lastWeek: r.week, latest: r.finishedAt, byProfile: new Map()};
+    const s = series.get(r.seriesKey) || {key: r.seriesKey, level: r.level, rateId: r.score.ritmo.id, config: {...r.config}, firstWeek: r.week, lastWeek: r.week, latest: r.finishedAt, byProfile: new Map()};
     series.set(r.seriesKey, s);
     s.firstWeek = Math.min(s.firstWeek, r.week); s.lastWeek = Math.max(s.lastWeek, r.week);
     if (r.finishedAt > s.latest) s.latest = r.finishedAt;
@@ -49,7 +49,7 @@ export function retoChartSVG(points, {firstWeek, lastWeek, max, measure = 'ritmo
   const W = 248, H = 104, L = 28, R = 40, T = 12, B = 22, pw = W - L - R, ph = H - T - B;
   const top = measure === 'precision' ? 100 : max, color = RETO_CHART_COLORS[measure];
   const value = (p) => (measure === 'precision' ? (p.precision ?? 0) * 100 : p.ritmo);
-  const span = Math.max(1, lastWeek - firstWeek);
+  const span = lastWeek - firstWeek;
   const x = (week) => (lastWeek === firstWeek ? L + pw / 2 : L + ((week - firstWeek) / span) * pw);
   const y = (v) => T + ph * (1 - Math.min(top, Math.max(0, v)) / top);
   const unit = measure === 'precision' ? '%' : '';
@@ -57,7 +57,7 @@ export function retoChartSVG(points, {firstWeek, lastWeek, max, measure = 'ritmo
   // La línea une sólo semanas seguidas: una semana sin reto deja un hueco, no una pendiente inventada.
   let path = '';
   points.forEach((p, i) => { path += `${i && p.week - points[i - 1].week === 1 ? 'L' : 'M'}${x(p.week).toFixed(1)} ${y(value(p)).toFixed(1)}`; });
-  const weeks = [...new Set(span <= 7 ? Array.from({length: span + 1}, (_, i) => firstWeek + i) : [firstWeek, lastWeek])];
+  const weeks = span <= 7 ? Array.from({length: span + 1}, (_, i) => firstWeek + i) : [firstWeek, lastWeek];
   const last = points.at(-1);
   const label = `${measure === 'precision' ? 'Precisión' : 'Aciertos por minuto'}${who ? ' de ' + who : ''}: ${points.map((p) => `semana ${p.week}, ${measure === 'precision' ? Math.round(value(p)) + '%' : fmt(p.ritmo)}`).join('; ')}.`;
   return `<svg class="reto-chart reto-chart-${measure}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label.replace(/"/g, '&quot;')}">
