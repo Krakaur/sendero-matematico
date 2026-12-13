@@ -17,7 +17,7 @@
 .aula-filters label { display: grid; gap: 3px; font-size: .8rem; font-weight: 700; color: #35574f; }
 .aula-filters select { padding: 6px 10px; border-radius: 10px; border: 1px solid #c9dbd4; background: #fff; font: inherit; }
 .aula-file { cursor: pointer; display: inline-flex; align-items: center; }
-.aula-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; border: 1px solid #e3ece8; }
+.aula-table-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; border: 1px solid #e3ece8; }
 .aula-table-wrap table:not(.aula-heat) { border-collapse: collapse; width: 100%; }
 .aula-roster th, .aula-roster td, .aula-mini th, .aula-mini td, .aula-map th, .aula-map td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #edf3f0; vertical-align: middle; }
 .aula-roster thead th, .aula-map thead th, .aula-mini thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #4e6c64; background: #f6faf8; }
