@@ -34,7 +34,7 @@ function practiceTotals(rows, groupBy, labelFor, caption) {
       '</td><td>'+total.finished+'</td><td>'+total.abandoned+'</td></tr>';
   }).join('');
   return '<table class="dose-totals"><caption>'+caption+'</caption><thead><tr><th scope="col">'+(groupBy==='game'?'Juego':'Camino')+
-    '</th><th scope="col">Minutos activos</th><th scope="col">Terminadas</th><th scope="col">Incompletas</th></tr></thead><tbody>'+body+'</tbody></table>';
+    '</th><th scope="col">Minutos activos</th><th scope="col">Terminadas</th><th scope="col">Sin terminar</th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 
 function timeline(samples, unitLabel) {

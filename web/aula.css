@@ -212,7 +212,12 @@
 .dose-totals td,.dose-totals th {white-space:normal;text-align:end;vertical-align:top;padding:.48rem .3rem;border-bottom:1px solid #cbdcd2;overflow-wrap:anywhere}
 .dose-totals th:first-child {text-align:start;width:36%}
 .dose-totals small {display:block}
-@media(max-width:540px){.dose-totals th:first-child{width:25%}.dose-totals th,.dose-totals td{padding-inline:.15rem}}
+@media(max-width:540px){
+  .dose-totals {table-layout:auto}
+  .dose-totals th:first-child {width:auto}
+  .dose-totals thead th {overflow-wrap:normal}
+  .dose-totals th,.dose-totals td {padding-inline:.15rem}
+}
 .dose-trails summary {cursor:pointer}
 .dose-rounds label {display:grid;gap:.35rem;max-width:32rem}
 .dose-rounds select {width:100%;min-width:0}
