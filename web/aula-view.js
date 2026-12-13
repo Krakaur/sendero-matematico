@@ -1,4 +1,4 @@
-import {bindTeacherHistory} from './teacher-history.js';
+import {bindTeacherHistory, hasHistory} from './teacher-history.js';
 import {drawingCard} from './personal-card.js';
 // Panel docente separado del juego: Grupo, Tareas y Resultados.
 // Los nombres del grupo se quedan en este dispositivo; al servidor sólo viajan códigos y perfiles.
@@ -9,7 +9,8 @@ import {joinLink, formatJoinCode, JOIN_BATCH_MAX} from './join-code.js';
 import {PORTABLE_ENDPOINT} from './portable-account.js';
 import {validateRoundReport, mergeRounds} from './arcade.js';
 import {taskFormHTML} from './assignment-view.js';
-import {groupLink, whatsappLink, GROUP_MAX} from './groups.js';
+import {groupLink, whatsappLink, GROUP_MAX, profilesOfSeat} from './groups.js';
+import {belongsToPerson} from './practice-dose.js';
 import {usesResearchChannel, validResearch, researchRows, researchCSV, researchSettings, researchRetoRows, researchRetoCSV, researchUseRows, researchUseCSV} from './research-export.js';
 import {retoPlacementState} from './reto-run.js';
 import {usageDose} from './usage.js';
@@ -41,6 +42,10 @@ function students(state) {
 
 export function displayName(state, profile) {
   const s = (state.classroom?.students || []).find((x) => x.profile === profile);
+  return studentName(state, s, profile);
+}
+
+function studentName(state, s, profile) {
   if (s && (s.code || s.name)) {const name = seatName(state, s); return name ? (Number.isInteger(s.list) ? s.list + '. ' : '') + name : 'Nº ' + s.list;}
   const label = s ? state.rosterLabels?.[s.id] : null;
   if (label?.name) return (Number.isInteger(label.list) ? label.list + '. ' : '') + label.name;
@@ -180,24 +185,73 @@ function bandChip(cell) {
   return `<span class="band-chip band-${cell.band}"><strong>${label}</strong><small>${detail}</small></span>`;
 }
 
+// Las liberaciones antiguas sólo registraban el final de cada vínculo.
+function timedSeat(seat) {
+  const history = [...(seat.previous || [])].sort((a, b) => Date.parse(a.releasedAt) - Date.parse(b.releasedAt));
+  let previousEnd = null;
+  const previous = history.map(link => {
+    const linkedAt = link.linkedAt || previousEnd;
+    previousEnd = link.releasedAt;
+    return {...link, linkedAt};
+  });
+  return {...seat, previous, linkedAt: seat.linkedAt || previousEnd};
+}
+
+function classroomOperations(state) {
+  const seats = students(state);
+  const people = new Map(), candidates = new Map(), knownProfiles = new Set();
+  for (const row of seats) {
+    const seat = timedSeat(row);
+    for (const link of seat.previous) knownProfiles.add(link.profile);
+    const profiles = profilesOfSeat(seat);
+    if (!profiles.length) continue;
+    const id = 'seat:' + (seat.id || seat.code || seat.profile);
+    const person = {id, seat, profiles, name: studentName(state, row, seat.profile || profiles[0])};
+    people.set(id, person);
+    for (const profile of profiles) {
+      knownProfiles.add(profile);
+      if (!candidates.has(profile)) candidates.set(profile, []);
+      candidates.get(profile).push(person);
+    }
+  }
+  const unassigned = new Map();
+  function attribute(records, includeUnassigned) {
+    const attributed = [];
+    for (const record of records) {
+      const matches = (candidates.get(record.profile) || []).filter(person => belongsToPerson(person, record));
+      if (matches.length === 1) {
+        attributed.push({...record, profile: matches[0].id});
+      } else if (includeUnassigned && record.profile && !knownProfiles.has(record.profile)) {
+        const id = 'profile:' + record.profile;
+        if (!unassigned.has(id)) unassigned.set(id, {id, name: displayName(state, record.profile), profile: record.profile});
+        attributed.push({...record, profile: id});
+      }
+    }
+    return attributed;
+  }
+  const items = attribute(itemEvidence(state.teacher || [], state.teacherRounds || []), true);
+  // Sin un padrón, las importaciones históricas sólo identifican perfiles.
+  const members = seats.length ? people : new Map(unassigned);
+  const groupItems = items.filter(item => members.has(item.profile));
+  const map = operationMap([...members.keys()], groupItems, referenceRate(state));
+  return {members, unassigned: seats.length ? unassigned : new Map(), map, items, groupItems,
+    byProfile: !seats.length, groupRecords: records => attribute(records || [], !seats.length),
+    nameOf: id => (people.get(id) || unassigned.get(id)).name};
+}
+
 function resultadosHTML(state) {
-  const roster = students(state).filter((s) => s.profile);
-  const items = itemEvidence(state.teacher || [], state.teacherRounds || []);
-  const known = new Set(roster.map((s) => s.profile));
-  const extra = [...new Set(items.map((i) => i.profile))].filter((p) => !known.has(p));
-  const profiles = [...roster.map((s) => s.profile), ...extra];
+  const {members, unassigned, map, items, groupItems, byProfile, groupRecords, nameOf} = classroomOperations(state);
   const ref = referenceRate(state);
-  const map = operationMap(profiles, items, ref);
   const mastery = masteryByOperation(map);
   const op = OPERATIONS.find((o) => o.id === view.op) || OPERATIONS[2];
-  const scope = view.scope !== 'all' && profiles.includes(view.scope) ? view.scope : null;
-  const grid = factGrid(items, op.id, scope, ref);
+  const scope = members.has(view.scope) || unassigned.has(view.scope) ? view.scope : null;
+  const grid = factGrid(scope ? items : groupItems, op.id, scope, ref);
   const masteryHTML = `<div class="aula-mastery">${OPERATIONS.map((o) => {
     const m = mastery[o.id];
     const bar = ['fluido', 'seguro', 'practica', 'revisar', 'sin'].map((b) => m.counts[b] ? `<span class="band-${b}" style="flex:${m.counts[b]}" title="${BANDS[b].name}: ${m.counts[b]}"></span>` : '').join('');
     return `<div class="aula-mastery-card"><span class="aula-op">${o.symbol}</span><strong>${o.name}</strong><div class="aula-bar">${bar || '<span class="band-sin" style="flex:1"></span>'}</div><small>${m.fluent} de ${m.students} fluidos · ${m.withData} con datos</small></div>`;
   }).join('')}</div>`;
-  const table = profiles.length ? `<div class="aula-table-wrap"><table class="aula-map"><thead><tr><th>Estudiante</th>${OPERATIONS.map((o) => `<th>${o.name}</th>`).join('')}</tr></thead><tbody>${map.map((row) => `<tr><th scope="row">${esc(displayName(state, row.profile))}</th>${OPERATIONS.map((o) => `<td><button type="button" class="aula-cell" data-map-profile="${esc(row.profile)}" data-map-op="${o.id}" aria-label="${esc(displayName(state, row.profile))}, ${o.name}: ${BANDS[row.cells[o.id].band].name}">${bandChip(row.cells[o.id])}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p>Aún no hay estudiantes unidos ni informes recibidos.</p>';
+  const table = map.length ? `<div class="aula-table-wrap"><table class="aula-map"><thead><tr><th>Estudiante</th>${OPERATIONS.map((o) => `<th>${o.name}</th>`).join('')}</tr></thead><tbody>${map.map((row) => `<tr><th scope="row">${esc(members.get(row.profile).name)}</th>${OPERATIONS.map((o) => `<td><button type="button" class="aula-cell" data-map-profile="${esc(row.profile)}" data-map-op="${o.id}" aria-label="${esc(members.get(row.profile).name)}, ${o.name}: ${BANDS[row.cells[o.id].band].name}">${bandChip(row.cells[o.id])}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p>Aún no hay estudiantes unidos ni informes recibidos.</p>';
   const symbol = op.symbol;
   const heat = grid.rows.length ? `<div class="aula-table-wrap"><table class="aula-heat" aria-label="Mapa de calor por hecho: ${esc(op.name)}"><thead><tr><th>${symbol}</th>${grid.cols.map((b) => `<th>${b}</th>`).join('')}</tr></thead><tbody>${grid.rows.map((a) => `<tr><th scope="row">${a}</th>${grid.cols.map((b) => {
     const c = grid.cells[a + ',' + b];
@@ -206,11 +260,16 @@ function resultadosHTML(state) {
     return `<td class="band-${c.band}" title="${esc(tip)}"><span class="sr-only">${esc(tip)}</span>${c.n}</td>`;
   }).join('')}</tr>`).join('')}</tbody></table></div><p class="micro">Cada celda muestra cuántas veces apareció el hecho; el color sigue las mismas bandas. Pasa el cursor o toca para ver el detalle.</p>` : '<p>No hay intentos de esta operación en el alcance elegido.</p>';
   const hardest = grid.hardest.length ? `<div class="aula-hardest"><h4>Hechos para repasar primero</h4>${grid.hardest.map((h) => {const [a, b] = h.key.split(','); return `<span class="band-chip band-${h.band}"><strong>${a} ${symbol} ${b}</strong><small>${h.first}/${h.n}${h.medianMs ? ' · ' + (h.medianMs / 1000).toFixed(1) + ' s' : ''}</small></span>`;}).join('')}</div>` : '';
-  const totals = summarizeItems(items);
+  const totals = summarizeItems(groupItems);
+  const retos = groupRecords(state.teacherRetos);
+  const usage = groupRecords(state.teacherUsage);
+  const options = people => [...people.values()].map(person =>
+    `<option value="${esc(person.id)}" ${person.id === scope ? 'selected' : ''}>${esc(person.name)}</option>`).join('');
+  const unknownOptions = unassigned.size ? `<optgroup label="Perfiles sin plaza confirmada">${options(unassigned)}</optgroup>` : '';
   return `${readingGuideHTML(state)}
-  <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${profiles.length} estudiantes · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${profiles.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
+  <section class="aula-card"><div class="aula-head"><div><h2>Dominio por operación</h2><p>${totals.n} retos de ${members.size} ${byProfile ? 'perfiles' : 'estudiantes'} · ${(state.teacherRounds || []).length} rondas de Río rápido</p></div><div class="aula-head-actions"><button type="button" class="secondary" id="aula-export-map" ${map.length ? '' : 'disabled'}>Exportar mapa CSV</button><label class="secondary aula-file">Importar rondas<input type="file" id="aula-import-rounds" accept="application/json,.json" multiple hidden></label></div></div>${masteryHTML}</section>
   <section class="aula-card"><h2>Mapa por operación</h2><p class="micro">Toca una celda para ver sus hechos abajo.</p>${table}</section>
-  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${profiles.map((p) => `<option value="${esc(p)}" ${p === scope ? 'selected' : ''}>${esc(displayName(state, p))}</option>`).join('')}</select></label></div></div>${heat}${hardest}</section>${practiceDoseHTML(state,view.practicePerson,displayName,view.practiceSeries)}${retoSeriesHTML(state, profiles)}${retoUsoHTML(state, profiles)}${researchHTML(state)}`;
+  <section class="aula-card" id="aula-heat-section"><div class="aula-head"><h2>Hechos de ${esc(op.name.toLowerCase())}</h2><div class="aula-filters"><label>Operación<select id="aula-op">${OPERATIONS.map((o) => `<option value="${o.id}" ${o.id === op.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label><label>Alcance<select id="aula-scope"><option value="all">Todo el grupo</option>${options(members)}${unknownOptions}</select></label></div></div>${heat}${hardest}</section>${practiceDoseHTML(state,view.practicePerson,displayName,view.practiceSeries)}${retoSeriesHTML(state, retos, [...members.keys()], nameOf)}${retoUsoHTML(retos, usage, [...members.keys()], nameOf, hasHistory(state))}${researchHTML(state)}`;
 }
 
 // C27 · Opciones del reto de la semana para el grupo (pestaña Tareas). La docente puede fijar reloj y
@@ -237,8 +296,8 @@ function retoOptionsHTML(state) {
 // C27 · Gráfica por serie (ficha, secciones 3 y 11). Una serie es un mismo nivel con las mismas opciones;
 // cada serie va en su propio bloque y nunca se une con otra. Por estudiante: aciertos por minuto por
 // semana y, al lado, la precisión, cada una con su escala. Los datos están también en tabla.
-function retoSeriesHTML(state, profiles) {
-  const retos = state.teacherRetos || [], series = retoSeries(retos);
+function retoSeriesHTML(state, retos, profiles, nameOf) {
+  const series = retoSeries(retos);
   const order = new Map(profiles.map((p, i) => [p, i]));
   if (!series.length) return `<section class="aula-card" id="aula-reto-series"><h2>Reto de la semana</h2><p>${retos.length ? 'Ya llegaron retos, pero ninguno completo todavía: los incompletos, con pausas o repetidos no entran en la gráfica.' : 'Todavía no llega ningún reto de la semana. Aparecerán aquí cuando tus estudiantes lo respondan con conexión.'}</p></section>`;
   const key = (color) => `<svg class="reto-key" viewBox="0 0 18 8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke="${color}" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -246,26 +305,26 @@ function retoSeriesHTML(state, profiles) {
     const max = niceMax(Math.max(...s.students.flatMap((st) => st.points.map((p) => p.ritmo)), 1));
     const students = [...s.students].sort((a, b) => (order.get(a.profile) ?? 999) - (order.get(b.profile) ?? 999));
     const rows = students.map((st) => {
-      const who = esc(displayName(state, st.profile)), opt = {firstWeek: s.firstWeek, lastWeek: s.lastWeek, max, who};
+      const who = esc(nameOf(st.profile)), opt = {firstWeek: s.firstWeek, lastWeek: s.lastWeek, max, who};
       // En pantallas angostas el encabezado de columnas se oculta y cada gráfica lleva su rótulo.
       const chart = (measure, label) => `<div class="reto-series-chart"><span class="reto-chart-cap" aria-hidden="true">${key(RETO_CHART_COLORS[measure])} ${label}</span>${retoChartSVG(st.points, {...opt, measure})}</div>`;
       return `<div class="reto-series-row"><strong class="reto-series-name">${who}</strong>${chart('ritmo', 'Aciertos por minuto')}${chart('precision', 'Precisión')}</div>`;
     }).join('');
-    const table = students.map((st) => st.points.map((p) => `<tr><th scope="row">${esc(displayName(state, st.profile))}</th><td>${p.week}</td><td>${p.ritmo}</td><td>${p.correct}</td><td>${p.answered}</td><td>${p.precision === null ? '—' : Math.round(p.precision * 100) + '%'}</td><td>${p.date}</td></tr>`).join('')).join('');
+    const table = students.map((st) => st.points.map((p) => `<tr><th scope="row">${esc(nameOf(st.profile))}</th><td>${p.week}</td><td>${p.ritmo}</td><td>${p.correct}</td><td>${p.answered}</td><td>${p.precision === null ? '—' : Math.round(p.precision * 100) + '%'}</td><td>${p.date}</td></tr>`).join('')).join('');
     const n = students.length, weeks = s.lastWeek - s.firstWeek + 1;
     return `<section class="reto-series" aria-label="${esc(retoSeriesLabel(s))}"><h3>${esc(retoSeriesLabel(s))}</h3><p class="micro">${n} ${n === 1 ? 'estudiante' : 'estudiantes'} · ${weeks === 1 ? `semana ${s.firstWeek}` : `semanas ${s.firstWeek} a ${s.lastWeek}`}</p>
     <div class="reto-series-head" aria-hidden="true"><span></span><span>${key(RETO_CHART_COLORS.ritmo)} Aciertos por minuto</span><span>${key(RETO_CHART_COLORS.precision)} Precisión</span></div>
     ${rows}
-    <details class="reto-series-data"><summary>Ver los datos de esta serie</summary><div class="aula-table-wrap"><table class="aula-map"><thead><tr><th>Estudiante</th><th>Semana</th><th>Aciertos por minuto</th><th>Aciertos</th><th>Respondidos</th><th>Precisión</th><th>Fecha</th></tr></thead><tbody>${table}</tbody></table></div></details></section>`;
+    <details class="reto-series-data" data-insight-key="reto-${esc(s.key)}"><summary>Ver los datos de esta serie</summary><div class="aula-table-wrap"><table class="aula-map"><thead><tr><th>Estudiante</th><th>Semana</th><th>Aciertos por minuto</th><th>Aciertos</th><th>Respondidos</th><th>Precisión</th><th>Fecha</th></tr></thead><tbody>${table}</tbody></table></div></details></section>`;
   }).join('');
   const skipped = retos.filter((r) => !r.counted && r.purpose !== 'colocacion').length;
-  return `<section class="aula-card" id="aula-reto-series"><div class="aula-head"><div><h2>Reto de la semana</h2><p>Cada bloque es una serie: el mismo nivel con las mismas opciones. Series distintas no se comparan entre sí.</p></div></div>${blocks}<div class="reto-tip" id="reto-tip" role="status" hidden></div>
+  const readingContext = JSON.stringify([state.profile, state.classroom?.classId, state.classroom?.endpoint]);
+  return `<section class="aula-card" id="aula-reto-series" data-insight-context="${esc(readingContext)}"><div class="aula-head"><div><h2>Reto de la semana</h2><p>Cada bloque es una serie: el mismo nivel con las mismas opciones. Series distintas no se comparan entre sí.</p></div></div>${blocks}<div class="reto-tip" id="reto-tip" role="status" hidden></div>
   <p class="micro">«S» es la semana del reto. La línea une sólo semanas seguidas; una semana sin reto deja un hueco. Dentro de una serie, todas las gráficas de aciertos por minuto usan la misma escala. ${skipped ? `${skipped} ${skipped === 1 ? 'reto no entra' : 'retos no entran'} en las gráficas por estar incompletos, con pausas, sin terminar o repetidos en la misma semana. ` : ''}Con pocos estudiantes, cada trayectoria se lee por separado: no es una muestra ni una calificación.</p></section>`;
 }
 
 // C27 · Uso por estudiante: retos, prueba de nivel y partidas (terminadas o dejadas) con sus minutos.
-function retoUsoHTML(state, profiles) {
-  const retos = state.teacherRetos || [], usage = state.teacherUsage || [];
+function retoUsoHTML(retos, usage, profiles, nameOf, remoteHistory) {
   if (!retos.length && !usage.length) return '';
   const all = [...new Set([...profiles, ...retos.map((r) => r.profile), ...usage.map((u) => u.profile)])];
   const minutes = (ms) => (ms ? Math.round(ms / 60000) : 0);
@@ -275,11 +334,11 @@ function retoUsoHTML(state, profiles) {
     const last = counted.at(-1), left = mine.filter((r) => r.status === 'abandonada').length, placed = retoPlacementState(mine);
     const dose = usageDose(usage.filter((u) => u.profile === profile));
     const finished = Object.values(dose).reduce((n, d) => n + d.finished, 0), abandoned = Object.values(dose).reduce((n, d) => n + d.abandoned, 0), active = Object.values(dose).reduce((n, d) => n + d.activeMs, 0);
-    if (!mine.length && !finished && !abandoned) return '';
-    return `<tr><th scope="row">${esc(displayName(state, profile))}</th><td>${last ? `Semana ${last.week} · nivel ${last.level}` : '—'}</td><td>${counted.length}${left ? ` (+${left} sin terminar)` : ''}</td><td>${placed.decided ? 'Nivel ' + placed.level : placed.started ? 'En curso' : '—'}</td><td>${finished}</td><td>${abandoned}</td><td>${minutes(active)}</td></tr>`;
+    if (!mine.length && (remoteHistory || (!finished && !abandoned))) return '';
+    return `<tr><th scope="row">${esc(nameOf(profile))}</th><td>${last ? `Semana ${last.week} · nivel ${last.level}` : '—'}</td><td>${counted.length}${left ? ` (+${left} sin terminar)` : ''}</td><td>${placed.decided ? 'Nivel ' + placed.level : placed.started ? 'En curso' : '—'}</td>${remoteHistory ? '' : `<td>${finished}</td><td>${abandoned}</td><td>${minutes(active)}</td>`}</tr>`;
   }).join('');
-  return `<section class="aula-card" id="aula-reto"><div class="aula-head"><div><h2>Uso de los juegos</h2><p>${count(retos.filter((r) => r.counted).length, 'reto completo', 'retos completos')} · ${count(usage.length, 'partida registrada', 'partidas registradas')}</p></div></div>
-  <div class="aula-table-wrap"><table class="aula-map aula-reto-table"><thead><tr><th>Estudiante</th><th>Último reto</th><th>Retos completos</th><th>Prueba de nivel</th><th>Partidas terminadas</th><th>Partidas dejadas</th><th>Minutos de juego</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return `<section class="aula-card" id="aula-reto"><div class="aula-head"><div><h2>${remoteHistory ? 'Seguimiento del reto semanal' : 'Uso de los juegos'}</h2><p>${count(retos.filter((r) => r.counted).length, 'reto completo', 'retos completos')}${remoteHistory ? '' : ' · ' + count(usage.length, 'partida registrada', 'partidas registradas')}</p></div></div>
+  <div class="aula-table-wrap"><table class="aula-map aula-reto-table"><thead><tr><th>Estudiante</th><th>Último reto</th><th>Retos completos</th><th>Prueba de nivel</th>${remoteHistory ? '' : '<th>Partidas terminadas</th><th>Partidas dejadas</th><th>Minutos de juego</th>'}</tr></thead><tbody>${rows}</tbody></table></div>
   <p class="micro">El detalle por juego, nivel y estudiante aparece en Práctica por estudiante. Los perfiles anteriores pueden tener medidas de tiempo incompletas. No son una calificación.</p></section>`;
 }
 
@@ -317,11 +376,16 @@ function csvCell(v) {
 }
 
 export function mapCSV(state) {
-  const items = itemEvidence(state.teacher || [], state.teacherRounds || []);
-  const profiles = [...new Set([...students(state).filter((s) => s.profile).map((s) => s.profile), ...items.map((i) => i.profile)])];
-  const map = operationMap(profiles, items, referenceRate(state));
-  const head = ['estudiante', 'perfil', ...OPERATIONS.flatMap((o) => [o.id + '_banda', o.id + '_retos', o.id + '_precision', o.id + '_ritmo_min'])];
-  const rows = map.map((r) => [displayName(state, r.profile), r.profile, ...OPERATIONS.flatMap((o) => {const c = r.cells[o.id]; return [BANDS[c.band].name, c.n, c.accuracy ?? '', c.rate ?? ''];})]);
+  const {members, map} = classroomOperations(state);
+  const head = ['estudiante', 'perfil', ...OPERATIONS.flatMap((o) => [o.id + '_banda', o.id + '_retos', o.id + '_precision', o.id + '_ritmo_min']), 'folio'];
+  const rows = map.map(row => {
+    const person = members.get(row.profile);
+    const cells = OPERATIONS.flatMap(op => {
+      const c = row.cells[op.id];
+      return [BANDS[c.band].name, c.n, c.accuracy ?? '', c.rate ?? ''];
+    });
+    return [person.name, person.seat?.profile || person.profile || '', ...cells, person.seat?.code || ''];
+  });
   return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
 }
 

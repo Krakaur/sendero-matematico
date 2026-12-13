@@ -181,3 +181,9 @@ body.reto-running main { padding-bottom: 12px; }
 .reto-stats.reto-stats-two { grid-template-columns: repeat(2, 1fr); max-width: 340px; margin-inline: auto; }
 .reto-history #export-use { margin-top: 12px; }
 
+
+@media (orientation: landscape) and (max-height: 480px) {
+  body.reto-running .topbar { padding-block: 2px; }
+  .reto-play { padding-block: 0; }
+  .reto-play .reto-top { min-height: 0; }
+}

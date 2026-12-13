@@ -306,7 +306,6 @@ function bindItem(q) {
   // respuesta, en lugar de repetir la última tecla tocada.
   body.querySelectorAll('[data-key], [data-pick]').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
   body.querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', (e) => {
-    if (e.detail > 0 && now() < live.lockedUntil) return; // toque doble recién mostrado el reto
     press(b.dataset.key);
   }));
   body.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', (e) => {

@@ -37,7 +37,7 @@ export function itemEvidence(sessions = [], rounds = []) {
       if (q.bankId || !Number.isInteger(q.a) || !Number.isInteger(q.b) || !q.attempts?.length) continue;
       const first = q.attempts[0] === q.answer;
       const timed = q.timingProtocol === 1 && !q.hint && !q.timingInterrupted && first && Number.isFinite(q.activeMs) && q.activeMs >= 300 && q.activeMs <= 60000;
-      items.push({profile: s.profile, trail: s.trail, a: q.a, b: q.b, first, hint: !!q.hint, ms: timed ? q.activeMs : null, at: s.completedAt || s.startedAt, source: 'practica'});
+      items.push({profile: s.profile, startedAt: s.startedAt, trail: s.trail, a: q.a, b: q.b, first, hint: !!q.hint, ms: timed ? q.activeMs : null, at: s.completedAt || s.startedAt, source: 'practica'});
     }
   }
   for (const r of rounds) {
@@ -46,7 +46,7 @@ export function itemEvidence(sessions = [], rounds = []) {
       if (!q.attempts?.length && !q.missed) continue;
       const first = q.attempts?.[0] === q.answer;
       const timed = first && Number.isFinite(q.firstResponseMs) && q.firstResponseMs >= 300 && q.firstResponseMs <= 60000;
-      items.push({profile: r.profile, trail: r.trail, a: q.a, b: q.b, first, hint: false, ms: timed ? q.firstResponseMs : null, at: r.completedAt, source: 'rapido'});
+      items.push({profile: r.profile, startedAt: r.startedAt, trail: r.trail, a: q.a, b: q.b, first, hint: false, ms: timed ? q.firstResponseMs : null, at: r.completedAt, source: 'rapido'});
     }
   }
   return items;

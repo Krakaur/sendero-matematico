@@ -197,3 +197,6 @@ body.reduced-motion .rio-ripples, body.reduced-motion .rio-boat .boat-bob, body.
 /* C25 (hallazgo F1): el botón fijo «¡Al agua!» no debe tapar lo último de la preparación. */
 html:has(body.rio-playing:not(.rio-running)) { scroll-padding-bottom: 110px; }
 .rio-setup { padding-bottom: 110px; }
+
+.rio-hud #rio-sound { flex: 0 0 42px; }
+.rio-hud #rio-sound[aria-pressed=true] { background: #175849; color: white; }

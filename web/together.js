@@ -1,3 +1,4 @@
+import './game-orientation.js';
 import { LOCAL_KEYS, createLocalMatch, localAnswer } from "./together-local.js";
 import {togetherProfiles} from './together-profiles.js';
 import {workshopHTML,workshopProgressHTML,workshopControlAction} from './workshop-view.js';

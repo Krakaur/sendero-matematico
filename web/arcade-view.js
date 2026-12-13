@@ -90,6 +90,7 @@ function stageHTML(round, alias) {
     <div class="rio-fx" id="rio-fx" aria-hidden="true"></div>
     <div class="rio-hud">
       <button type="button" class="rio-exit" id="rio-exit" aria-label="Salir de la ronda">✕</button>
+      <button type="button" class="rio-exit" id="rio-sound">♪</button>
       <div class="rio-clock" id="rio-clock" role="timer" aria-label="Tiempo"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rio-clock-track"/><circle cx="22" cy="22" r="19" class="rio-clock-fill" id="rio-clock-fill"/></svg><strong id="rio-clock-text">60</strong></div>
       <div class="rio-streak" id="rio-streak" aria-hidden="true"></div>
       <div class="rio-track" aria-hidden="true"><div class="rio-track-line"></div><span class="rio-track-flag">🏁</span>${[3, 2, 1, 0].map((i) => `<span class="rio-track-dot ${i === 0 ? 'me' : ''}" data-dot="${i}" style="--racer:${RACER_COLORS[i]}"></span>`).join('')}</div>
@@ -201,7 +202,7 @@ function start(root, state, ctx, rebuilt = null) {
     clock: $('#rio-clock-fill'), clockText: $('#rio-clock-text'), rank: $('#rio-rank'), streakEl: $('#rio-streak'),
     finishEl: $('#rio-finish'), fx: $('#rio-fx'), say: $('#rio-say'), countdownEl: $('#rio-countdown'),
     frame: 0, last: 0, running: false, revealing: false, typedText: '', shownId: null,
-    shown: [0, 0, 0, 0], camera: 0, lastRank: 4, streak: 0,
+    shown: [0, 0, 0, 0], lastRank: 4, streak: 0,
     dots: [...root.querySelectorAll('[data-dot]')],
   };
   measure();
@@ -213,6 +214,19 @@ function start(root, state, ctx, rebuilt = null) {
   document.addEventListener('keydown', live.onKey);
   live.buoys.forEach((b) => b.addEventListener('pointerdown', (e) => {e.preventDefault(); choose(Number(b.dataset.value));}));
   live.buoys.forEach((b) => b.addEventListener('click', (e) => {if (e.detail === 0) choose(Number(b.dataset.value));}));
+  const audioButton = $('#rio-sound');
+  function reflectSound() {
+    const enabled = (ctx.getState?.() || state).sound;
+    audioButton.setAttribute('aria-pressed', String(enabled));
+    audioButton.setAttribute('aria-label', enabled ? 'Desactivar sonidos' : 'Activar sonidos');
+    audioButton.textContent = enabled ? '♫' : '♪';
+  }
+  reflectSound();
+  audioButton.addEventListener('click', () => {
+    document.querySelector('#sound').click();
+    ctx.river?.(live.running);
+    reflectSound();
+  });
   $('#rio-exit').addEventListener('click', () => {
     if (!live.round.completedAt && !confirm('¿Salir de la ronda? Esta ronda no se guardará.')) return;
     disposeRio();
@@ -437,17 +451,12 @@ function render(dt) {
     L.shown[i] += (targets[i] - L.shown[i]) * ease;
     if (Math.abs(targets[i] - L.shown[i]) < 0.001) L.shown[i] = targets[i];
   }
-  // Encuadra al primero y al último aun con grandes diferencias. La cámara sigue
-  // con retraso al grupo para que cada punto mueva el casco delante de la orilla.
+  // La posición de cada casco depende de sus propios puntos, incluso si los rivales ya llegaron.
   const start = L.boatW * 0.55;
   const span = Math.max(1, L.W - L.buoySize - 26 - 2 * start);
-  const first = Math.max(...L.shown), last = Math.min(...L.shown);
-  const scale = Math.min(L.base, span / Math.max(1, first - last));
-  const visible = span / scale;
-  const follow = Math.max(0, (first + last) / 2 - visible * 0.36);
-  L.camera += (follow - L.camera) * (reduced ? 1 : 1 - Math.exp(-1.4 * seconds));
-  L.camera = Math.max(first - visible, Math.min(last, L.camera));
-  const xOf = (distance) => start + (distance - L.camera) * scale;
+  const xOf = distance => start + span * (round.kind === 'meta'
+    ? Math.min(1, distance / round.target)
+    : distance / (12 + distance));
   L.boats.forEach((boat) => {
     const i = Number(boat.dataset.boat);
     boat.style.transform = `translate3d(${(xOf(L.shown[i]) - L.boatW / 2).toFixed(1)}px,0,0)`;
@@ -455,7 +464,7 @@ function render(dt) {
   // La corriente arrastra por igual a las cuatro canoas; la puntuación determina
   // sus distancias entre sí. Al avanzar el grupo, el paisaje cercano pasa más deprisa.
   const mean = L.shown.reduce((sum, score) => sum + score, 0) / L.shown.length;
-  const travel = reduced ? 0 : round.elapsedMs * 0.018 + (mean * 0.5 + L.camera * 0.5) * L.base;
+  const travel = reduced ? 0 : round.elapsedMs * 0.018 + mean * L.base;
   L.shore.style.transform = `translate3d(${-(travel % 160).toFixed(1)}px,0,0)`;
   L.panorama.style.transform = `translate3d(${-(travel * 0.55 % (2 * L.W)).toFixed(1)}px,0,0)`;
 

@@ -325,9 +325,9 @@ export function bindMission(root, state, {save, render, download, sound = () => 
     const goal = target || root.querySelector('#packets-question');
     goal?.focus({preventScroll: true});
     // C22: what the child must touch next is brought into view (the table opened below the fold).
-    if (target) target.scrollIntoView({block: 'nearest'});
+    if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
     const reward = root.querySelector('.packets-reward, .packets-solution');
-    if (reward && target === reward) reward.scrollIntoView?.({block: 'nearest'});
+    if (reward && target === reward) reward.scrollIntoView?.({block: 'nearest', behavior: 'instant'});
   };
   const afterAnswer = (record) =>
     record.solutionShown
@@ -341,13 +341,33 @@ export function bindMission(root, state, {save, render, download, sound = () => 
   input?.addEventListener('input', () => {
     draft.value = input.value;
   });
-  root.querySelectorAll('[data-packets-step]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const n = Math.max(0, Math.min(99, (Number.parseInt(input.value, 10) || 0) + Number(b.dataset.packetsStep)));
+  root.querySelectorAll('[data-packets-step]').forEach(button => {
+    function step() {
+      const n = Math.max(0, Math.min(99, (Number.parseInt(input.value, 10) || 0) + Number(button.dataset.packetsStep)));
       input.value = String(n);
       draft.value = input.value;
-    }),
-  );
+    }
+    button.style.touchAction = 'none';
+    let touch = null;
+    let handledTouch = false;
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary) return;
+      handledTouch = false;
+      touch = event.pointerType === 'touch' ? event.pointerId : null;
+    });
+    button.addEventListener('pointercancel', () => { touch = null; });
+    button.addEventListener('pointerup', event => {
+      if (event.pointerId !== touch) return;
+      touch = null;
+      handledTouch = true;
+      if (button.contains(document.elementFromPoint(event.clientX, event.clientY))) step();
+    });
+    button.addEventListener('click', event => {
+      // El clic de compatibilidad puede llegar sin pointerType en una WebView.
+      if (event.detail === 0 || !handledTouch) step();
+      handledTouch = false;
+    });
+  });
   root.querySelector('#packets-answer')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.trim();
@@ -374,14 +394,14 @@ export function bindMission(root, state, {save, render, download, sound = () => 
         state.mission.enrollment = normalizeEnrollment(state.enrollment);
         save();
         rerender();
-        return window.scrollTo(0, 0);
+        return window.scrollTo({top: 0, left: 0, behavior: 'instant'});
       }
       if (type === 'again') {
         // Back to the hub, where the level can be chosen again.
         state.mission = null;
         save();
         rerender('#packets-level');
-        return window.scrollTo(0, 0);
+        return window.scrollTo({top: 0, left: 0, behavior: 'instant'});
       }
       if (type === 'export') return download('sendero-misiones.json', missionReport(state), 'application/json');
       if (!applyMissionAction(state.mission, {type})) return;
@@ -405,7 +425,7 @@ export function bindMission(root, state, {save, render, download, sound = () => 
         next: [],
       }[type] || [];
       rerender(...focus);
-      if (type === 'next') window.scrollTo(0, 0);
+      if (type === 'next') window.scrollTo({top: 0, left: 0, behavior: 'instant'});
     }),
   );
 }

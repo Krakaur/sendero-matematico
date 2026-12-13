@@ -1,6 +1,7 @@
 const VERSION = "0.33.0";
-const CACHE = `sendero-${VERSION}-aula-adaptable-c27-r14`;
+const CACHE = `sendero-${VERSION}-aula-adaptable-c27-r19`;
 const FILES = [
+  "./game-orientation.js",
   "./offline-status.js",
   "./teacher-pages.js", "./teacher-history.js", "./practice-dose.js", "./practice-dose-view.js",
   "./personal-card.js",
