@@ -103,6 +103,21 @@ El autor pidió que la evidencia escolar recorra el camino completo: identificar
 
 C28 prevé exportación para análisis, gráficas, un guion con diseño de línea base múltiple y la primera reorganización del panel. C29 prevé un estudio sintético de seis alumnos de principio a fin, completar el panel y separar los textos de interfaz para futuras lenguas. El acuerdo sitúa el primer DOI del programa al cerrar C29 con la APK actualizada y probada. [Plan de ciclos](PLAN-INTEGRADO-C26-C29.md) · [Protocolo de publicación](PROTOCOLO-DE-PUBLICACION.md)
 
-### Matriz completa en Android r19
+### Matriz de juegos y niveles en Android r19 · pausa del 13 de diciembre
 
-Se abrió una nueva tanda con la APK r19 y dos alumnos sintéticos para recorrer todos los juegos y niveles. Se registrarán aquí las configuraciones terminadas, el comportamiento sin red y la correspondencia entre los datos de cada dispositivo, el aula y las dos vistas de consulta al concluir el cotejo.
+Se compiló la APK r19 de laboratorio y se actualizó la Galaxy Tab A8 conservando los perfiles. Los 131 recursos del paquete coincidieron con la web y la huella SHA-256 del archivo instalado coincidió con la de la compilación (`882df791a71c2765b67646d06e3a165995d1523e5f5a4b787ac0942ceb824032`). Se vinculó una tarjeta distinta para cada uno de dos alumnos sintéticos. Antes de jugar, el panel del profesor mostró cero partidas para ambos. Se inventariaron 187 configuraciones por alumno y se previó una partida adicional de Sumas 1 para primero al cambiar de equipo.
+
+| Actividad de primero en la Galaxy | Partidas terminadas | Tiempo activo guardado |
+| --- | ---: | ---: |
+| Caminos · siete caminos en los cuatro niveles, con la opción de carrera elegida | 28 | 207,590 s |
+| Río rápido · las veinte combinaciones de operación y nivel a la meta y dieciocho por tiempo | 38 | 1.213,029 s |
+| Taller de las ideas · serie de ocho proyectos en cada uno de los cuatro niveles | 4 | 57,096 s |
+| Preparar paquetes para compartir · los tres niveles disponibles | 3 | 24,670 s |
+| Reto semanal · los cuatro niveles | 4 | 80,843 s |
+| Prueba de colocación · progresión de nivel 1 a nivel 4 | 4 | 64,761 s |
+| Juntos · seis caminos en cuatro niveles, con una segunda plaza invitada en la Galaxy | 24 | 485,321 s |
+| **Total** | **105** | **2.133,310 s (35 min 33,310 s)** |
+
+La persona responsable pidió liberar la tableta para conectar otro teléfono. En División por tiempo, nivel 4, la app guardó la partida interrumpida como abandonada, con diez respuestas correctas en diez intentos y 43,889 segundos activos. Se preservaron por separado sus datos y los de las 105 terminadas. En una partida completa anterior de División por tiempo, nivel 3, el conductor detectó un toque fuera del control previsto. La ronda registró 42 respuestas sin errores y 60.000 ms activos. La causa de ese toque queda por determinar.
+
+Al pausar, primero tenía 105 de 187 configuraciones completas y cuarto conservaba su tarjeta con cero partidas. Faltan 82 configuraciones de primero y 187 de cuarto en la Galaxy. Quedaron pendientes la reposición para el segundo dispositivo, la partida adicional de Sumas 1, el envío completo y el cotejo de tiempos con el historial docente, la descarga del investigador y D1. Los tiempos de la tabla proceden de la APK. La tanda anterior de cuatro partidas conserva su propio cotejo de extremo a extremo. [Versión ensayada](https://github.com/Krakaur/sendero-matematico/commit/c1eff4ade58a1109b1cbea56a4a7584a98e8e975)

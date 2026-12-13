@@ -233,6 +233,10 @@ El autor definió el éxito desde la pantalla del profesor y la descarga del inv
 
 El autor adoptó como objetivo la validación técnica de laboratorio para sustentar TRL 4. Se corrigieron el cálculo de la sonda, el guardado entre pestañas y la protección de los registros sin acuse. Después de la reposición de una tarjeta, otra prueba descubrió que la ficha de práctica reunía los dos equipos y el mapa por operación contaba una persona adicional. Con los mismos registros en la versión corregida r19, primero recuperó sus siete aciertos iniciales de ocho y el denominador volvió a dos alumnos. La cronología detalla cada edición pública, candidata, prueba y límite de alcance, incluidas las revisiones internas de la APK. [Consolidación C27](C27-CONSOLIDACION-TRL4.md) · [Cronología por versiones](CRONOLOGIA-DE-VERSIONES.md)
 
+### 13 de diciembre de 2026 · Ampliación y pausa del ensayo de la APK r19
+
+El autor señaló que cuatro partidas eran insuficientes para saber cuánto se practica en cada juego y nivel. Solicitó compilar la r19, recorrer el catálogo con dos alumnos y comprobar los tiempos de primero después de cambiar de dispositivo. Al necesitar la Galaxy para conectar otro teléfono, pidió guardar la prueba en el punto alcanzado. Primero había terminado 105 de las 187 configuraciones y la app conservó aparte la ronda interrumpida. Cuarto ya tenía tarjeta. El relevo y el cotejo final entre profesor e investigador quedaron pendientes. [Desglose por juego, tiempos y punto de reanudación](CRONOLOGIA-DE-VERSIONES.md#matriz-de-juegos-y-niveles-en-android-r19--pausa-del-13-de-diciembre)
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.
