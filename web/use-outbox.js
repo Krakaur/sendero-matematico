@@ -25,12 +25,12 @@ export function trimUseHistory(history, limit, state, kind) {
   });
   const link = state?.classroom;
   if (link?.role === 'student') {
-    const received = new Set(link.useReceived?.[kind] || []);
-    const rejected = new Set(link.useRejected?.[kind] || []);
+    const received = new Set((kind === 'rounds' ? link.roundsReceived : link.useReceived?.[kind]) || []);
+    const rejected = new Set((kind === 'rounds' ? link.roundsRejected : link.useRejected?.[kind]) || []);
     const waiting = evicted.filter(record =>
-      (!record.profile || record.profile === state.profile) && (!received.has(record.id) || rejected.has(record.id)));
+      (!record.profile || record.profile === state.profile) && (!record.assignment || record.assignment.classId === link.classId) && (!received.has(record.id) || rejected.has(record.id)));
     if (waiting.length) {
-      const queue = useOutbox(state, true)[kind];
+      const queue = useOutbox(state, true)[kind] ||= [];
       const ids = new Set(queue.map(record => record.id));
       for (const record of waiting) {
         if (!ids.has(record.id)) { queue.push(record); ids.add(record.id); }
@@ -48,4 +48,9 @@ export function useEvidence(state, kind) {
   const records = new Map(queued.map(record => [record.id, record]));
   for (const record of history) records.set(record.id, record);
   return [...records.values()];
+}
+
+// Keep ordinary completion and native recovery on the same visible history window.
+export function trimRoundHistory(state, rounds) {
+  return trimUseHistory(rounds, 40, state, 'rounds');
 }

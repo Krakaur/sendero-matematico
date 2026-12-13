@@ -21,6 +21,7 @@ version = re.search(r'^export const VERSION = "(.*)";$', (web / 'core.js').read_
 metadata = (out / 'apk-metadata.txt').read_text()
 assert f"versionName='{version}'" in metadata, f'APK versionName differs from web {version}'
 permissions = (out / 'apk-permissions.txt').read_text()
-assert set(re.findall(r"uses-permission[^:]*: name='([^']+)'", permissions)) == {"android.permission.INTERNET"}, permissions
+expected_permissions = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"}
+assert set(re.findall(r"uses-permission[^:]*: name='([^']+)'", permissions)) == expected_permissions, permissions
 (out / 'apk-assets.json').write_text(json.dumps(manifest, indent=2) + '\n')
-print(f'APK {version}: {apk.stat().st_size} bytes; {len(manifest)} exact web assets; classroom internet permission only; no native libraries')
+print(f'APK {version}: {apk.stat().st_size} bytes; {len(manifest)} exact web assets; permissions: {", ".join(sorted(expected_permissions))}; no native libraries')

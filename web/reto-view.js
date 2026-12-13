@@ -523,7 +523,7 @@ function finish() {
       const placed = retoPlacementState(state.retos);
       if (placed.decided) state.reto = {...(state.reto || {}), level: placed.level};
     }
-    ctx.usage?.close(run.id, 'terminada', {answered: record.responses.length, activeMs: usedMs(record)});
+    ctx.usage?.close(run.id, 'terminada', {answered: record.responses.length, attempts: record.responses.length, correct: record.score.correct, activeMs: usedMs(record)});
     ctx.save();
     ctx.sync?.();
   }
@@ -548,7 +548,7 @@ function abandon() {
   const state = ctx.getState();
   state.retos = retoAddRecord(state.retos, record, state);
   delete state.retoLive;
-  ctx.usage?.close(run.id, 'abandonada', {answered: record.responses.length, activeMs: usedMs(record)});
+  ctx.usage?.close(run.id, 'abandonada', {answered: record.responses.length, attempts: record.responses.length, correct: record.score.correct, activeMs: usedMs(record)});
   ctx.save();
 }
 

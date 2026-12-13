@@ -99,7 +99,16 @@ export function researchRows(state) {
   return rows;
 }
 
+export function usesResearchChannel(state) {
+  const link=state?.classroom;
+  return !!(state?.researchRemote || Number.isInteger(state?.research?.revision) || Number.isInteger(state?.researchRevision)
+    || link?.classId && (link.capabilityFilterVersion!==2 || link.capabilities?.includes('research-channel-v1')));
+}
+function requireLocalExport(state) {
+  if(usesResearchChannel(state))throw Error('Consulta el canal de investigación del aula para comprobar la autorización vigente.');
+}
 export function researchCSV(state) {
+  requireLocalExport(state);
   if (!validResearch(state.research)) throw Error('Primero registra el estudio y los números con autorización.');
   const head = ['esquema', 'estudio', ...RESEARCH_COLUMNS];
   const rows = researchRows(state).map((x) => [RESEARCH_SCHEMA, state.research.study, ...RESEARCH_COLUMNS.map((k) => x[k])]);
@@ -146,6 +155,7 @@ export function researchUseRows(state) {
 }
 
 function sheet(state, schema, columns, rows) {
+  requireLocalExport(state);
   if (!validResearch(state.research)) throw Error('Primero registra el estudio y los números con autorización.');
   return [['esquema', 'estudio', ...columns], ...rows.map((x) => [schema, state.research.study, ...columns.map((k) => x[k])])].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }

@@ -3,7 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {retoPlacementForm, retoForm, validRetoItem, RETO_ITEMS_FREE} from '../web/reto.js';
 import {newRetoRun, retoCurrentItem, retoAnswerTrial, retoNextTrial, retoBeginTest, retoRespond, retoFinish, retoAddRecord, retoPlacementState, validRetoRecord, retoSendable, retoSnapshot, retoRecover, retoPrevious} from '../web/reto-run.js';
-import {techContext, validContext, usageStart, usageEnd, usageOpen, usageAdd, usageSweep, validUsage, validateUseReport, mergeById, usageDose, USE_REPORT_SCHEMA, USAGE_MAX_RECORDS, CONTEXT_VALUES} from '../web/usage.js';
+import {browserEnv, techContext, validContext, usageStart, usageEnd, usageOpen, usageAdd, usageSweep, validUsage, validateUseReport, mergeById, usageDose, USE_REPORT_SCHEMA, USAGE_MAX_RECORDS, CONTEXT_VALUES} from '../web/usage.js';
+
+test('La APK registra la red activa de Android aunque WebView indique conexión', () => {
+  const win = {navigator:{userAgent:'Android SenderoAndroid/1', onLine:true}, SenderoAndroid:{hasActiveNetwork:()=>false}};
+  assert.equal(techContext(browserEnv(win)).online,false);
+  win.SenderoAndroid.hasActiveNetwork = () => true;
+  assert.equal(techContext(browserEnv(win)).online,true);
+  delete win.SenderoAndroid;
+  assert.equal(techContext(browserEnv(win)).online,true);
+});
 
 const now = new Date('2027-01-12T15:00:00Z'), later = new Date('2027-01-12T15:03:00Z');
 const wrongOf = (q) => (q.options ? q.options.find((n) => n !== q.answer) : q.answer + 1);

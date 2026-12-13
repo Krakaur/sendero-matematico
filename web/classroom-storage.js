@@ -15,3 +15,24 @@ export function writeClassroomMutation(storage, key, link, mutate, active) {
   if (serialized !== original) storage.setItem(key, serialized);
   return {candidate, serialized};
 }
+
+// Exact serialized content distinguishes an unchanged tab, convergence and competing edits.
+export function profileWriteDisposition(baseline,local,saved) {
+  if(saved===local)return 'same';
+  if(saved===baseline)return 'unchanged';
+  return local===baseline?'adopt':'conflict';
+}
+
+export function preserveProfileBranch(storage,profile,serialized,previousKey=null) {
+  const prefix='sendero.conflict.'+profile+'.';
+  if(previousKey?.startsWith(prefix) && storage.getItem(previousKey)===serialized)return {key:previousKey,created:false};
+  // Old versions used timestamp-only keys. Read values only for branches of this exact profile.
+  for(let i=0;i<storage.length;i++){
+    const key=storage.key(i);
+    if(key?.startsWith(prefix) && storage.getItem(key)===serialized)return {key,created:false};
+  }
+  let key;
+  do{key=prefix+Date.now()+'-'+crypto.randomUUID();}while(storage.getItem(key)!==null);
+  storage.setItem(key,serialized);
+  return {key,created:true};
+}

@@ -35,51 +35,59 @@ body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; 
 /* Escenario */
 .rio-play { position: fixed; inset: 0; z-index: 60; background: #1b5e63; }
 .rio-stage { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-  --water-top: 20%; --water-bottom: 95%; --lane-h: calc((var(--water-bottom) - var(--water-top)) / 4); --boat-w: clamp(86px, 12.5vw, 158px); --buoy-size: clamp(54px, 7.6vw, 92px); }
+  --water-top: 20%; --equation-size: clamp(1.6rem, 4vw, 2.9rem);
+  --prompt-h: calc(var(--equation-size) * 1.65 + 14px); --water-bottom: calc(100% - var(--prompt-h));
+  --lane-h: calc((var(--water-bottom) - var(--water-top)) / 4); --boat-w: clamp(86px, 12.5vw, 158px); --buoy-size: clamp(54px, 7.6vw, 92px); }
 .rio-sky { position: absolute; inset: 0 0 auto; height: 12%; background: linear-gradient(180deg, #8fd3f4 0%, #d6f1e4 100%); }
 .rio-bank { position: absolute; left: 0; right: 0; background-size: auto 100%; background-repeat: repeat-x; }
-.rio-bank-top { top: 3%; height: 18%; background-image: url('./assets/forest-river-v1.png'); background-position: center 9%; background-size: max(100%, 1100px) auto; }
+.rio-bank-top { top: 3%; height: 18%; overflow: hidden; }
+.rio-shore-panorama { display: flex; position: absolute; inset: 0 auto 0 0; width: 300%; }
+.rio-shore-panorama i { flex: 0 0 calc(100% / 3); background: url('./assets/forest-river-v1.png') center 9% / max(100%, 760px) auto; }
+.rio-shore-panorama i:nth-child(2) { transform: scaleX(-1); }
 .rio-bank-top::after { content: ""; position: absolute; inset: auto 0 -6px; height: 14px; background: linear-gradient(180deg, #4f8f3c, #2f6f52); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.rio-bank-bottom { bottom: 0; height: 6%; background-image: url('./assets/forest-river-v1.png'); background-position: center 100%; background-size: max(100%, 1100px) auto; }
+.rio-bank-bottom { bottom: 0; height: var(--prompt-h); background-image: url('./assets/forest-river-v1.png'); background-position: center 100%; background-size: max(100%, 1100px) auto; }
+.rio-shore-marks { position: absolute; z-index: 1; bottom: 1px; left: 0; width: calc(100% + 160px); height: 23px; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 20px, #f2e3bd 20px 26px, transparent 26px 160px) 0 8px / 160px 4px,
+    radial-gradient(ellipse 11px 5px at 92px 97%, #526f68 65%, transparent 75%),
+    radial-gradient(ellipse 7px 4px at 104px 98%, #9cafa0 60%, transparent 76%),
+    repeating-linear-gradient(90deg, transparent 0 20px, #91643f 20px 23px, #e6ce94 23px 26px, transparent 26px 160px) 0 100% / 160px 15px;
+  background-repeat: repeat-x; background-size: 160px 4px, 160px 23px, 160px 23px, 160px 15px; }
 .rio-bank-bottom::before { content: ""; position: absolute; inset: -5px 0 auto; height: 8px; background: linear-gradient(180deg, transparent, #2c5f3a88); }
 .rio-water { position: absolute; left: 0; right: 0; top: var(--water-top); bottom: calc(100% - var(--water-bottom));
   background: linear-gradient(180deg, #2fa7b4 0%, #1f8fa3 45%, #17768e 100%); overflow: hidden; }
-.rio-ripples { position: absolute; inset: -20% -50%; opacity: .16;
-  background: radial-gradient(ellipse 40px 4px, #fff 40%, transparent 70%) 0 0 / 180px 46px, radial-gradient(ellipse 26px 3px, #e9fbff 40%, transparent 70%) 90px 23px / 180px 46px;
-  animation: rio-flow 6s linear infinite; }
-@keyframes rio-flow { to { transform: translateX(-120px); } }
+.rio-ripples { position: absolute; inset: 0 -160px 0 0; opacity: .46; pointer-events: none;
+  background: radial-gradient(ellipse 17px 3px at 22px 17px, #cef6ed 70%, transparent 82%),
+    radial-gradient(ellipse 6px 2px at 47px 17px, #fff8e8 65%, transparent 85%),
+    radial-gradient(ellipse 25px 2px at 105px 49px, #a5ddd9 68%, transparent 85%);
+  background-size: 160px 68px; }
+.rio-stage.underway .rio-ripples { animation: rio-flow 2.8s linear infinite; }
+@keyframes rio-flow { to { transform: translateX(-160px); } }
 .rio-lane { position: absolute; left: 0; right: 0; height: var(--lane-h); top: calc(var(--water-top) + var(--lane) * var(--lane-h)); border-top: 2px dashed #ffffff22; }
 .rio-lane:first-of-type { border-top: 0; }
-.rio-lane-marks { position: absolute; inset: 0;
-  background-image: linear-gradient(90deg, transparent 0 46%, #ffffff30 46% 54%, transparent 54% 100%); background-repeat: repeat-x; background-size: 90px 100%; mask-image: linear-gradient(180deg, transparent 44%, #000 46%, #000 54%, transparent 56%); -webkit-mask-image: linear-gradient(180deg, transparent 44%, #000 46%, #000 54%, transparent 56%); }
 .rio-player-lane { background: linear-gradient(180deg, #ffffff10, #ffffff1c); }
 .rio-finish { position: absolute; top: var(--water-top); bottom: calc(100% - var(--water-bottom)); left: 0; width: 18px; z-index: 3;
   background: repeating-conic-gradient(#fff 0 25%, #173e35 0 50%) 0 0 / 18px 18px; box-shadow: 0 0 0 3px #ffffff55; }
 .rio-finish span { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-weight: 900; color: #fff; text-shadow: 0 2px 0 #173e35; letter-spacing: .1em; font-size: .8rem; }
 
 /* Canoas */
-.rio-boat.pinned { opacity: .72; }
-.rio-boat.pinned::after { content: "◀"; position: absolute; left: -2px; top: 40%; color: #fff; font-size: .9rem; text-shadow: 0 1px 2px #0008; }
-.rio-boat.pinned.ahead::after { content: "▶"; left: auto; right: -2px; }
 .rio-boat { position: absolute; left: 0; width: var(--boat-w); top: calc(var(--water-top) + (var(--lane) + .5) * var(--lane-h) - var(--boat-w) * .66); z-index: 4; will-change: transform; }
 .rio-boat .canoe-art { width: 100%; }
-.rio-boat .boat-bob { animation: rio-bob 1.6s ease-in-out infinite; }
-.rio-boat:nth-of-type(2n) .boat-bob { animation-duration: 1.9s; }
-@keyframes rio-bob { 50% { transform: translateY(3px) rotate(-1.2deg); } }
-.rio-boat .racer-paddle { animation: rio-paddle .9s ease-in-out infinite; }
-.rio-luma .racer-paddle { animation-duration: calc(.95s - var(--speed, 0) * .55s); }
-@keyframes rio-paddle { 50% { transform: rotate(-24deg); } }
+.underway .rio-boat .boat-bob { animation: rio-bob 1.25s ease-in-out infinite; animation-delay: calc(var(--lane) * -.29s); }
+@keyframes rio-bob { 50% { transform: translateY(3px) rotate(-2deg); } }
+.underway .rio-boat .racer-paddle { animation: rio-paddle 1.05s ease-in-out infinite; animation-delay: calc(var(--lane) * -.23s); }
+@keyframes rio-paddle { 0%,100% { transform: rotate(-37deg); } 56% { transform: rotate(18deg); } }
 .rio-name { position: absolute; left: 6%; bottom: 2%; padding: 1px 9px; border-radius: 999px; font-size: clamp(.62rem, 1.2vw, .82rem); font-weight: 800; color: #173e35; background: var(--racer); box-shadow: 0 2px 0 #0003; white-space: nowrap; }
-.rio-wake { position: absolute; right: 78%; top: 66%; height: 16%; width: calc(30% + var(--speed, 0) * 90%); border-radius: 50%;
-  background: radial-gradient(closest-side, #ffffffcc, #ffffff00); opacity: calc(.35 + var(--speed, 0) * .6); transition: width .12s; }
+.rio-wake { position: absolute; right: 78%; top: 66%; height: 18%; width: 46%; border-radius: 50%; opacity: .55; transform-origin: right center;
+  background: linear-gradient(10deg, transparent 40%, #e1fff1 42% 52%, transparent 55%),
+    linear-gradient(-12deg, transparent 42%, #c2fbf0 44% 52%, transparent 55%); }
 .rio-luma { z-index: 6; }
 .rio-luma .canoe-art { filter: drop-shadow(0 0 10px #fff6) drop-shadow(0 0 2px #fff); }
 
 /* Operación sobre la canoa de Luma */
-.rio-plate { position: absolute; left: 96%; top: 46%; transform: translateY(-50%); display: flex; align-items: baseline; gap: .35em; white-space: nowrap;
+.rio-plate { position: absolute; z-index: 6; left: 50%; bottom: 7px; transform: translateX(-50%); display: flex; align-items: baseline; gap: .35em; white-space: nowrap;
   padding: .12em .5em .16em; border-radius: .38em; background: #fffdf3; color: #10352e; border: 4px solid #173e35; box-shadow: 0 5px 0 #173e35;
-  font-size: clamp(1.7rem, 4.6vw, 3.4rem); font-weight: 900; line-height: 1.05; letter-spacing: .01em; }
-.rio-plate::before { content: ""; position: absolute; right: 100%; top: 50%; border: .28em solid transparent; border-right: .34em solid currentColor; transform: translateY(-50%); color: #173e35; }
+  font-size: var(--equation-size); font-weight: 900; line-height: 1.05; letter-spacing: .01em; }
 .rio-typed { color: #f0602f; font-size: .8em; }
 .rio-plate.good { background: #e6ffe9; border-color: #1f8f4e; box-shadow: 0 5px 0 #1f8f4e; }
 .rio-plate.reveal { background: #fff3d6; border-color: #c2780b; box-shadow: 0 5px 0 #c2780b; }
@@ -87,24 +95,19 @@ body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; 
 @keyframes rio-shake { 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
 
 /* Compuerta de boyas que se acerca */
-.rio-gate { position: absolute; left: 0; top: 0; bottom: 0; width: 0; z-index: 5; will-change: transform; }
+.rio-gate { position: absolute; right: calc(var(--buoy-size) / 2 + 12px); top: 0; bottom: 0; width: 0; z-index: 5; }
 .rio-gate::before { content: ""; position: absolute; left: -2px; width: 4px; top: var(--water-top); bottom: calc(100% - var(--water-bottom)); background: repeating-linear-gradient(180deg, #ffffffaa 0 10px, transparent 10px 20px); opacity: .6; }
 .rio-buoy { position: absolute; left: calc(var(--buoy-size) / -2); top: calc(var(--water-top) + (var(--lane) + .5) * var(--lane-h) - var(--buoy-size) / 2); width: var(--buoy-size); height: var(--buoy-size);
   border-radius: 50%; border: 4px solid #fff; padding: 0; cursor: pointer; color: #fff; font-weight: 900; font-size: calc(var(--buoy-size) * .4); line-height: 1;
   background: radial-gradient(circle at 34% 30%, #ffffffaa 0 8%, transparent 9%), radial-gradient(circle at 50% 60%, var(--buoy-color), color-mix(in srgb, var(--buoy-color) 70%, #000) 100%);
-  box-shadow: 0 6px 0 #0003, 0 0 0 5px #ffffff30; text-shadow: 0 2px 0 #0006, 0 0 2px #000; transition: transform .14s, opacity .2s, filter .2s; animation: rio-buoy-bob 1.3s ease-in-out infinite; }
-.rio-buoy:nth-child(2) { animation-delay: -.3s; } .rio-buoy:nth-child(3) { animation-delay: -.6s; } .rio-buoy:nth-child(4) { animation-delay: -.9s; }
+  box-shadow: 0 6px 0 #0003, 0 0 0 5px #ffffff30; text-shadow: 0 2px 0 #0006, 0 0 2px #000; transition: opacity .15s, filter .15s; }
 .rio-buoy span { pointer-events: none; }
-.rio-buoy:hover { transform: scale(1.08); }
-@keyframes rio-buoy-bob { 50% { translate: 0 4px; } }
 .rio-gate.near .rio-buoy:not(.sunk):not(.faded) { box-shadow: 0 6px 0 #0003, 0 0 0 6px #ffd54a; }
-.rio-buoy.sunk { transform: scale(.55) translateY(28px); opacity: .25; filter: grayscale(1); pointer-events: none; animation: none; }
+.rio-buoy.sunk { opacity: .25; filter: grayscale(1); pointer-events: none; }
 .rio-buoy.faded { opacity: .3; filter: grayscale(.8); }
 .rio-buoy.hint-glow { animation: rio-glow .6s ease-in-out infinite alternate; }
-@keyframes rio-glow { to { box-shadow: 0 0 0 10px #fff7, 0 0 26px 8px #ffe26a; transform: scale(1.1); } }
-.rio-gate.entering .rio-buoy { animation: rio-pop .22s ease-out, rio-buoy-bob 1.3s ease-in-out .22s infinite; }
-@keyframes rio-pop { from { transform: scale(.25); opacity: 0; } }
-.rio-buoy.popped { transform: scale(1.5); opacity: 0; transition: transform .18s ease-out, opacity .18s; }
+@keyframes rio-glow { to { box-shadow: 0 0 0 8px #fff7, 0 0 18px 6px #ffe26a; } }
+.rio-buoy.popped { opacity: 0; }
 .rio-gate.leaving .rio-buoy:not(.popped) { opacity: 0; transition: opacity .15s; }
 
 /* Efectos */
@@ -159,7 +162,7 @@ body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; 
 .rio-results .rio-quiet-link { color: #d7efe9; }
 .rio-footnote { max-width: 460px; font-size: .8rem; color: #cfe9e3; margin: 2px 0 0; }
 @media (max-width: 560px) { .rio-stats { grid-template-columns: repeat(2, minmax(110px, 1fr)); } }
-@media (max-height: 460px) { .rio-stage { --water-top: 17%; } .rio-plate { font-size: clamp(1.4rem, 3.6vw, 2.4rem); } .rio-hud { inset: 6px 10px auto; } }
+@media (max-height: 460px) { .rio-stage { --water-top: 17%; --equation-size: clamp(1.4rem, 3.6vw, 2.4rem); } .rio-hud { inset: 6px 10px auto; } }
 
 /* Entrada en la portada */
 .rio-entry { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; margin: 18px 0; padding: 18px 22px; border-radius: 26px; color: #fff;
@@ -187,8 +190,8 @@ body.reduced-motion .rio-ripples, body.reduced-motion .rio-boat .boat-bob, body.
 .rio-track-dot { position: absolute; top: 9px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--racer); border: 2px solid #fff; box-shadow: 0 1px 3px #0004; transition: left .15s linear; }
 .rio-track-dot.me { width: 24px; height: 24px; top: 6px; margin-left: -12px; border-width: 3px; z-index: 2; }
 .rio-track { --track-span: calc(100% - 22px); }
-.rio-boat.surge .rio-wake { animation: rio-surge .5s ease-out; }
-@keyframes rio-surge { 30% { width: 120%; opacity: 1; } }
+.rio-stage.still-water *, .rio-stage.still-water *::before, .rio-stage.still-water *::after { animation: none !important; transition: none !important; }
+.rio-stage.still-water .hint-glow { outline: 4px solid #ffe26a; }
 .rio-boat.finished .rio-name::after { content: " 🏁"; }
 @media (max-width: 560px) { .rio-track { max-width: none; } }
 /* C25 (hallazgo F1): el botón fijo «¡Al agua!» no debe tapar lo último de la preparación. */

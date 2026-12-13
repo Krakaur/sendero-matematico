@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -97,7 +98,11 @@ public class MainActivity extends Activity {
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                WebResourceResponse local = loader.shouldInterceptRequest(request.getUrl());
+                Uri uri = request.getUrl();
+                if (isGameUrl(uri) && "/assets/".equals(uri.getEncodedPath())) {
+                    uri = uri.buildUpon().path("/assets/index.html").build();
+                }
+                WebResourceResponse local = loader.shouldInterceptRequest(uri);
                 if (local != null) return local;
                 if (ClassroomNetwork.allows(request, BuildConfig.LOCAL_CLASSROOM)) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 403,
@@ -133,8 +138,13 @@ public class MainActivity extends Activity {
     }
 
     private static boolean isGameUrl(Uri uri) {
-        return "https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getHost())
-            && "/assets/index.html".equals(uri.getPath()) && uri.getPort() == -1;
+        if (!"https".equals(uri.getScheme()) || !"appassets.androidplatform.net".equals(uri.getHost())
+                || uri.getPort() != -1 || uri.getEncodedUserInfo() != null) return false;
+        String path = uri.getEncodedPath();
+        return "/assets/".equals(path) || "/assets/index.html".equals(path) ||
+            "/assets/juntos.html".equals(path) || "/assets/terminos.html".equals(path) ||
+            "/assets/docentes.html".equals(path) || "/assets/investigacion.html".equals(path) ||
+            "/assets/hojas.html".equals(path);
     }
     /** Versión mayor del motor (Chromium) que anuncia el WebView; 0 si no se reconoce. */
     static int webViewMajor(String userAgent) {
@@ -155,6 +165,11 @@ public class MainActivity extends Activity {
     }
 
     public final class LocalBridge {
+        @JavascriptInterface public boolean hasActiveNetwork() {
+            ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+            return connectivity != null && connectivity.getActiveNetwork() != null;
+        }
+
         private final DeliveryJournal deliveries = new DeliveryJournal(getNoBackupFilesDir());
         @JavascriptInterface public boolean writeDelivery(String profile, String kind, String id, String payload) {
             return deliveries.write(profile,kind,id,payload);
@@ -234,6 +249,13 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     private void navigateBack() {
+        if (web != null && web.getUrl() != null) {
+            Uri current = Uri.parse(web.getUrl());
+            if (isGameUrl(current) && !"/assets/index.html".equals(current.getEncodedPath()) && !"/assets/".equals(current.getEncodedPath())) {
+                web.loadUrl(START + "#explorar");
+                return;
+            }
+        }
         if (web != null) web.evaluateJavascript("location.hash === '#explorar' || !location.hash", atHome -> {
             if ("true".equals(atHome)) finish(); else web.evaluateJavascript("location.hash='#explorar'", null);
         });

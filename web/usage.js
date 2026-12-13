@@ -5,14 +5,18 @@
 // que identifique un aparato concreto: no se guarda el agente de usuario, el modelo ni el tamaño exacto de
 // la pantalla. Funciones puras, salvo `browserEnv`, que sólo lee el navegador.
 import {validRetoRecord} from './reto-run.js';
+import {validMission} from './mission-packets.js';
 import {trimUseHistory} from './use-outbox.js';
 export {useEvidence} from './use-outbox.js';
 
 export const USAGE_SCHEMA = 'sendero.uso.v1';
+export const USAGE_SCHEMA_V2 = 'sendero.uso.v2';
 export const USE_REPORT_SCHEMA = 'sendero.informe-uso.v1';
 export const USAGE_MAX_RECORDS = 400;
-export const USAGE_GAMES = ['camino', 'rio', 'reto'];
-export const USAGE_MODES = {camino: ['carrera', 'exploracion', 'tarea'], rio: ['tiempo', 'meta'], reto: ['solo', 'colocacion']};
+export const USAGE_MODES = {camino: ['carrera', 'exploracion', 'tarea'], rio: ['tiempo', 'meta'], reto: ['solo', 'colocacion'],
+  taller: ['all', 'balance', 'sharing', 'array', 'fraction', 'measure', 'data', 'pattern', 'route', 'tarea'],
+  mision: ['paquetes'], juntos: ['race', 'coop']};
+export const USAGE_GAMES = Object.keys(USAGE_MODES);
 export const USAGE_TRAILS = ['bases', 'suma', 'resta', 'multi', 'division', 'tablas20', 'razonar'];
 export const CONTEXT_VALUES = Object.freeze({
   platform: ['web', 'web-instalada', 'android', 'escritorio'],
@@ -49,13 +53,17 @@ export function techContext(env = {}) {
 export function browserEnv(win = globalThis) {
   const nav = win.navigator || {}, media = (q) => { try { return !!win.matchMedia?.(q).matches; } catch { return false; } };
   const ua = String(nav.userAgent || '');
+  let online = nav.onLine;
+  if (ua.includes('SenderoAndroid/1') && typeof win.SenderoAndroid?.hasActiveNetwork === 'function') {
+    try { online = win.SenderoAndroid.hasActiveNetwork(); } catch { /* Older wrappers report through WebView. */ }
+  }
   return {
     userAgent: ua, touchPoints: nav.maxTouchPoints || 0,
     android: ua.includes('SenderoAndroid/1'), desktop: ua.includes('SenderoDesktop/1'),
     standalone: media('(display-mode: standalone)') || nav.standalone === true,
     shortSide: Math.min(win.screen?.width || 0, win.screen?.height || 0) || null,
     coarse: media('(any-pointer: coarse)'), fine: media('(any-pointer: fine)'),
-    cores: nav.hardwareConcurrency, memory: nav.deviceMemory, online: nav.onLine,
+    cores: nav.hardwareConcurrency, memory: nav.deviceMemory, online,
   };
 }
 
@@ -66,17 +74,21 @@ export function validContext(c) {
 
 // Una partida que empieza. `ref`: identificador de la partida, ronda o reto al que corresponde.
 export function usageStart({profile, game, trail, mode, level = null, version, ref = null, context, now = new Date()}) {
-  return {schema: USAGE_SCHEMA, id: newId(), profile, game, trail, mode, level, version, ref, startedAt: (now instanceof Date ? now : new Date(now)).toISOString(), endedAt: null, status: 'en-curso', answered: null, activeMs: null, context};
+  return {schema: USAGE_SCHEMA_V2, id: newId(), profile, game, trail, mode, level, version, ref, startedAt: (now instanceof Date ? now : new Date(now)).toISOString(), endedAt: null, status: 'en-curso', answered: null, attempts: null, correct: null, activeMs: null, context};
 }
 
 // Cierre: terminada o abandonada. `activeMs`: tiempo de respuesta o de juego medido por cada juego (no el
 // tiempo de reloj entre inicio y fin, que se deduce de las fechas). `endedAt` nulo: no se supo cuándo se
 // dejó (la página se cerró).
-export function usageEnd(record, {status, answered = null, activeMs = null, now = new Date()} = {}) {
+export function usageEnd(record, {status, answered = record?.answered, attempts = record?.attempts, correct = record?.correct, activeMs = record?.activeMs, now = new Date()} = {}) {
   if (!record || record.status !== 'en-curso' || !['terminada', 'abandonada'].includes(status)) return record;
   record.status = status;
   record.endedAt = now === null ? null : (now instanceof Date ? now : new Date(now)).toISOString();
   record.answered = whole(answered, 0, 5000) ? answered : null;
+  if (record.schema === USAGE_SCHEMA_V2) {
+    record.attempts = whole(attempts, 0, 1000000) ? attempts : null;
+    record.correct = record.attempts !== null && whole(correct, 0, record.attempts) ? correct : null;
+  }
   record.activeMs = Number.isFinite(activeMs) && activeMs >= 0 ? Math.min(86400000, Math.round(activeMs)) : null;
   return record;
 }
@@ -96,7 +108,13 @@ export function usageSweep(list, keep = []) {
 const USAGE_KEYS = ['schema', 'id', 'profile', 'game', 'trail', 'mode', 'level', 'version', 'ref', 'startedAt', 'endedAt', 'status', 'answered', 'activeMs', 'context'];
 // Sólo se envían y se aceptan registros cerrados.
 export function validUsage(u) {
-  return exactKeys(u, USAGE_KEYS) && u.schema === USAGE_SCHEMA && idText(u.id) && idText(u.profile)
+  const compatible = u?.schema === USAGE_SCHEMA ? exactKeys(u, USAGE_KEYS) && ['camino','rio','reto'].includes(u.game)
+    : u?.schema === USAGE_SCHEMA_V2 && exactKeys(u, [...USAGE_KEYS,'attempts','correct',...(Object.hasOwn(u,'mission')?['mission']:[])])
+      && (!Object.hasOwn(u,'mission') || (u.game === 'mision' && u.mission?.id === u.ref && u.mission.level === u.level &&
+         u.mission.completedAt === u.endedAt && !Object.hasOwn(u.mission,'enrollment') && validMission(u.mission)))
+      && (u.attempts === null || whole(u.attempts, u.answered ?? 0, 1000000))
+      && (u.correct === null || (u.attempts !== null && whole(u.correct, 0, u.attempts)));
+  return compatible && idText(u.id) && idText(u.profile)
     && USAGE_GAMES.includes(u.game) && USAGE_MODES[u.game].includes(u.mode) && USAGE_TRAILS.includes(u.trail)
     && (u.level === null || whole(u.level, 1, 4)) && typeof u.version === 'string' && /^[0-9a-zA-Z.+-]{1,20}$/.test(u.version)
     && (u.ref === null || idText(u.ref)) && isoText(u.startedAt) && (u.endedAt === null || (isoText(u.endedAt) && u.endedAt >= u.startedAt))

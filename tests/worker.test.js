@@ -62,9 +62,10 @@ test("Workers/D1: isolation, pagination, atomic copies, concurrent writers, encr
     (await readFile(new URL("../cloudflare/migrations/0006_open_groups.sql", import.meta.url), "utf8")) +
     (await readFile(new URL("../cloudflare/migrations/0008_seat_links.sql", import.meta.url), "utf8")) +
     (await readFile(new URL("../cloudflare/migrations/0009_use_records.sql", import.meta.url), "utf8")) +
-    (await readFile(new URL("../cloudflare/migrations/0010_reto_options.sql", import.meta.url), "utf8"));
+    (await readFile(new URL("../cloudflare/migrations/0010_reto_options.sql", import.meta.url), "utf8")) +
+    (await readFile(new URL("../cloudflare/migrations/0011_personal_cards.sql", import.meta.url), "utf8")) + (await readFile(new URL("../cloudflare/migrations/0013_personal_periods.sql", import.meta.url), "utf8"));
   const statements = sql.match(
-    /CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g,
+    /CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX|VIEW)|ALTER TABLE)[\s\S]*?;/g,
   );
   for (const s of statements) await db.prepare(s).run();
   const raw = (path, body, key = admin, headers = {}) =>

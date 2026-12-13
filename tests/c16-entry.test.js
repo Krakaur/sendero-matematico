@@ -1,63 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import {watchOfflineStatus} from '../web/offline-status.js';
+import {boot,ok,fill,read,key,CACHE,VERSION,FILES,OLD} from './service-worker-fixture.mjs';
 import vm from 'node:vm';
-// C16 entry: the worker answers from one complete cache, installs atomically and
-// keeps the previous complete version when a download fails. The real sw.js runs
-// in a VM with an in-memory Cache API; no browser or network is involved.
-const read = (file) => fs.readFileSync(new URL('../web/' + file, import.meta.url), 'utf8');
-const source = read('sw.js');
-const ORIGIN = 'https://sendero.test', BASE = ORIGIN + '/web/';
-const CACHE_TEMPLATE = source.match(/const CACHE = `([^`]+)`/)[1];
-const VERSION = source.match(/const VERSION = "([^"]+)"/)[1];
-const CACHE = CACHE_TEMPLATE.replace('${VERSION}', VERSION);
-const FILES = vm.runInNewContext(source.match(/const FILES = (\[[\s\S]*?\]);/)[1]);
-const key = (input) => { const u = new URL(typeof input === 'string' ? input : input.url, BASE); return u.href; };
-function makeCaches(store = new Map()) {
-  const open = async (name) => {
-    if (!store.has(name)) store.set(name, new Map());
-    const entries = store.get(name);
-    return {
-      async match(request, options = {}) {
-        const wanted = new URL(key(request)); if (options.ignoreSearch) wanted.search = '';
-        for (const [k, v] of entries) { const u = new URL(k); if (options.ignoreSearch) u.search = ''; if (u.href === wanted.href) return v.clone(); }
-        return undefined;
-      },
-      async addAll(requests) { // atomic, like the Cache API
-        const fetched = [];
-        for (const r of requests) { const res = await globalThis.__net(r); if (!res.ok) throw new TypeError('bad status'); fetched.push([key(r), res]); }
-        for (const [k, v] of fetched) entries.set(k, v);
-      },
-      async keys() { return [...entries.keys()]; },
-    };
-  };
-  return { store, open, has: async (n) => store.has(n), keys: async () => [...store.keys()], delete: async (n) => store.delete(n) };
-}
-function boot({ store, net }) {
-  const listeners = {}, posted = [], netLog = [];
-  const caches = makeCaches(store);
-  globalThis.__net = async (request) => { netLog.push({ url: key(request), cache: request.cache }); return net(key(request)); };
-  class Req extends Request { constructor(input, init) { super(typeof input === 'string' ? new URL(input, BASE) : input, init); } }
-  const client = { postMessage: (m) => posted.push(m) };
-  const self = { location: new URL(BASE + 'sw.js'), addEventListener: (t, f) => (listeners[t] = f), skipWaiting: async () => {}, clients: { claim: async () => {}, matchAll: async () => [client] } };
-  vm.runInNewContext(source, { self, caches, fetch: (r) => globalThis.__net(r), Request: Req, Response, URL, console, setInterval, Date });
-  const extendable = (extra = {}) => { const waits = []; return { ...extra, waitUntil: (p) => waits.push(p), done: () => Promise.all(waits).then(async () => { await new Promise((r) => setTimeout(r, 0)); await Promise.all(waits); }) }; };
-  return {
-    caches, posted, netLog,
-    async install() { const e = extendable(); listeners.install(e); await e.done(); },
-    async activate() { const e = extendable(); listeners.activate(e); await e.done(); },
-    async message() { const e = extendable({ data: { type: 'GET_VERSION' }, source: client }); listeners.message(e); await e.done(); },
-    async fetch(path, mode = 'no-cors') {
-      let response; const request = { method: 'GET', url: new URL(path, BASE).href, mode };
-      const e = extendable({ request, respondWith: (p) => { response = p; } });
-      listeners.fetch(e); const r = await response; await e.done(); return r;
-    },
-  };
-}
-const ok = (tag) => (url) => new Response(`${tag} ${url}`, { status: 200 });
-const fill = (store, name, tag) => store.set(name, new Map(FILES.map((f) => [key(f), new Response(`${tag} ${key(f)}`)])));
-const OLD = 'sendero-0.0.1-previous';
-
 test('C16 install stores every file atomically, revalidating instead of reloading', async () => {
   const w = boot({ store: new Map(), net: ok('new') });
   await w.install();
@@ -86,8 +31,8 @@ test('C16 a failed download keeps the whole previous version, then completes and
   partial = false; w.posted.length = 0;
   await w.message(); // within the retry pause: still old, no download
   assert.match(await (await w.fetch('./app.js', 'cors')).text(), /^old /);
-  const realNow = Date.now; Date.now = () => realNow() + 60000;
-  try { await w.fetch('./', 'navigate'); } finally { Date.now = realNow; }
+  w.advance(60000);
+  await w.fetch('./', 'navigate');
   assert.match(await (await w.fetch('./app.js', 'cors')).text(), /^new /);
   assert(!w.caches.store.has(OLD), 'Previous version removed once the new one is complete');
   assert(w.posted.some((m) => m.version === VERSION), 'Open pages learn about the new version');
@@ -106,15 +51,36 @@ test('C16 activation removes older versions only when the new one is complete', 
   assert(w.posted.some((m) => m.type === 'SENDER_VERSION' && m.version === VERSION));
 });
 
-test('C16 page reloads only into a newer version, on a safe moment, keeping typed text', () => {
-  const app = read('app.js');
-  const offline = app.slice(app.indexOf('async function offline()'), app.indexOf('window.addEventListener("storage"'));
-  assert(offline.includes('newer(event.data.version, VERSION)'), 'An older worker serving a newer page never forces a reload');
-  assert(!/event\.data\.version !== VERSION\)\{pendingFrontend/.test(offline));
-  const safe = app.slice(app.indexOf('function applyFrontendWhenSafe()'), app.indexOf('document.addEventListener("visibilitychange"'));
-  assert(safe.includes("['','#explorar','#logro','#acerca']"), 'Safe routes unchanged');
-  assert(safe.includes('form:focus-within') && safe.includes('f.value!==f.defaultValue'), 'Focused or typed forms are preserved');
-  assert(safe.indexOf('save()') < safe.indexOf('location.reload()'));
+test('C16 page reloads only into a newer complete version, on a safe moment, keeping typed text',async()=>{
+  const app=read('app.js');
+  const section=(begin,end)=>{const a=app.indexOf(begin),b=app.indexOf(end,a+begin.length);assert(a>=0 && b>a);return app.slice(a,b);};
+  const safe=section('function applyFrontendWhenSafe()','document.addEventListener("visibilitychange"');
+  const offline=section('async function offline()','window.addEventListener("storage"');
+  const actions=[],listeners={},fields=[],badge={};
+  const controller={postMessage:m=>assert.equal(m.type,'GET_VERSION')};
+  let focused=false, retry=null;
+  const workers={controller,ready:Promise.resolve(),addEventListener:(type,f)=>{listeners[type]=f;},
+    register:async()=>({update:async()=>{}})};
+  const ctx={bundled:false,navigator:{serviceWorker:workers},VERSION,watchOfflineStatus,$:()=>badge,
+    pendingFrontend:false,portableBusy:false,localConflict:false,activeProfile:true,storageOK:true,
+    document:{querySelector:()=>focused,querySelectorAll:()=>fields},location:{hash:'#explorar',reload:()=>actions.push('reload')},
+    flushReflection:()=>actions.push('flush'),stopTimer:saveClock=>actions.push('stop:'+saveClock),save:()=>actions.push('save'),
+    setInterval:f=>{retry=f;return 1;}};
+  await vm.runInNewContext(safe+'\n'+offline+'\noffline()',ctx);
+  const announce=(version,stored=true)=>listeners.message({source:controller,data:{type:'SENDER_VERSION',version,cacheName:stored?'sendero-'+version+'-copia':null}});
+  const newer=(Number(VERSION.split('.')[0])+1)+'.0.0';
+  await announce('0.0.1');await announce(VERSION);await announce(newer,false);
+  assert.equal(ctx.pendingFrontend,false);assert.equal(retry,null);assert.deepEqual(actions,[]);
+  ctx.location.hash='#jugar';await announce(newer);
+  assert.equal(ctx.pendingFrontend,true);assert.equal(badge.textContent,'Lista sin conexión');assert.deepEqual(actions,[]);
+  ctx.location.hash='#explorar';focused=true;retry();assert.deepEqual(actions,[]);
+  focused=false;fields.push({type:'text',value:'nota a medio escribir',defaultValue:''});retry();
+  assert.equal(fields[0].value,'nota a medio escribir');assert.deepEqual(actions,[]);
+  fields[0].defaultValue=fields[0].value;
+  ctx.portableBusy=true;retry();ctx.portableBusy=false;ctx.localConflict=true;retry();ctx.localConflict=false;
+  assert.deepEqual(actions,[]);
+  ctx.storageOK=false;retry();assert.deepEqual(actions,['flush','stop:true','save']);
+  actions.length=0;ctx.storageOK=true;retry();assert.deepEqual(actions,['flush','stop:true','save','reload']);
 });
 
 test('C16 legacy update page opens the normal link without asking the player', () => {

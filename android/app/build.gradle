@@ -7,8 +7,8 @@ android {
         applicationId 'org.krakaur.sendero'
         minSdk 23
         targetSdk 36
-        versionCode 5
-        versionName '0.32.2'
+        versionCode 6
+        versionName '0.33.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'boolean', 'LOCAL_CLASSROOM', 'false'
     }

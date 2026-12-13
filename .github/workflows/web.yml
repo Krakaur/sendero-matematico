@@ -6,6 +6,7 @@ on:
       [
         "web/**",
         "cloudflare/**",
+        "server/**",
         "tests/**",
         "package*.json",
         ".github/workflows/web.yml",
@@ -15,6 +16,7 @@ on:
       [
         "web/**",
         "cloudflare/**",
+        "server/**",
         "tests/**",
         "package*.json",
         ".github/workflows/web.yml",

@@ -1,6 +1,6 @@
+import {applyClassroomMigrations} from './d1-schema.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
@@ -16,7 +16,8 @@ test('C11 Worker SQLite DO: cuatro sockets, ticket único, avances auténticos y
   const request=async(path,data,token=admin)=>{const r=await runtime.dispatchFetch('https://c11-local.test'+path,{method:data===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,...(data===undefined?{}:{'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)})});return{status:r.status,headers:r.headers,data:await r.json()};};
   const observed=ws=>{const messages=[],waiters=[];ws.addEventListener('message',event=>{const m=JSON.parse(event.data);messages.push(m);for(const w of [...waiters])if(w.predicate(m)){clearTimeout(w.timer);waiters.splice(waiters.indexOf(w),1);w.resolve(m);}});ws.accept();return{ws,messages,wait(predicate){const existing=[...messages].reverse().find(predicate);if(existing)return Promise.resolve(existing);return new Promise((resolve,reject)=>{const w={predicate,resolve,timer:setTimeout(()=>{waiters.splice(waiters.indexOf(w),1);reject(Error('Local WebSocket observation timed out'));},6000)};waiters.push(w);});},latest(){return[...messages].reverse().find(m=>m.snapshot)?.snapshot;}};};
   try{
-    const db=await runtime.getD1Database('DB');for(const name of ['0001_classroom.sql','0002_school_multiplayer.sql','0003_live_tickets.sql']){const sql=await readFile(new URL('../cloudflare/migrations/'+name,import.meta.url),'utf8');for(const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|CREATE (?:TABLE|INDEX)[\s\S]*?;/g))await db.prepare(statement).run();}
+    const db=await runtime.getD1Database('DB');
+    await applyClassroomMigrations(db);
     const classroom=await request('/admin-api/rooms',{name:'C11 sintético'});assert.equal(classroom.status,201);const teacher=classroom.data.token;
     const created=await request('/live/rooms',{actionId:'create-test',config:{trail:'multi',level:1,circuit:'bosque',mode:'coop'}},teacher);assert.equal(created.status,201);assert(created.headers.has('X-D1-Rows-Written'));assert.match(created.headers.get('X-Live-D1-Accounting'),/frontdoor-only/);const roomId=created.data.roomId,tokens=[];
     const replay=await request('/live/rooms',{actionId:'create-test',config:{mode:'coop',circuit:'bosque',level:1,trail:'multi'}},teacher);assert.equal(replay.data.roomId,roomId);

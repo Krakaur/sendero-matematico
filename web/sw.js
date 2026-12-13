@@ -1,6 +1,11 @@
-const VERSION = "0.32.2";
-const CACHE = `sendero-${VERSION}-reto-c27`;
+const VERSION = "0.33.0";
+const CACHE = `sendero-${VERSION}-rio-coreografia-c27-r12`;
 const FILES = [
+  "./offline-status.js",
+  "./teacher-pages.js", "./teacher-history.js", "./practice-dose.js", "./practice-dose-view.js",
+  "./personal-card.js",
+  "./investigacion.html",
+  "./investigacion.js",
   "./android-delivery-journal.js",
   "./arcade.js",
   "./arcade-view.js",
@@ -58,7 +63,13 @@ const ENTRY = "./index.html";
 const versionOf = (name) => /^sendero-(\d+\.\d+\.\d+)-/.exec(name || "")?.[1] || VERSION;
 // Caches of this app are written only by Cache.addAll, which is atomic: a cache
 // holding its entry page holds the whole version.
-const complete = async (name) => (await caches.has(name)) && Boolean(await (await caches.open(name)).match(ENTRY));
+async function complete(name) {
+  if(!(await caches.has(name)))return false;
+  const cache=await caches.open(name);
+  if(name!==CACHE)return Boolean(await cache.match(ENTRY));
+  const stored=new Set((await cache.keys()).map(request=>request.url));
+  return FILES.every(file=>stored.has(new URL(file,self.registration.scope).href));
+}
 let serving = null, downloading = null, lastRetry = 0;
 // This version when it is complete; otherwise the newest complete previous one.
 const pick = () => serving || (serving = (async () => {
@@ -70,10 +81,15 @@ const pick = () => serving || (serving = (async () => {
 const download = () => downloading || (downloading = caches.open(CACHE)
   .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "no-cache" }))))
   .finally(() => { downloading = null; }));
+async function servedVersion() {
+  // A browser may evict storage while a controller stays alive.
+  serving=null;
+  const name=await pick();
+  return {type:"SENDER_VERSION",version:versionOf(name),cacheName:name};
+}
 async function announce() {
-  const version = versionOf(await pick());
-  for (const client of await self.clients.matchAll({ type: "window" }))
-    client.postMessage({ type: "SENDER_VERSION", version });
+  const status=await servedVersion();
+  for (const client of await self.clients.matchAll({ type: "window" }))client.postMessage(status);
 }
 async function prune() {
   const keep = await pick();
@@ -119,9 +135,9 @@ self.addEventListener("activate", (event) =>
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "GET_VERSION") return;
   event.waitUntil((async () => {
-    const name = await pick();
-    event.source?.postMessage({ type: "SENDER_VERSION", version: versionOf(name) });
-    if (name && name !== CACHE) await retry();
+    const status=await servedVersion();
+    event.source?.postMessage(status);
+    if (status.cacheName!==CACHE) await retry();
   })());
 });
 self.addEventListener("fetch", (event) => {

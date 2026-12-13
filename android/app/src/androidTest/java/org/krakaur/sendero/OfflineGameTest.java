@@ -66,7 +66,7 @@ public class OfflineGameTest {
     @Test public void bundledGameOpensAcceptsTheNoticeAndKeepsItAfterReload() throws Exception {
         // Las imágenes de Android 10 a 12 traen un WebView anterior al mínimo: ese caso lo cubre la otra prueba.
         org.junit.Assume.assumeTrue(engine() >= MainActivity.MIN_WEBVIEW);
-        // The production manifest has no INTERNET permission: first load is necessarily local.
+        // The APK bundles the game assets. The offline badge identifies this installed edition.
         until("document.querySelector('#offline-badge') && document.querySelector('#offline-badge').textContent === 'Incluida sin conexión'");
         assertEquals("true", js("document.querySelector('#main').textContent.includes('Reto de la semana')"));
         until("!!document.querySelector('#research-notice[open]')");

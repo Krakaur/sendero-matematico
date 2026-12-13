@@ -65,17 +65,19 @@ export function readJoinFragment(hash) {
   }
 }
 
-export async function redeemJoinCode(endpoint, code, fetcher = fetch) {
+export async function redeemJoinCode(endpoint, code, fetcher = fetch, profile = null, classId = null) {
   const normalized = normalizeJoinCode(code);
   if (!normalized) throw Error('Revisa el código: son 8 letras y números.');
   if (!validJoinEndpoint(new URL(endpoint).origin + '/')) throw Error('Servidor del aula no válido.');
   const response = await fetcher(new URL(endpoint).origin + '/join', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({code: normalized}),
+    body: JSON.stringify({code: normalized, ...(profile ? {profile} : {}), ...(classId ? {classId} : {})}),
     redirect: 'error',
     signal: AbortSignal.timeout(15000),
   });
+  if (response.status === 403) throw Error('Usa la tarjeta personal que corresponde a tu grupo.');
+  if (response.status === 409) throw Error('Este perfil ya tiene tarjeta. Elige otro perfil o crea uno para la otra persona.');
   if (response.status === 404) throw Error('Ese código no existe, ya se usó o caducó. Pide uno nuevo a tu docente.');
   if (response.status === 429 || response.status === 503) throw Error('El aula está ocupada o en pausa. Intenta en unos minutos.');
   if (!response.ok) throw Error('El aula no pudo canjear el código.');

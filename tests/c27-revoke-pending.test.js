@@ -18,8 +18,8 @@ test('C27 Worker: a teacher can remove unclaimed seats and pending cards while l
   try {
     const db = await runtime.getD1Database('DB');
     let sql = '';
-    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0003_live_tickets.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
-    for (const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX)|ALTER TABLE)[\s\S]*?;/g)) await db.prepare(statement).run();
+    for (const file of ['0001_classroom.sql', '0002_school_multiplayer.sql', '0003_live_tickets.sql', '0005_rounds_join_codes.sql', '0006_open_groups.sql', '0008_seat_links.sql', '0011_personal_cards.sql','0013_personal_periods.sql']) sql += await readFile(new URL('../cloudflare/migrations/' + file, import.meta.url), 'utf8');
+    for (const statement of sql.match(/CREATE TRIGGER[\s\S]*?END;|(?:CREATE (?:UNIQUE )?(?:TABLE|INDEX|VIEW)|ALTER TABLE)[\s\S]*?;/g)) await db.prepare(statement).run();
     const room = await req('/admin-api/rooms', {name: 'C27 sintética'}), teacher = room.data.token;
     // Tarjetas con código que nadie ha usado: lugares pendientes.
     const created = await req('/students/codes', {count: 3}, teacher);

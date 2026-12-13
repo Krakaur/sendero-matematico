@@ -98,6 +98,7 @@ function stopView() {
   consoleKeys.clear();
 }
 function reset(keepRecovery=false) {
+  if (match) profiles.capture(match,kind,localId,true);
   cloudLink?.close();cloudLink=null;cloudDispose?.();cloudDispose=null;cloudSnapshot=null;cloudRecords=[];cloudPositions.clear();cloudRenderKey='';cloudBusy=false;cloudPendingFocus=null;
   stopView();
   document.body.classList.remove("room-many-local", "room-reasoning");

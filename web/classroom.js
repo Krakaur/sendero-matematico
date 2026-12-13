@@ -1,3 +1,4 @@
+import {readTeacherPages} from './teacher-pages.js';
 import {validateTasks,sessionKey} from './assignments.js';
 export {validateTasks} from './assignments.js';
 import { validWorkshop, mergeWorkshopReports } from "./workshop.js";
@@ -9,7 +10,7 @@ import {
   validateMultiplayerReport,
   mergeMultiplayer,
 } from "./multiplayer-records.js";
-import {validateRoundReport, mergeRounds} from './arcade.js';
+import {validateRound,validateRoundReport, mergeRounds} from './arcade.js';
 import {validateUseReport, validUsage, mergeById, useEvidence, USE_REPORT_SCHEMA} from './usage.js';
 import {retoSendable, validRetoRecord} from './reto-run.js';
 import {retoGroupOptions} from './reto.js';
@@ -100,6 +101,13 @@ export function readInvitation(data, role) {
     tasks: [],
   };
 }
+export function readCardInvitation(previous,personalCard,data) {
+  const fresh=readInvitation(data,'student');
+  const same=previous?.classId===fresh.classId && previous.endpoint===fresh.endpoint && data.person && personalCard?.person===data.person;
+  const link=same?{...previous,token:fresh.token,enabled:true,retryAt:0,serverRetryAt:0,error:null}:fresh;
+  if(data.cardAccess)link.cardAccess=data.cardAccess;
+  return link;
+}
 export async function classroomRequest(link, path, body, fetcher = fetch) {
   const r = await fetcher(link.endpoint + path, {
     method: body ? "POST" : "GET",
@@ -115,6 +123,7 @@ export async function classroomRequest(link, path, body, fetcher = fetch) {
     const error = Error(
       [429, 503].includes(r.status)
         ? "El aula ha pausado la sincronización por su límite de uso o disponibilidad. Tu progreso sigue guardado en este dispositivo."
+        : r.status === 422 ? "Esta partida empezó fuera del periodo activo de la tarjeta en este equipo. Se conserva aquí. Pide una tarjeta para las próximas partidas."
         : r.status === 409
           ? "Hay una versión remota más reciente o se alcanzó el límite del aula. Conserva tu copia local antes de recuperar la remota."
           : r.status === 404
@@ -147,9 +156,71 @@ function deliveryIds(link, kind, result) {
   return link['use' + result]?.[kind] || [];
 }
 
+export function cardPeriod(cardAccess,record) {
+  const at=Date.parse(record?.startedAt || record?.createdAt || record?.completedAt || record?.finishedAt);
+  return Array.isArray(cardAccess?.periods) && cardAccess.periods.find(p=>at>=Date.parse(p.start) && (p.end===null || at<Date.parse(p.end)));
+}
+export function cardAllows(cardAccess,record) {
+  return !cardAccess || !!cardPeriod(cardAccess,record);
+}
+export function roundNeedsReview(record){
+  try {validateRound(record);return false;} catch {return true;}
+}
+// These are records eligible for the next classroom delivery, irrespective of the batch size.
+export function pendingStudentRecords(state, kind, {card=state.classroom?.cardAccess, target=null, retryRejected=false, reviewOnly=false, limit=Infinity}={}) {
+  const link=state.classroom;
+  if(link?.role!=='student' || (target && target.kind!==kind))return [];
+  if((kind==='projects' && !link.includeProjects) || (kind==='multiplayer' && !link.includeMultiplayer))return [];
+  const belongs=record=>record && (!record.classId || record.classId===link.classId)
+    && (!record.assignment || record.assignment.classId===link.classId)
+    && (!target || record.id===target.id) && cardAllows(card,record);
+  if(kind==='sessions'){
+    return (state.sessions||[]).filter(record=>belongs(record) && record.profile===state.profile && deliveryTime(record.completedAt)
+      && ((record.assignment || target) ? !confirmationFor(state,record) : !link.received?.includes(record.id))).slice(0,limit);
+  }
+  if(kind==='projects' || kind==='multiplayer'){
+    const project=kind==='projects';
+    const records=(project?state.workshopHistory:state.multiplayerHistory)||[];
+    const received=new Set((project?link.projectReceived:link.multiplayerReceived)||[]);
+    // Workshop products created by older clients belong to the containing profile and carry no profile field.
+    return records.filter(record=>belongs(record) && Number.isFinite(Date.parse(record.completedAt)) && !received.has(record.id)
+      && (record.profile===state.profile || (project && record.profile==null))
+      && (project || (record.schema!==LIVE_RECORD && !isServerLiveId(record.id)))).slice(0,limit);
+  }
+  const confirmed=new Set(deliveryIds(link,kind,'Received'));
+  const refused=new Set(deliveryIds(link,kind,'Rejected'));
+  const selected=[];
+  for(const entry of useEvidence(state,kind)){
+    if(!belongs(entry))continue;
+    const oldConflict=!link.evidenceReceiptVersion && confirmed.has(entry.id) && refused.has(entry.id);
+    if(!oldConflict && (confirmed.has(entry.id) || (refused.has(entry.id) && !retryRejected && !target)))continue;
+    let record=entry;
+    if(kind==='retos')record=retoSendable(entry,state.profile);
+    if(record.profile!==state.profile)continue;
+    if(kind==='rounds'){
+      if(!record.assignment && link.includeRounds===false)continue;
+      if(roundNeedsReview(record)!==reviewOnly)continue;
+    }
+    if(kind==='retos' && !validRetoRecord(record))continue;
+    if(kind==='usage'){
+      if(record.mission && !link.includeProjects){
+        const {mission,...summary}=record;
+        record=summary;
+      }
+      if(!validUsage(record) || (record.game==='juntos' && !link.includeMultiplayer))continue;
+    }
+    selected.push(record);
+    if(selected.length===limit)break;
+  }
+  return selected;
+}
+
 export function classroomUseStatus(state, kind, id) {
   const link = state.classroom;
   if (!link || link.role !== 'student') return {stage: 'unlinked', receivedAt: null};
+  const product=kind==='projects'||kind==='multiplayer';
+  const source=kind==='sessions'?state.sessions:product?(kind==='projects'?state.workshopHistory:state.multiplayerHistory):useEvidence(state,kind);
+  if(link.cardAccess && !cardAllows(link.cardAccess,source?.find(r=>r.id===id)))return {stage:'outside_card',receivedAt:null};
   if (kind === 'sessions') {
     const session = state.sessions?.find(entry => entry.id === id && entry.profile === state.profile);
     if (!session) return {stage: 'pending', receivedAt: null};
@@ -158,11 +229,19 @@ export function classroomUseStatus(state, kind, id) {
     if (receipt) return {stage: 'acknowledged', receivedAt: receipt.receivedAt};
     return {stage: 'pending', receivedAt: null};
   }
+  if(product){
+    const accepted=(kind==='projects'?link.projectReceived:link.multiplayerReceived)?.includes(id);
+    return {stage:accepted?'acknowledged':'pending',receivedAt:accepted?link.evidenceReceiptTimes?.[kind]?.[id]||null:null};
+  }
   const accepted = deliveryIds(link, kind, 'Received').includes(id);
   const refused = deliveryIds(link, kind, 'Rejected').includes(id);
   // Older clients wrote every ID in a refused batch as both received AND rejected.
   if (accepted && refused && !link.evidenceReceiptVersion) return {stage: 'pending', receivedAt: null};
   if (refused) return {stage: 'rejected', receivedAt: null};
+  if(kind==='rounds' && !accepted){
+    const record=source.find(row=>row?.id===id && row.profile===state.profile);
+    if(record && roundNeedsReview(record))return {stage:'local_review',receivedAt:null};
+  }
   return accepted
     ? {stage: 'acknowledged', receivedAt: link.evidenceReceiptTimes?.[kind]?.[id] || null}
     : {stage: 'pending', receivedAt: null};
@@ -233,7 +312,11 @@ async function deliverEvidence(link, path, items, fetcher, immediate) {
 function recordEvidenceResult(result, path, delivery) {
   const ids = (items, kind) => items.filter(item => item.kind === kind).map(item => item.record.id);
   if (path === '/rounds') {
-    if (delivery.accepted.length) result.roundsReceived = ids(delivery.accepted, 'rounds');
+    if (delivery.accepted.length){
+      result.roundsReceived=ids(delivery.accepted,'rounds');
+      // An acknowledged overflow entry leaves the outbox before its native receipt is written.
+      result.receivedRounds=delivery.accepted.map(item=>item.record);
+    }
     if (delivery.rejected.length) result.roundsRejected = ids(delivery.rejected, 'rounds');
   } else {
     for (const [field, items] of [['useReceived', delivery.accepted], ['useRejected', delivery.rejected]]) {
@@ -311,13 +394,25 @@ export function createClassroomSyncQueue(getContext, exchange, changed = () => {
   return {request, clear, has};
 }
 
-export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isolateRejected = false, retryRejected = false, target = null} = {}) {
+export async function drainClassroom(state,fetcher,{store,stillCurrent=()=>true,...options}) {
+  let snapshot=state, cachedTasks=null;
+  for (;;) {
+    const result=await exchangeClassroom(snapshot,fetcher,{...options,cachedTasks});
+    if(!result)return;
+    snapshot=await store(result);
+    if(state.classroom.role!=='student'||options.target||!result.moreStudent||!stillCurrent())return;
+    cachedTasks={tasks:result.tasks,revision:result.taskRevision,reto:snapshot.classroom.retoOptions};
+  }
+}
+
+export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, onPage, onBatch, cachedTasks, isolateRejected = false, retryRejected = false, target = null} = {}) {
   if (onAttempt!==undefined && typeof onAttempt!=="function") throw Error("onAttempt debe ser una función de persistencia.");
   const link = state.classroom;
   if (!link?.enabled) return null;
   let capabilities = link.capabilities || [];
   let capabilitiesAt = link.capabilitiesAt || 0;
-  if (!link.capabilitiesAt || Date.now() - link.capabilitiesAt > 3600000)
+  let capabilityFilterVersion=link.capabilityFilterVersion || 0;
+  if (capabilityFilterVersion !== 3 || !link.capabilitiesAt || Date.now() - link.capabilitiesAt > 3600000)
     try {
       const features = (
         await classroomRequest(link, "/capabilities", null, fetcher)
@@ -333,10 +428,10 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
             "enrollment",
             "multiplayer",
             "assignments-v2", "assignments-reasoning-v1", "assignments-arithmetic-v1", "assignments-workshops-v1", "assignments-reasoning-expanded-v1", "assignments-reasoning-expanded-v2", "assignments-reasoning-supported-v1",
-            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1", "reto-options-v1",
+            "rounds-v1", "assignments-game-round-v1", "join-codes-v1", "open-groups-v1", "use-v1", "reto-options-v1", "personal-cards-v1", "research-channel-v1", "practice-history-v1",
           ].includes(f),
         );
-      capabilitiesAt = Date.now();
+      if(Array.isArray(features)){capabilitiesAt=Date.now();capabilityFilterVersion=3;}
     } catch (error) {
       if (error.retryAfter > 60) throw error;
     }
@@ -360,97 +455,18 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
       extra.enrollmentSent = stamp;
     }
   }
-  const taskData=await classroomRequest(link,"/tasks",null,fetcher);
+  const taskData=cachedTasks || await classroomRequest(link,"/tasks",null,fetcher);
   const tasks=validateTasks(taskData.tasks);
+  const card=taskData.cardAccess || link.cardAccess;
+  if(taskData.cardAccess)extra.cardAccess=card;
+  const pendingRecords=(kind,limit)=>pendingStudentRecords(state,kind,{card,target,retryRejected,limit});
+  const pendingEvidence=(kind,limit)=>pendingRecords(kind,limit).map(record=>({kind,record}));
   // C27 · Opciones del reto de la semana que la docente fijó para el grupo (o null si no fijó ninguna).
   if (capabilities.includes("reto-options-v1")) extra.retoOptions = retoGroupOptions(taskData.reto);
   const taskRevision=typeof taskData.revision==='string'?taskData.revision:null;
   const paged = capabilities.includes("paged-reports");
   if (link.role === "teacher") {
-    const data = await classroomRequest(
-      link,
-      "/reports" + (paged ? "?after=" + (link.reportCursor || 0) : ""),
-      null,
-      fetcher,
-    );
-    if (!Array.isArray(data.reports)) throw Error("Informes no válidos.");
-    if (
-      paged &&
-      (!Number.isSafeInteger(data.cursor) ||
-        data.cursor < (link.reportCursor || 0))
-    )
-      throw Error("Cursor de informes no válido.");
-    const sessions = data.reports.flatMap((r) => validateReport(r).sessions);
-    const confirmedAt=typeof data.confirmedAt==='string'&&Number.isFinite(Date.parse(data.confirmedAt))?data.confirmedAt:new Date().toISOString();
-    const teacherConfirmations=Object.fromEntries(sessions.map(s=>[sessionKey(s),{classId:link.classId,profile:s.profile,confirmedAt,source:data.confirmationSource==='server-read'?'server-read':'client-observed-server-read'}]));
-    let projects = [],
-      multiplayer = [],
-      multiplayerCursor = link.multiplayerCursor || 0,
-      students = [];
-    let group = null;
-    if (capabilities.includes("multiplayer")) {
-      const response = await classroomRequest(
-        link,
-        "/multiplayer?after=" + multiplayerCursor,
-        null,
-        fetcher,
-      );
-      if (
-        !Array.isArray(response.reports) ||
-        !Number.isSafeInteger(response.cursor) ||
-        response.cursor < multiplayerCursor
-      )
-        throw Error("Participaciones o cursor no válidos.");
-      multiplayer = response.reports.flatMap(
-        (r) => validateMultiplayerReport(r).multiplayer,
-      );
-      multiplayerCursor = response.cursor;
-    }
-    let rounds = [], roundCursor = link.roundCursor || 0;
-    if (capabilities.includes("rounds-v1")) {
-      const response = await classroomRequest(link, "/rounds?after=" + roundCursor, null, fetcher);
-      if (!Array.isArray(response.reports) || !Number.isSafeInteger(response.cursor) || response.cursor < roundCursor)
-        throw Error("Rondas o cursor no válidos.");
-      rounds = response.reports.flatMap((r) => validateRoundReport(r).rounds);
-      roundCursor = response.cursor;
-    }
-    let use = null, useCursor = link.useCursor || 0;
-    if (capabilities.includes("use-v1")) {
-      // C27 · Retos de la semana y registro de uso de cada perfil del grupo.
-      const response = await classroomRequest(link, "/use?after=" + useCursor, null, fetcher);
-      if (!Array.isArray(response.reports) || !Number.isSafeInteger(response.cursor) || response.cursor < useCursor)
-        throw Error("Informe de uso o cursor no válidos.");
-      const reports = response.reports.map((r) => validateUseReport(r));
-      use = { retos: reports.flatMap((r) => r.retos), usage: reports.flatMap((r) => r.usage) };
-      useCursor = response.cursor;
-    }
-    if (capabilities.includes("projects")) {
-      const response = await classroomRequest(
-        link,
-        "/projects" + (paged ? "?after=" + (link.projectCursor || 0) : ""),
-        null,
-        fetcher,
-      );
-      if (
-        !Array.isArray(response.reports) ||
-        response.reports.some(
-          (r) =>
-            typeof r.profile !== "string" ||
-            !Array.isArray(r.projects) ||
-            !r.projects.every(validWorkshop),
-        )
-      )
-        throw Error("Proyectos no válidos.");
-      projects = response.reports;
-      if (paged) {
-        if (
-          !Number.isSafeInteger(response.cursor) ||
-          response.cursor < (link.projectCursor || 0)
-        )
-          throw Error("Cursor de proyectos no válido.");
-        link.projectCursor = response.cursor;
-      }
-    }
+    let students=[],group=null;
     if (capabilities.includes("students")) {
       const roster = await classroomRequest(link, "/students", null, fetcher);
       students = roster.students;
@@ -470,33 +486,18 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
       )
         throw Error("Participantes no válidos.");
     }
+    if(onPage)await onPage({...extra,students,group,capabilities,capabilitiesAt,capabilityFilterVersion,tasks,taskRevision},'grupo');
+    const pages=await readTeacherPages(link,capabilities,path=>classroomRequest(link,path,null,fetcher),onPage);
     return {
       ...extra,
       tasks,
       taskRevision,
-      teacherConfirmations,
-      sessions,
-      projects,
-      students,
-      group,
-      multiplayer,
-      multiplayerCursor,
-      rounds,
-      roundCursor,
-      use,
-      useCursor,
-      capabilities,
-      capabilitiesAt,
-      ...(paged
-        ? { reportCursor: data.cursor, projectCursor: link.projectCursor || 0 }
-        : {}),
+      ...pages,students,group,capabilities,capabilitiesAt,capabilityFilterVersion,
       at: new Date().toISOString(),
     };
   }
   if (!target && link.includeMultiplayer && capabilities.includes("multiplayer")) {
-    const pending = (state.multiplayerHistory || [])
-      .filter((r) => r.schema!==LIVE_RECORD&&!isServerLiveId(r.id)&&!link.multiplayerReceived?.includes(r.id))
-      .slice(0, 1);
+    const pending=pendingRecords('multiplayer',1);
     if (pending.length) {
       const report = {
         schema: MULTIPLAYER_SCHEMA,
@@ -514,43 +515,44 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
         receipt.profile !== state.profile ||
         receipt.classId !== link.classId ||
         !Array.isArray(receipt.accepted) ||
+        receipt.accepted.length!==pending.length || new Set(receipt.accepted).size!==pending.length ||
         pending.some((r) => !receipt.accepted.includes(r.id))
       )
         throw Error("La confirmación multijugador no coincide.");
       extra.multiplayerReceived = receipt.accepted;
+      extra.moreStudent = true;
+      const part={multiplayerReceived:receipt.accepted};
+      if(deliveryTime(receipt.receivedAt)){
+        const times=Object.fromEntries(receipt.accepted.map(id=>[id,receipt.receivedAt]));
+        (extra.evidenceReceiptTimes ||= {}).multiplayer=times;
+        part.evidenceReceiptTimes={multiplayer:times};
+      }
+      if(onBatch)await onBatch(part);
     }
   }
-  const pickDue = (kind, records, limit, include, prepare = record => record) => {
-    const confirmed = new Set(deliveryIds(link, kind, 'Received'));
-    const refused = new Set(deliveryIds(link, kind, 'Rejected'));
-    const selected = [];
-    for (const entry of records) {
-      const id = entry.id;
-      if (target?.kind === kind && target.id !== id) continue;
-      const legacyOverlap = !link.evidenceReceiptVersion && confirmed.has(id) && refused.has(id);
-      if (!legacyOverlap && (confirmed.has(id) || (refused.has(id) && !retryRejected && target?.kind !== kind))) continue;
-      const record = prepare(entry);
-      if (record.profile === state.profile && include(record)) selected.push({kind, record});
-      if (selected.length === limit) break;
-    }
-    return selected;
-  };
   if ((!target || target.kind === 'rounds') && capabilities.includes("rounds-v1")) {
-    const items = pickDue('rounds', state.rounds || [], 4,
-      record => record.assignment ? record.assignment.classId === link.classId : link.includeRounds !== false);
-    if (items.length) recordEvidenceResult(extra, '/rounds', await deliverEvidence(link, '/rounds', items, fetcher, isolateRejected));
+    const items=pendingEvidence('rounds',4);
+    if (items.length) {
+      const evidence=await deliverEvidence(link,'/rounds',items,fetcher,isolateRejected);
+      recordEvidenceResult(extra,'/rounds',evidence);
+      if (onBatch) {const ack={evidenceReceiptVersion:1};recordEvidenceResult(ack,'/rounds',evidence);await onBatch(ack);}
+      if (items.length===4 || evidence.accepted.length+evidence.rejected.length<items.length) extra.moreStudent=true;
+    }
   }
   if ((!target || target.kind === 'retos' || target.kind === 'usage') && capabilities.includes("use-v1")) {
-    const retos = target?.kind === 'usage' ? [] : pickDue('retos', useEvidence(state, 'retos'), 4, validRetoRecord, record => retoSendable(record, state.profile));
-    const usage = target?.kind === 'retos' ? [] : pickDue('usage', useEvidence(state, 'usage'), 20, validUsage);
+    const retos=pendingEvidence('retos',4);
+    const usage=pendingEvidence('usage',20);
     const items = [...retos, ...usage];
-    if (items.length) recordEvidenceResult(extra, '/use', await deliverEvidence(link, '/use', items, fetcher, isolateRejected));
+    if (items.length) {
+      const evidence=await deliverEvidence(link,'/use',items,fetcher,isolateRejected);
+      recordEvidenceResult(extra,'/use',evidence);
+      if (onBatch) {const ack={evidenceReceiptVersion:1};recordEvidenceResult(ack,'/use',evidence);await onBatch(ack);}
+      if (retos.length===4 || usage.length===20 || evidence.accepted.length+evidence.rejected.length<items.length) extra.moreStudent=true;
+    }
   }
   let projectReceived = [];
   if (!target && link.includeProjects && capabilities.includes("projects")) {
-    const pendingProjects = (state.workshopHistory || [])
-      .filter((p) => !link.projectReceived?.includes(p.id))
-      .slice(0, paged ? 1 : 5000);
+    const pendingProjects=pendingRecords('projects',paged?1:5000);
     if (pendingProjects.length) {
       const receipt = await classroomRequest(
         link,
@@ -562,17 +564,23 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
         receipt.profile !== state.profile ||
         receipt.classId !== link.classId ||
         !Array.isArray(receipt.accepted) ||
+        receipt.accepted.length!==pendingProjects.length || new Set(receipt.accepted).size!==pendingProjects.length ||
         pendingProjects.some((p) => !receipt.accepted.includes(p.id))
       )
         throw Error("La recepción de proyectos no coincide.");
       projectReceived = receipt.accepted;
+      if(paged)extra.moreStudent=true;
+      const part={projectReceived:receipt.accepted};
+      if(deliveryTime(receipt.receivedAt)){
+        const times=Object.fromEntries(receipt.accepted.map(id=>[id,receipt.receivedAt]));
+        (extra.evidenceReceiptTimes ||= {}).projects=times;
+        part.evidenceReceiptTimes={projects:times};
+      }
+      if(onBatch)await onBatch(part);
     }
   }
-  const pending = (target && target.kind !== 'sessions' ? [] : state.sessions)
-    .filter((s) => (target?.kind !== 'sessions' || s.id === target.id)
-      && ((s.assignment || target?.kind === 'sessions') ? !confirmationFor(state,s) : !link.received?.includes(s.id))
-      && (!s.assignment || s.assignment.classId === link.classId))
-    .slice(0, paged ? 4 : 5000);
+  const pending=pendingRecords('sessions',paged?4:5000);
+  if (paged && pending.length===4) extra.moreStudent=true;
   if (!pending.length)
     return {
       ...extra,
@@ -581,7 +589,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
       received: [],
       projectReceived,
       capabilities,
-      capabilitiesAt,
+      capabilitiesAt, capabilityFilterVersion,
       at: new Date().toISOString(),
     };
   const report = { schema: SCHEMA, profile: state.profile, sessions: pending };
@@ -611,7 +619,7 @@ export async function exchangeClassroom(state, fetcher = fetch, {onAttempt, isol
     received: receipt.accepted,
     projectReceived,
     capabilities,
-    capabilitiesAt,
+    capabilitiesAt, capabilityFilterVersion,
     at: receipt.receivedAt,
   };
 }
@@ -641,6 +649,8 @@ function applyEvidenceReceipts(state, result) {
     for (const id of deliveryIds(result, kind, 'Rejected')) if (!received.has(id)) rejected.add(id);
     for (const id of deliveryIds(result, kind, 'Received')) { received.add(id); rejected.delete(id); }
     if (kind === 'rounds') {
+      const box = useOutbox(state);
+      if (box?.rounds) box.rounds = box.rounds.filter(record => !received.has(record.id));
       link.roundsReceived = [...received];
       link.roundsRejected = [...rejected];
     } else {
@@ -654,8 +664,12 @@ function applyEvidenceReceipts(state, result) {
       (link.useReceived ||= {retos: [], usage: []})[kind] = [...received].filter(id => kept.has(id));
       (link.useRejected ||= {retos: [], usage: []})[kind] = [...rejected].filter(id => kept.has(id));
     }
-    const keepTimes = new Set(kind === 'rounds' ? (state.rounds || []).map(record => record.id) : deliveryIds(link, kind, 'Received'));
-    times[kind] = Object.fromEntries(Object.entries({...times[kind], ...result.evidenceReceiptTimes?.[kind]})
+    const keepTimes = new Set(deliveryIds(link, kind, 'Received'));
+    const latest = {...times[kind]};
+    for(const [id, at] of Object.entries(result.evidenceReceiptTimes?.[kind] || {})){
+      if(deliveryTime(at) && (!deliveryTime(latest[id]) || Date.parse(at)>Date.parse(latest[id])))latest[id]=at;
+    }
+    times[kind] = Object.fromEntries(Object.entries(latest)
       .filter(([id, at]) => keepTimes.has(id) && received.has(id) && deliveryTime(at)));
   }
   Object.assign(link.evidenceIsolation ||= {}, result.evidenceIsolation || {});
@@ -710,13 +724,18 @@ export function applyExchange(state, result) {
     state.teacherUsage = mergeById(state.teacherUsage || [], result.use.usage).list.slice(-5000);
   }
   if (Number.isSafeInteger(result.useCursor) && result.useCursor >= 0) state.classroom.useCursor = result.useCursor;
+  if(Number.isSafeInteger(result.useRetoCursor))state.classroom.useRetoCursor=result.useRetoCursor;
+  if(result.capabilities?.includes("practice-history-v1") && state.teacherUsage?.length>120)state.teacherUsage=state.teacherUsage.slice(-120);
   if (result.projects)
     state.teacherProjects = mergedProjects;
   if (result.students) state.classroom.students = result.students;
+  if(result.cardAccess)state.classroom.cardAccess=result.cardAccess;
   if (result.group) state.classroom.group = result.group;
   if (result.capabilities) {
     state.classroom.capabilities = result.capabilities;
     state.classroom.capabilitiesAt = result.capabilitiesAt || 0;
+    state.classroom.capabilityFilterVersion=result.capabilityFilterVersion || 0;
+    if(result.capabilities.includes('research-channel-v1'))state.researchRemote=true;
   }
   if (Number.isSafeInteger(result.reportCursor) && result.reportCursor >= 0)
     state.classroom.reportCursor = result.reportCursor;
@@ -729,7 +748,7 @@ export function applyExchange(state, result) {
         ...result.projectReceived,
       ]),
     ];
-  state.classroom.tasks = result.tasks;
+  if (result.tasks) state.classroom.tasks = result.tasks;
   if(result.taskRevision)state.classroom.taskRevision=result.taskRevision;
   // onAttempt owns attempt persistence; an out-of-order response must not count it again.
   if(result.confirmations){
@@ -744,7 +763,14 @@ export function applyExchange(state, result) {
     state.classroom.confirmations=confirmations;
   }
   if(result.teacherConfirmations)state.teacherConfirmations={...(state.teacherConfirmations||{}),...result.teacherConfirmations};
-  state.classroom.lastSyncAt = result.at;
+  if(result.at)state.classroom.lastSyncAt = result.at;
+  for(const [kind,ids] of [['projects',result.projectReceived],['multiplayer',result.multiplayerReceived]]){
+    if(!ids?.length)continue;
+    const times=result.evidenceReceiptTimes?.[kind];
+    if(!times)continue;
+    const stored=(state.classroom.evidenceReceiptTimes ||= {})[kind] ||= {};
+    for(const id of ids)if(deliveryTime(times[id]) && (!stored[id] || Date.parse(times[id])>Date.parse(stored[id])))stored[id]=times[id];
+  }
   const receiptTimes = Object.values(result.evidenceReceiptTimes || {}).flatMap(times => Object.values(times));
   if (result.received?.length) receiptTimes.push(result.at);
   for (const at of receiptTimes) {

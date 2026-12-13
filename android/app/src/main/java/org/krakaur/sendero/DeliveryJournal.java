@@ -16,7 +16,7 @@ import java.util.Set;
 /** Crash-durable, private records awaiting classroom delivery. No network or classroom credentials. */
 final class DeliveryJournal {
     private static final int MAX_RECORD_BYTES = 4 * 1024 * 1024;
-    private static final String[] KINDS = {"retos", "sessions", "usage", "rounds"};
+    private static final String[] KINDS = {"projects", "multiplayer", "retos", "roundReview", "sessions", "usage", "rounds"};
     private final File root;
 
     DeliveryJournal(File noBackup) { root = new File(noBackup, "classroom-deliveries-v1"); }
@@ -82,6 +82,22 @@ final class DeliveryJournal {
                 if (!sameJson(prior.opt("classId"),envelope.opt("classId"))
                     || !sameJson(prior.opt("endpoint"),envelope.opt("endpoint"))
                     || !sameJson(prior.opt("record"),record)) return false;
+                if (prior.has("pairedUsage")) {
+                    if (envelope.has("pairedUsage") && !sameJson(prior.opt("pairedUsage"),envelope.opt("pairedUsage"))) return false;
+                    envelope.put("pairedUsage",prior.get("pairedUsage"));
+                }
+                if (prior.has("cardBinding")) {
+                    if (envelope.has("cardBinding") && !sameJson(prior.opt("cardBinding"),envelope.opt("cardBinding"))) return false;
+                    envelope.put("cardBinding",prior.get("cardBinding"));
+                }
+                // Two active WebViews can commit server receipts out of order.
+                if (prior.has("receivedAt") && (!envelope.has("receivedAt")
+                    || prior.optLong("receivedAtMs",Long.MIN_VALUE)>envelope.optLong("receivedAtMs",Long.MIN_VALUE))) {
+                    envelope.put("receivedAt",prior.get("receivedAt"));
+                    if (prior.has("receivedAtMs")) envelope.put("receivedAtMs",prior.get("receivedAtMs"));
+                }
+                bytes = envelope.toString().getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > MAX_RECORD_BYTES) return false;
             }
             File parent = directory(profile,kind);
             if (!parent.isDirectory() && !parent.mkdirs()) return false;

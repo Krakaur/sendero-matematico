@@ -1,5 +1,5 @@
 SENDERO MATEMÁTICO · AVISO DE PRIVACIDAD INTEGRAL
-Versión 2026-12-12
+Versión 2026-12-12.2
 
 Responsable
 El Dr. Hans Krakaur Floranes es responsable del tratamiento de los datos personales que se describen en este aviso, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Domicilio para oír y recibir notificaciones: Cerro de la Capilla s/n, frente a la UABCS, C.P. 23080, La Paz, Baja California Sur, México. Correo de contacto: dirk.krakaur6506@alumnos.udg.mx. El proyecto no está adscrito a ninguna institución.
@@ -14,7 +14,7 @@ Sendero no solicita datos personales sensibles, no usa publicidad ni rastreadore
 
 Finalidades
 Finalidades necesarias: permitir el juego y conservar el progreso; que la persona docente vea los resultados de su grupo para orientar la enseñanza; mantener la seguridad y los límites del servicio.
-Finalidad secundaria, sólo con autorización expresa: investigación educativa. Ningún dato se usa para investigación por el hecho de jugar. Sólo se utilizan datos de estudiantes cuya escuela participa en un estudio con revisión ética y cuya madre, padre o tutor firmó una autorización, con el asentimiento de la niña o el niño. Esos datos se exportan sin nombres, identificados por el código seudónimo; la llave que une el código con el nombre la conserva la escuela. Los resultados se publican sólo de forma agregada. Puedes negarte o retirar la autorización en cualquier momento sin que cambie el acceso al juego.
+Finalidad secundaria, sólo con autorización expresa: investigación educativa. Ningún dato se usa para investigación por el hecho de jugar. Sólo se utilizan datos de estudiantes cuya escuela participa en un estudio con revisión ética y cuya madre, padre o tutor firmó una autorización, con el asentimiento de la niña o el niño. Esos datos se exportan sin nombres, identificados por el código seudónimo; la llave que une el código con el nombre la conserva la escuela. La docente registra en el aula el folio y las plazas autorizadas. El investigador usa una llave independiente para consultar las actividades autorizadas a partir del registro del consentimiento. La tarjeta del estudiante permite relacionar sus dispositivos con el mismo código. El canal entrega días de práctica, respuestas, tiempos, medidas de la sonda, uso por juego y categorías técnicas; excluye los nombres, los identificadores de perfil y las notas libres. Al retirar la plaza del estudio, el servidor deja de entregar toda su trayectoria. La escuela y el investigador tramitan el retiro de copias ya descargadas de acuerdo con el protocolo. Los resultados se publican sólo de forma agregada. Puedes negarte o retirar la autorización en cualquier momento sin que cambie el acceso al juego.
 
 Niñas, niños y adolescentes
 Sendero está dirigido a estudiantes de primaria. El tratamiento de sus datos se apoya en la aceptación de una persona adulta responsable (madre, padre, tutor o tutora, o la escuela por medio de su personal docente). Se recaban sólo los datos mínimos necesarios y se prioriza el interés superior de la niñez.
