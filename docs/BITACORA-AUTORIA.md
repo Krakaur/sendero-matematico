@@ -14,11 +14,13 @@ Este registro documenta, con fecha y fuente, las decisiones de diseño que tomó
 
 Se registra como decisión del autor lo que él definió, eligió, aprobó, rechazó o corrigió: población destinataria, requisitos, prioridades, umbrales, criterios pedagógicos y de juego, publicación y alcance. Se registra como ejecución asistida lo que la herramienta propuso o realizó por indicación suya: código, pruebas, mediciones y redacción técnica. Una propuesta de la herramienta solo cuenta como decisión del autor cuando él la adoptó expresamente; se anota entonces la adopción, no la propuesta.
 
-Herramientas empleadas: un agente de programación de OpenAI (Codex) entre septiembre y octubre de 2026, que operó con la cuenta del autor (los commits llevan su nombre), y Claude (Anthropic) desde el 29 de noviembre de 2026 (commits con autor «Claude» y la línea `Co-Authored-By`). La revisión, aprobación y publicación de cada versión correspondieron al autor.
+Herramientas empleadas: un agente de programación de OpenAI (Codex) entre septiembre y octubre de 2026, que operó con la cuenta del autor (los commits llevan su nombre), y Claude (Anthropic) desde el 29 de noviembre de 2026 (commits con autor «Claude» y la línea `Co-Authored-By`). La revisión, aprobación y publicación de cada versión correspondieron al autor. La ejecución volvió a contar con Codex el 12 de diciembre para consolidar C27, probar el recorrido en equipos físicos y corregir sus resultados. El documento de [contribuciones](CONTRIBUCIONES-SENDERO.md) distingue las decisiones del autor, la ejecución asistida y la revisión humana pendiente.
 
 Fuentes: **[C]** conversación de trabajo con el autor, con sus palabras cuando se citan (inventario completo en `EXPEDIENTE-AUTORIA.md`); **[D]** documento del repositorio; **[G]** historial de Git. Las entradas de septiembre y octubre son una **reconstrucción** a partir de documentos e historial; el autor debe revisarlas y completarlas.
 
 ## Registro
+
+Para consultar cada versión de la web, Android y las revisiones internas de C27, véase la [cronología de versiones y pruebas](CRONOLOGIA-DE-VERSIONES.md).
 
 ### 15 de septiembre de 2026 · Fundación (0.1.0 – 0.4.0) — reconstrucción [G][D]
 
@@ -224,6 +226,12 @@ El autor revisa el borrador 0 de la ficha y lo corrige en lo sustancial. La vers
 - **Casilla de persona adulta durante las pruebas:** «Sería posible pedirte que autorizaras nuestra propia solicitud, de "adulto" mientras haces el testing en el teléfono? te autorizo a ello.» (12 de diciembre). La autorización se usó sólo dentro de las corridas de prueba; al terminar se borraron los datos y el aviso quedó sin aceptar para quien use el teléfono.
 - El asistente dejó un acceso directo de la web en la pantalla principal del teléfono, dentro de la petición de instalar, y preparó en la rama la web 0.32.1, que no se publica sin autorización del autor.
 - **Autorización de la web 0.32.1 e instalación de la APK:** a la pregunta «¿Fusiono la rama `claude/c27-identidad-y-medicion` a `main` y publico la web 0.32.1 (aviso inicial compacto en pantallas bajas, sin migraciones ni cambios en los textos legales)?», el autor respondió: «Si, pero... Toma en cuenta que la conexión del teléfono es específicamente para probar la apk. […] no somos terceros, es mi propia apk. puedes instalar la apk? no veo porqué hay que instalar desde playstore, la apk no está publicada, no tenemos cuenta en playstore en este teléfono. puedes instalar todo desde backend.» (12 de diciembre, 10:03). Decide con ello que la prueba en el teléfono es de la APK, instalada directamente por USB y sin tienda.
+
+### 12 y 13 de diciembre de 2026 · C27, pruebas en Android y continuidad al cambiar de equipo [C][D][G]
+
+El autor definió el éxito desde la pantalla del profesor y la descarga del investigador. Pidió seguir a dos alumnos que comparten un teléfono, recuperar la trayectoria de uno al cambiar de equipo y comprobar cuánto tiempo practicó en cada juego. La validación debía incluir el juego sin red, el cierre y la reapertura, la reconexión, los acuses, la lectura desde una pantalla pequeña y la retirada del permiso de investigación. También señaló que apenas se percibía el movimiento propio en Río. Esa observación condujo a filmar las canoas mientras cambiaban el marcador y la posición. [Contribuciones y fuentes](CONTRIBUCIONES-SENDERO.md) · [Seguimiento por tarjeta](C27-TARJETAS-Y-TRAYECTORIAS.md)
+
+El autor adoptó como objetivo la validación técnica de laboratorio para sustentar TRL 4. Se corrigieron el cálculo de la sonda, el guardado entre pestañas y la protección de los registros sin acuse. Después de la reposición de una tarjeta, otra prueba descubrió que la ficha de práctica reunía los dos equipos y el mapa por operación contaba una persona adicional. Con los mismos registros en la versión corregida r19, primero recuperó sus siete aciertos iniciales de ocho y el denominador volvió a dos alumnos. La cronología detalla cada edición pública, candidata, prueba y límite de alcance, incluidas las revisiones internas de la APK. [Consolidación C27](C27-CONSOLIDACION-TRL4.md) · [Cronología por versiones](CRONOLOGIA-DE-VERSIONES.md)
 
 ## Mantenimiento
 
