@@ -58,7 +58,7 @@ test('C12 archive confirmation is separate from pedagogical completion and requi
   assert.deepEqual(cloudArchiveState(snapshot,records),{expected:4,received:4,invalid:0,complete:true});
   const partial=cloudArchiveState(snapshot,records.slice(0,3));assert.equal(partial.received,3);assert.equal(partial.complete,false);
   const pending=copy(records);pending[0].delivery='pending';assert.equal(cloudArchiveState(snapshot,pending).complete,false);
-  const html=cloudRoomHTML(snapshot,{records:pending});assert.match(html,/3\/4 participaciones con acuse D1 confirmado/);assert.match(html,/id="cloud-archive"/);assert.doesNotMatch(html,/ Archivo de la sala confirmado\./);
+  const html=cloudRoomHTML(snapshot,{records:pending});assert.match(html,/3\/4 participaciones recibidas por el servidor del aula/);assert.match(html,/id="cloud-archive"/);assert.doesNotMatch(html,/ Archivo de la sala confirmado\./);
   assert.match(cloudRoomHTML(snapshot,{records}),/Archivo de la sala confirmado/);
   assert.equal(cloudArchiveState({...snapshot,players:[]},[]).complete,false,'Zero participants is not a completed archive.');
 });
@@ -102,7 +102,7 @@ test('C12 pending is not evidence of emission; failed persistence keeps the actu
   assert.match(dom.ids.get('cloud-pending').textContent,/Respuesta pendiente de confirmación/);
   assert.doesNotMatch(dom.ids.get('cloud-pending').textContent,/enviada|recibida/i);
   assert(dom.choices.every(el=>el.disabled));assert.equal(dom.question.attributes['aria-busy'],'true');assert.deepEqual(snapshot,before);
-  patchCloudUI(dom.root,{snapshot,pending:{action:{type:'answer'}},connected:false});assert.match(dom.ids.get('cloud-pending').textContent,/reconecta/);
+  patchCloudUI(dom.root,{snapshot,pending:{action:{type:'answer'}},connected:false});assert.match(dom.ids.get('cloud-pending').textContent,/Vuelve a conectarte/);
   snapshot.question.chosen=[1];patchCloudUI(dom.root,{snapshot,pending:null,connected:true});
   assert.equal(dom.ids.get('cloud-pending').hidden,true);assert.equal(dom.question.attributes['aria-busy'],'false');assert.deepEqual(dom.choices.map(el=>el.disabled),[false,true,false,false]);
   patchCloudUI(dom.root,{snapshot,pending:null,connected:true,busy:true});assert(dom.choices.every(el=>el.disabled));

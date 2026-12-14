@@ -50,7 +50,7 @@ test('las tareas y el reto se ven pendientes después de reabrir; cada botón re
   const state=JSON.parse(JSON.stringify(fresh()));
   assert.deepEqual(studentDeliverySummary(state),{sessions:1,retos:1,rounds:0,usage:0,projects:0,multiplayer:0});
   assert.match(deliveryControlHTML(state,'sessions',state.sessions[0]),/data-send-record="actividad".*Enviar tarea/);
-  assert.match(deliveryControlHTML(state,'retos',state.retos[0]),/Pendiente de acuse.*data-send-record="semana".*Enviar reto/);
+  assert.match(deliveryControlHTML(state,'retos',state.retos[0]),/El aula todavía no ha confirmado que la recibió.*data-send-record="semana".*Enviar reto/);
   state.classroom.confirmations={[sessionKey(task)]:{classId:'grupo',profile:'alumna',
     receivedAt:'2026-12-12T10:02:00Z',source:'server-acknowledgement'}};
   assert.equal(studentDeliverySummary(state).sessions,0);
