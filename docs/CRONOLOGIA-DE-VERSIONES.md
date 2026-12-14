@@ -137,3 +137,7 @@ En la entrega final se aisló la composición de las dos riberas. En una compara
 ## Diciembre · legibilidad y publicación para teléfonos
 
 Las revisiones r21 a r21.3 incorporaron ilustraciones, una mezcla musical más audible y una revisión del español por escena. La r22 corrigió el recorte del control de Misión en el moto g14. La 0.33.1 r22.1 corrigió el nombre del camino activo y distingue la descarga WebView de la edición nativa. [Bitácora por revisión y dispositivo](VALIDACION-MOTO-G14.md)
+
+### 0.33.1 r22.2, 0.33.2 r23, 0.33.3 r23.1 y 0.33.4 r23.2
+
+La r22.2 corrigió el control de Misión a alturas de navegador de 320–365 px. La 0.33.2 volvió accesibles en vertical las acciones de tarjeta, liberación y baja y las operaciones por plaza del grupo. La 0.33.3 corrigió las anchuras intermedias que aún exigían desplazar la tabla. La 0.33.4 aumentó los nombres de los participantes en Río y la pausa de los juegos en teléfonos. El informe identifica las revisiones que se ejecutaron en la Galaxy, en el moto g14 y en Chrome, los tamaños medidos, el acceso docente por HTTPS y la continuidad durante las actualizaciones del paquete firmado. [Bitácora detallada con comparaciones](VALIDACION-MOTO-G14.md) · [Solicitudes resueltas y pendientes](BALANCE-DE-SOLICITUDES-C27.md)

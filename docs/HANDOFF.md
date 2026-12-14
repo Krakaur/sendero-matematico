@@ -1,3 +1,9 @@
+# Estado actual de C27 · pruebas físicas y acceso docente
+
+La web pública y la APK firmada alcanzaron la 0.33.4. El equipo de esta intervención fue un moto g14 con Android 14. Cosecha, Nido y el panel docente tienen registros separados para la app, Chrome, la Galaxy física de referencia y los tamaños reproducidos en el equipo de laboratorio. Se incorporaron al cierre cinco observaciones sobre el reparto, el padrón, las letras en Río, la revisión visual y el ensayo escolar pendiente.
+
+Las decisiones ya tomadas por el autor pueden aplicarse en las correcciones de su mismo alcance. Una entrega queda comprobada cuando se identifica la versión, se sigue al alumno hasta su resultado y se comprueba qué recibió el destinatario. En un cambio de presentación se comprueban el control que el usuario tiene que accionar, el espacio disponible y las orientaciones de cada equipo. [Bitácora y capturas](VALIDACION-MOTO-G14.md) · [Balance de las 55 intervenciones](BALANCE-DE-SOLICITUDES-C27.md) · [Prueba de trayectorias y tiempos](VALIDACION-ANDROID-R19.md)
+
 # C27 · Seguimiento por tarjeta personal · diciembre de 2026
 
 La versión 0.33.0 reúne la práctica de un mismo alumno aunque cambie de equipo. La docente puede consultar los minutos y partidas por juego y camino, y abrir una serie para examinar aciertos, intentos, duración y ritmo. El investigador cuenta con una llave del estudio y obtiene los periodos autorizados por persona. La APK se probó en el Moto G7 Power con Android 10. En el aula de laboratorio quedaron 429 usos, correspondientes a 428 partidas terminadas y una incompleta. Se cotejaron con las dos vistas docentes y con la exportación autorizada. La retirada de cuarto conservó las 97 filas de primero.

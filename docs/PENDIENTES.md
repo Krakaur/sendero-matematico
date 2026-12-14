@@ -14,7 +14,7 @@ Primera entrega hecha (`C27-BARRIDO-Y-SONDA.md`): barrido de todos los controles
   5. Rivales virtuales y equipo.
 - Contar colecciones hasta 50 con semillas más pequeñas, primero en la práctica (sugerencia del autor).
 - **Uso en el teléfono.** La prueba de 0.33.0 usó toques programados sobre la APK, un Moto G7 Power con Android 10, dos perfiles y práctica sin red. Quedan la interacción con manos de alumnos, la comprobación auditiva y la variedad de equipos prevista en la fase 2.
-- **Instalación en Android.** La edición WebView vuelve a compilarse. El paquete de laboratorio se instaló junto a la aplicación existente. Para C29 queda comprobar la actualización desde el paquete distribuido, con su identidad y firma habituales.
+- **Instalación en Android.** La edición WebView vuelve a compilarse. El paquete de laboratorio se instaló junto a la aplicación existente. El moto g14 recibió las actualizaciones firmadas 0.33.1 a 0.33.4 con la misma identidad. La partida de Nido continuó en el reto guardado. Queda reproducir la actualización desde una instalación histórica en otro equipo. [Recorrido y evidencias](VALIDACION-MOTO-G14.md)
 
 - **Tarjeta personal.** Implementada con dibujo, QR, código de un solo uso y reposición por la docente. Los periodos vinculan los registros del equipo anterior y del nuevo. La prueba de primero reunió en una sola plaza la partida de la laptop y la entrega posterior del Motorola.
 - Sonda semanal por niveles de dificultad, empezando por el nivel de primer grado, en pantalla y en papel.

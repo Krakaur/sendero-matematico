@@ -1,0 +1,85 @@
+﻿Sección,Orientación,Edición,Ancho CSS px,Alto CSS px,Alto del documento,"Superficie con texto, ilustración o control (%)",Mayor banda vacía (px),Mínimo texto visible (px),Mediana texto visible (px),Máximo texto visible (px),Ancho del documento,Respuestas enteras al inicio (cuando aplica)
+acerca,horizontal,r22.1 QA,868,408,2212,29.5,52,14,34.0,52.1,868,
+acerca,vertical,r22.1 QA,432,868,2902,44.5,56,14,16.0,37.6,432,
+Mi grupo · alumno,horizontal,r22.1 QA,868,408,1168,25.3,36,14,16,34.7,868,
+Mi grupo · alumno,vertical,r22.1 QA,432,868,1216,45.9,32,12.8,16,28.8,432,
+Mi grupo · docente sin vincular,horizontal,r22.1 QA,868,408,1168,26.3,36,14,16,34.7,868,
+Mi grupo · docente sin vincular,vertical,r22.1 QA,432,868,1216,46,32,12.8,16,28.8,432,
+Panel docente · Grupo,horizontal,0.33.4 · Chrome HTTPS,868,352,1375,31.3,20,12.5,13.1,15.0,868,
+Panel docente · Grupo,vertical,0.33.4 · Chrome HTTPS,432,812,1771,30.1,88,12.5,13.1,16,432,
+Panel docente · Resultados,horizontal,0.33.4 · Chrome HTTPS,868,352,33679,32.7,60,11.7,12.6,20.8,868,
+Panel docente · Resultados,vertical,0.33.4 · Chrome HTTPS,432,812,64579,33.6,68,11.7,13.6,20.8,432,
+r21.3 · La cosecha compartida,horizontal,r21.3 QA · punto de partida,868,408,532,26.5,60,15.0,16.4,17.3,868,True
+r21.3 · La cosecha compartida,vertical,r21.3 QA · punto de partida,432,868,868,32.4,116,16,16.4,18.2,432,True
+r21.3 · El nido de los números,horizontal,r21.3 QA · punto de partida,868,408,515,27,48,11.5,13.4,27.2,868,True
+r21.3 · El nido de los números,vertical,r21.3 QA · punto de partida,432,868,896,33.3,88,10.9,13.0,27.2,432,True
+r21.3 · Misión · responder,horizontal,r21.3 QA · punto de partida,868,408,678,19.5,44,12.5,16.0,17.0,868,False
+r21.3 · Misión · responder,vertical,r21.3 QA · punto de partida,432,868,868,32.6,136,12.5,16.0,18.2,432,True
+r21.3 · Misión · mesa abierta,horizontal,r21.3 QA · punto de partida,868,408,685,30.9,44,12.5,16,17.0,868,False
+r21.3 · Misión · mesa abierta,vertical,r21.3 QA · punto de partida,432,868,1035,43.2,60,12.5,16,18.2,432,True
+Boletín de Misión,horizontal,r22.1 QA,868,408,7163,30.3,16,14,15.0,16,868,
+Boletín de Misión,vertical,r22.1 QA,432,868,9713,28.9,48,14,15.0,16,432,
+División,horizontal,r22.1 QA,868,408,535,24.4,36,13.1,14,27.2,868,True
+División,vertical,r22.1 QA,432,868,868,23.4,92,13.1,14,27.2,432,True
+Multiplicación,horizontal,r22.1 QA,868,408,535,24.3,36,13.1,14,27.2,868,True
+Multiplicación,vertical,r22.1 QA,432,868,868,23.2,92,13.1,14,27.2,432,True
+Problemas para pensar,horizontal,r22.1 QA,868,408,668,39.5,60,14,15.2,25.9,868,True
+Problemas para pensar,vertical,r22.1 QA,432,868,868,28,184,14,15.6,18.4,432,True
+Restas,horizontal,r22.1 QA,868,408,535,23.4,36,13.1,14,27.2,868,True
+Restas,vertical,r22.1 QA,432,868,868,22.6,92,13.1,14,27.2,432,True
+Sumas,horizontal,r22.1 QA,868,408,535,24.4,36,13.1,14,27.2,868,True
+Sumas,vertical,r22.1 QA,432,868,868,23.5,92,13.1,14,27.2,432,True
+Tablas hasta el 20,horizontal,r22.1 QA,868,408,535,24,36,13.1,14,27.2,868,True
+Tablas hasta el 20,vertical,r22.1 QA,432,868,868,23.2,92,13.1,14,27.2,432,True
+Compartir con el docente,horizontal,r22.1 QA,868,408,5715,28.4,68,15.0,16.0,34.7,868,
+Compartir con el docente,vertical,r22.1 QA,432,868,7751,37.6,64,14,16.0,37.6,432,
+La cosecha compartida,horizontal,r22.1 QA,868,408,513,25.7,60,15.0,16.4,17.3,868,True
+La cosecha compartida,vertical,r22.1 QA,432,868,868,31.2,136,16,16.4,18.2,432,True
+Explicación del reparto,horizontal,r22.1 QA,868,408,756,32.9,28,14,16.0,17.3,868,True
+Explicación del reparto,vertical,r22.1 QA,432,868,1035,48.3,52,14,16,18.2,432,True
+docente,horizontal,r22.1 QA,868,408,4673,28.3,68,15.0,16.0,34.7,868,
+docente,vertical,r22.1 QA,432,868,6054,39.2,64,14,16.0,37.6,432,
+Explorar,horizontal,r22.1 QA,868,408,3384,39.4,52,14,17.3,52.1,868,
+Explorar,vertical,r22.1 QA,432,868,3923,53.4,36,14,15.0,44.8,432,
+Guía para docentes,horizontal,r22.1 QA,868,408,1685,28.5,72,14,25.4,52.1,868,
+Guía para docentes,vertical,r22.1 QA,432,868,2432,46.3,52,14,16.0,37.6,432,
+hojas,horizontal,r22.1 QA,868,408,2363,21.1,80,13.6,15.2,20,868,
+hojas,vertical,r22.1 QA,433,870,2759,28.8,76,13.6,15.2,20,433,
+investigacion,horizontal,r22.1 QA,868,408,502,29.7,56,16,16,52.1,868,
+investigacion,vertical,r22.1 QA,432,868,868,19.5,444,16,16,44.8,432,
+Jugar juntos,horizontal,r22.1 QA,868,408,2494,26.8,60,14,16.0,27.2,868,
+Jugar juntos,vertical,r22.1 QA,432,868,3629,35.5,48,14,16.0,28.8,432,
+Llegada en Río,horizontal,r22.1 QA,868,408,420,22.1,16,10.4,12.8,36.8,868,
+Llegada en Río,vertical,r22.1 QA,432,868,868,21.7,112,9.9,12.8,36.8,432,
+El nido de los números,horizontal,r22.1 QA,868,408,498,28.5,44,13.1,14.0,27.2,868,True
+El nido de los números,vertical,r22.1 QA,432,868,878,33.6,92,13.1,14.0,27.2,432,True
+paquetes,horizontal,r22.1 QA,868,408,653,27.9,24,14,16.0,17.0,868,True
+paquetes,vertical,r22.1 QA,432,868,1109,43.8,56,12.8,16.0,18.2,432,True
+Misión · responder,horizontal,r22.1 QA,868,408,567,19.1,64,14,16.0,17.0,868,True
+Misión · responder,vertical,r22.1 QA,432,868,868,29.3,156,12.8,16.0,18.2,432,True
+Misión · mesa abierta,horizontal,r22.1 QA,868,408,567,25.9,64,14,16,17.0,868,True
+Misión · mesa abierta,vertical,r22.1 QA,432,868,1030,42.6,64,12.8,16,18.2,432,True
+perfiles,horizontal,r22.1 QA,868,408,4728,30.6,52,14,25.4,52.1,868,
+perfiles,vertical,r22.1 QA,432,868,5073,42.3,52,14,16.0,37.6,432,
+progreso,horizontal,r22.1 QA,868,408,4683,26.5,52,12.8,15.0,52.1,868,
+progreso,vertical,r22.1 QA,432,868,5861,36.8,52,12.8,15.0,37.6,432,
+Reto semanal,horizontal,r22.1 QA,868,408,987,29.1,68,12.5,14.8,38.4,868,
+Reto semanal,vertical,r22.1 QA,432,868,938,33.7,152,12.5,16.0,27.2,432,
+Ensayo del reto semanal,horizontal,r22.1 QA,868,408,417,31.5,16,15.2,17.2,19.2,868,True
+Ensayo del reto semanal,vertical,r22.1 QA,432,868,868,34.5,216,15.2,16,23.3,432,True
+Río rápido,horizontal,r22.1 QA,868,408,932,27.5,104,12.5,16,38.2,868,
+Río rápido,vertical,r22.1 QA,432,868,1110,34.7,84,12.5,16.0,27.2,432,
+Río · carrera en curso,horizontal,0.33.4 · Chrome local,868,352,420,14.3,16,12.8,14.0,27.2,868,
+Río · carrera en curso,vertical,0.33.4 · Chrome local,432,812,812,10.5,104,12.8,14.0,27.2,432,
+taller,horizontal,r22.1 QA,868,408,756,32.9,28,14,16.0,17.3,868,True
+taller,vertical,r22.1 QA,432,868,1035,48.3,52,14,16,18.2,432,True
+terminos,horizontal,r22.1 QA,868,408,3822,42.3,52,16,16.0,40,868,
+terminos,vertical,r22.1 QA,432,868,7175,44.3,52,16,16.0,28.8,432,
+Unirme a mi grupo,horizontal,r22.1 QA,868,408,3793,18.1,32,14.4,16.0,20,868,
+Unirme a mi grupo,vertical,r22.1 QA,432,868,4423,31,68,12.5,14.4,20,432,
+Web pública · La cosecha compartida,horizontal,Chrome HTTPS · 13 dic.,868,352,513,27,60,15.0,16.4,17.3,868,True
+Web pública · La cosecha compartida,vertical,Chrome HTTPS · 13 dic.,432,812,812,33.3,80,16,16.4,18.2,432,True
+Web pública · Explicación del reparto,horizontal,Chrome HTTPS · 13 dic.,868,352,756,33.2,28,14,16,17.3,868,True
+Web pública · Explicación del reparto,vertical,Chrome HTTPS · 13 dic.,432,812,1035,50.5,44,14,16,18.2,432,True
+Web pública · El nido de los números,horizontal,Chrome HTTPS · 13 dic.,868,352,476,26.7,36,13.1,14.0,27.2,868,True
+Web pública · El nido de los números,vertical,Chrome HTTPS · 13 dic.,432,812,846,32.4,92,13.1,14.0,27.2,432,True
