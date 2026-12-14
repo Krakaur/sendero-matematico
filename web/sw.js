@@ -1,4 +1,4 @@
-const VERSION = "0.33.2";
+const VERSION = "0.33.3";
 const CACHE = `sendero-${VERSION}-aula-adaptable-c27-r23`;
 const FILES = [
   "./classroom-display.css", "./workshop-language.js", "./spanish-catalog.js", "./spanish-error.js", "./spanish-ui.js", "./spanish-scenes.js", "./assets/aula/naranja.webp",

@@ -236,7 +236,7 @@
 .dose-table caption {text-align:left;font-weight:600;padding:.45rem 0}
 @media(max-width:540px){.dose-bars li {grid-template-columns:minmax(0,1fr) auto}.dose-bars li>span:first-child {grid-column:1/-1}.dose-bars strong{font-size:.9rem}#aula-practice .aula-head{display:grid}#aula-practice select{max-width:100%}}
 
-@media screen and (max-width: 560px) {
+@media screen and (max-width: 780px) {
   .aula-table-wrap :is(.aula-roster, .aula-operations) { display: block; width: 100%; }
   .aula-table-wrap :is(.aula-roster, .aula-operations) thead {
     position: absolute;
@@ -268,4 +268,9 @@
     min-height: 44px; align-content: center; white-space: normal; overflow-wrap: anywhere;
   }
   .aula-table-wrap .aula-operations .band-chip small { font-size: .875rem; }
+}
+
+@media screen and (min-width: 781px) and (max-width: 1000px) {
+  .aula-roster .aula-actions { white-space: normal; }
+  .aula-roster .aula-actions button { max-width: 100%; margin-block: 2px; }
 }
