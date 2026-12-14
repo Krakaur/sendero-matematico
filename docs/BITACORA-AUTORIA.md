@@ -293,6 +293,10 @@ En el caso semanal de Nido, una segunda adquisición con el mismo identificador 
 
 El autor pidió suspender la intervención y hacer posible su reconstrucción aun si se pierde el equipo o la conversación. Al interrumpirse el ejercicio de primero, la última captura de la APK mostraba el reto 6 de 8 de Nido. El verificador sólo daba por terminada la preparación. Se separaron la edición distribuida, el código de laboratorio y la evidencia privada. El [corte de reconstrucción del 14 de diciembre de 2026](RECONSTRUCCION-TRL-20261214.md) enlaza las fuentes, el estado de las pruebas y los límites de lo observado para el expediente de la Secihti. La guía privada vincula los comprobantes con los archivos de origen, sus huellas y los pasos para recuperar la intervención.
 
+### 14 de diciembre de 2026 · Recuperación de la partida del Motorola [C][D]
+
+El autor pidió conservar el progreso de primero para evitar repetir el recorrido. El proceso de Sendero ya había terminado. El coordinador abrió el perfil protegido en la misma APK 0.33.4, sin red predeterminada, y exportó la copia protegida. El descifrado con los módulos de la distribución confirmó la identidad del perfil y la partida de Nido en el reto 6 de 8. Los cinco reactivos anteriores tenían respuesta correcta. El tercero requirió dos intentos. Río Sumas conservó doce aciertos y 226 360 ms. En Restas la pantalla había indicado 2/12 antes del cierre. El archivo conserva el uso en curso, sin duración consolidada ni el detalle de esas dos respuestas. Se preservó la diferencia para el cotejo. El coordinador no contestó reactivos ni sustituyó el dictamen del alumno. [Alcance de la recuperación](RECONSTRUCCION-TRL-20261214.md#ampliación-del-14-de-diciembre-de-2026)
+
 ## Mantenimiento
 
 Al cerrar cada sesión de trabajo se agrega una entrada con fecha, ciclo, decisiones del autor y fuente. Las citas se transcriben literalmente. Las propuestas de la herramienta que el autor no adoptó no se registran como decisiones suyas.

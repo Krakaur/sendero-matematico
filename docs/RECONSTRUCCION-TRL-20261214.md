@@ -45,3 +45,9 @@ Antes de restaurar, comparar las huellas del expediente privado con esta tabla. 
 | REANUDACION.md | `b497293008197ff2630868eaa0436c75dad77dd6bc62635c358ff185e0579f41` |
 | ACTA-RESTAURACION.json | `5fe3ffcd8cfbcf3243fffa352430216ff0c866b2c1d434c4016f08ed73a1bca3` |
 | ACUSE-REMOTO.json | `6c3614eef5edab5b6027d721491149bcd13347c44b7d68cf219542687c1a4dc2` |
+
+## Ampliación del 14 de diciembre de 2026
+
+Después del primer corte se recuperó el respaldo de origen del perfil de primero en el Motorola. Para reanudar, comprobar el perfil original antes de considerar repetir la actividad. La copia protege el progreso de Nido y el uso terminado de Río Sumas. En Río Restas quedó un uso abierto, sin tiempo consolidado. No se ha comprobado que pueda reanudarse en el marcador 2/12. La copia excluye la vinculación del aula. Los pasos de envío, lectura docente y descarga siguen abiertos. [Bitácora de la recuperación](BITACORA-AUTORIA.md)
+
+La ampliación privada contiene el archivo original y un volumen de 25 entradas verificadas, entre ellas el mismo archivo y sus comprobantes. Se conserva aparte para mantener intacto el primer inventario. El SHA-256 del inventario complementario es `cf99fa316a92bdf31bc3e7a368374840968fd819d7deb28e5f2bfdcc57a593d0`.
