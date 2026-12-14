@@ -235,3 +235,37 @@
 .dose-table thead th {position:sticky;top:0;background:#eff6f1}
 .dose-table caption {text-align:left;font-weight:600;padding:.45rem 0}
 @media(max-width:540px){.dose-bars li {grid-template-columns:minmax(0,1fr) auto}.dose-bars li>span:first-child {grid-column:1/-1}.dose-bars strong{font-size:.9rem}#aula-practice .aula-head{display:grid}#aula-practice select{max-width:100%}}
+
+@media screen and (max-width: 560px) {
+  .aula-table-wrap :is(.aula-roster, .aula-operations) { display: block; width: 100%; }
+  .aula-table-wrap :is(.aula-roster, .aula-operations) thead {
+    position: absolute;
+    width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .aula-table-wrap :is(.aula-roster, .aula-operations) tbody { display: grid; }
+  .aula-table-wrap :is(.aula-roster, .aula-operations) tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    border-bottom: 1px solid #c9dbd4; padding: 12px;
+  }
+  .aula-table-wrap :is(.aula-roster, .aula-operations) :is(td, th[scope="row"]) {
+    border: 0; padding: 0; min-width: 0; white-space: normal;
+  }
+  .aula-table-wrap .aula-roster td[data-label]::before,
+  .aula-table-wrap .aula-operations td[data-label]::before {
+    content: attr(data-label); display: block; color: #36564a;
+    font-size: .9rem; font-weight: 700; margin-bottom: 3px;
+  }
+  .aula-table-wrap .aula-roster :is(.aula-name,.aula-list) { width: 100%; min-width: 0; max-width: 100%; }
+  .aula-table-wrap .aula-roster .aula-actions {
+    display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1;
+  }
+  .aula-table-wrap .aula-actions :is(button,.aula-release) {
+    max-width: 100%; min-height: 44px; white-space: normal; overflow-wrap: anywhere;
+  }
+  .aula-table-wrap .aula-operations th[scope="row"] { grid-column: 1 / -1; }
+  .aula-table-wrap .aula-operations :is(.aula-cell, .band-chip) { width: 100%; min-width: 0; }
+  .aula-table-wrap .aula-operations .band-chip {
+    min-height: 44px; align-content: center; white-space: normal; overflow-wrap: anywhere;
+  }
+  .aula-table-wrap .aula-operations .band-chip small { font-size: .875rem; }
+}
