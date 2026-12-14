@@ -1,5 +1,5 @@
-const VERSION = "0.33.3";
-const CACHE = `sendero-${VERSION}-aula-adaptable-c27-r23`;
+const VERSION = "0.33.4";
+const CACHE = `sendero-${VERSION}-aula-adaptable-c27-r23.2`;
 const FILES = [
   "./classroom-display.css", "./workshop-language.js", "./spanish-catalog.js", "./spanish-error.js", "./spanish-ui.js", "./spanish-scenes.js", "./assets/aula/naranja.webp",
   "./assets/aula/frijol.webp", "./assets/aula/mango.webp", "./assets/aula/lapiz.webp", "./assets/aula/huevo.webp", "./assets/aula/planta.webp", "./assets/aula/silla.webp", "./assets/aula/maceta.webp", "./assets/aula/cesta.webp", "./assets/aula/estuche.webp", "./assets/aula/gallina.webp",

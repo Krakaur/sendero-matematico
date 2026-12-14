@@ -202,3 +202,9 @@ body.project-active .counted-objects i, .assigned-workshop .counted-objects i { 
   .packets-game > .packets-steps { margin: 0; }
   .packets-game > :is(.packets-task, .micro) { grid-column: 1 / -1; }
 }
+
+@media (max-width: 600px), (max-height: 450px) {
+  .project-game .project-top a[aria-label^="Pausar"],
+  .packets-game .packets-pause,
+  .game-top #pause { font-size: .875rem; }
+}

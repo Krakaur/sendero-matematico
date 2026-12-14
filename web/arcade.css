@@ -92,7 +92,7 @@ body.rio-playing .bottom-nav, body.rio-playing .research-links { display: none; 
 @keyframes rio-bob { 50% { transform: translateY(3px) rotate(-2deg); } }
 .underway .rio-boat .racer-paddle { animation: rio-paddle 1.05s ease-in-out infinite; animation-delay: calc(var(--lane) * -.23s); }
 @keyframes rio-paddle { 0%,100% { transform: rotate(-37deg); } 56% { transform: rotate(18deg); } }
-.rio-name { position: absolute; left: 6%; bottom: 2%; padding: 1px 9px; border-radius: 999px; font-size: clamp(.62rem, 1.2vw, .82rem); font-weight: 800; color: #173e35; background: var(--racer); box-shadow: 0 2px 0 #0003; white-space: nowrap; }
+.rio-name { position: absolute; left: 6%; bottom: 2%; padding: 1px 9px; border-radius: 999px; font-size: clamp(.875rem, 1.2vw, 1rem); line-height: 1.15; font-weight: 800; color: #173e35; background: var(--racer); box-shadow: 0 2px 0 #0003; white-space: nowrap; }
 .rio-wake { position: absolute; right: 78%; top: 66%; height: 18%; width: 46%; border-radius: 50%; opacity: .55; transform-origin: right center;
   background: linear-gradient(10deg, transparent 40%, #e1fff1 42% 52%, transparent 55%),
     linear-gradient(-12deg, transparent 42%, #c2fbf0 44% 52%, transparent 55%); }
