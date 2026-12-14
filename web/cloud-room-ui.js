@@ -73,7 +73,7 @@ export function patchCloudUI(root,{snapshot,message='',pending=null,connected=fa
   text(root,'#cloud-message',message||'Se muestran los avances confirmados.');
   if(snapshot)text(root,'#cloud-clock',(snapshot.elapsedMs/1000).toFixed(1));
   const action=pending?.action?.type;
-  const pendingText=pending?(action==='answer'?'Respuesta pendiente de confirmación del servidor.':'Acción pendiente de confirmación del servidor.')+(connected?' Espera antes de intentar otra acción.':' La conexión está detenida; reconecta para recuperar el acuse.'):'';
+  const pendingText=pending?(action==='answer'?'Respuesta pendiente de confirmación del servidor.':'Acción pendiente de confirmación del servidor.')+(connected?' Espera antes de intentar otra acción.':' La conexión está en pausa. Vuelve a conectarte para saber si el aula recibió tu acción.'):'';
   text(root,'#cloud-pending',pendingText);
   const pendingEl=root.querySelector('#cloud-pending');if(pendingEl)pendingEl.hidden=!pending;
   const console=root.querySelector('[data-cloud-question]');if(console)console.setAttribute('aria-busy',pending?'true':'false');

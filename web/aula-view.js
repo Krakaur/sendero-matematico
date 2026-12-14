@@ -1,3 +1,4 @@
+import {spanishError} from './spanish-error.js';
 import {bindTeacherHistory, hasHistory} from './teacher-history.js';
 import {drawingCard} from './personal-card.js';
 // Panel docente separado del juego: Grupo, Tareas y Resultados.
@@ -131,7 +132,7 @@ function grupoHTML(state) {
     const card = state.joinCards?.[s.id];
     const status = s.server ? (s.pending ? '<span class="aula-pill pending">Aún no entra</span>' : '<span class="aula-pill ok">Ya entró</span>')
       : s.pending ? `<span class="aula-pill pending">Pendiente</span>${card ? '' : ' <span class="micro">código no guardado aquí</span>'}` : s.profile ? '<span class="aula-pill ok">Unido</span>' : '<span class="aula-pill">Invitación por archivo</span>';
-    const nameCell = s.server ? (s.code ? `<input class="aula-name" maxlength="40" value="${esc(s.label.name)}" placeholder="Nombre (sólo aquí)" data-group-name="${esc(s.list)}" aria-label="Nombre del número ${esc(s.list)}, sólo en este dispositivo">` : `<strong>${esc(s.label.name)}</strong>`) : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
+    const nameCell = s.server ? (s.code ? `<input class="aula-name" maxlength="40" value="${esc(s.label.name)}" placeholder="Nombre (sólo aquí)" data-group-name="${esc(s.list)}" aria-label="Nombre del estudiante con el número de lista ${esc(s.list)}, sólo en este dispositivo">` : `<strong>${esc(s.label.name)}</strong>`) : `<input class="aula-name" maxlength="40" value="${esc(s.label?.name || '')}" placeholder="${s.profile ? 'Perfil ' + esc(s.profile.slice(0, 6)) : 'Sin nombre'}" data-roster-name="${esc(s.id)}" aria-label="Nombre o alias">`;
     const listCell = s.server ? (s.list ?? '') : `<input class="aula-list" type="number" min="1" max="999" value="${s.list ?? ''}" data-roster-list="${esc(s.id)}" aria-label="Número de lista">`;
     const actions = `${s.server && state.classroom?.capabilities?.includes('personal-cards-v1') ? `<button type="button" class="secondary" data-issue-card="${esc(s.id)}">Tarjeta personal${s.profile ? ' para otro dispositivo' : ''}</button>` : ''}${s.server && !s.pending ? (view.releasing === s.id ? `<span class="aula-release" role="group" aria-label="¿Por qué liberas el número ${esc(s.list)}?"><strong>¿Por qué?</strong><button type="button" class="soft-button" data-release-reason="same_child">Es la misma persona, cambió de dispositivo</button><button type="button" class="soft-button" data-release-reason="other_child">Lo eligió otra persona por error</button><button type="button" class="soft-button" data-release-reason="cancel">Cancelar</button></span>` : `<button type="button" class="soft-button" data-seat-release="${esc(s.id)}">Liberar número</button>`) : ''}${card && (s.pending || card.person) ? `<button type="button" class="soft-button" data-print-one="${esc(s.id)}">Tarjeta</button>` : ''}<button type="button" class="soft-button danger" data-roster-revoke="${esc(s.id)}">Quitar</button>`;
     return `<tr><td>${listCell}</td><td>${nameCell}</td><td>${status}${card?.person ? `<div>${drawingCard(card.drawing)} <strong>${esc(formatJoinCode(card.code))}</strong></div>` : ''}</td><td class="aula-actions">${actions}</td></tr>`;
@@ -167,7 +168,7 @@ function readingGuideHTML(state) {
   return `<details class="aula-guide" ${view.guideOpen === false ? '' : 'open'}><summary>Cómo leer estos datos</summary><div class="aula-guide-body">
   <p><strong>Qué se cuenta.</strong> Cada reto de cálculo que llegó al estudiante, ya sea en una partida (práctica guiada o carrera) o en Río rápido. Los talleres y problemas de razonamiento no entran en este mapa.</p>
   <p><strong>Precisión</strong> es el porcentaje de retos acertados en el primer intento. En Río rápido cuenta cada operación que el estudiante intentó. Si termina el tiempo con una operación nueva todavía sin respuesta, queda fuera del cálculo. Las rondas antiguas pueden incluir omisiones registradas que sí cuentan como desaciertos.</p>
-  <p><strong>Ritmo</strong> es cuántos aciertos por minuto lograría el estudiante con su tiempo típico (mediana) de respuesta en aciertos a la primera, sin pistas ni interrupciones. Depende del dispositivo y de si responde con teclado o con toques.</p>
+  <p><strong>Ritmo</strong> se calcula dividiendo 60 segundos entre la mediana de los tiempos válidos de los aciertos al primer intento. Por ejemplo, una mediana de 3 segundos corresponde a un ritmo estimado de 20 aciertos por minuto. Depende del dispositivo y de si responde con teclado o con toques.</p>
   <ul class="aula-legend">
    <li><span class="band band-fluido"></span><strong>${BANDS.fluido.name}</strong>: precisión de ${THRESHOLDS.accurate}% o más y ritmo igual o mayor al de referencia (${ref} por minuto, unos ${Math.round(60 / ref)} segundos por acierto).</li>
    <li><span class="band band-seguro"></span><strong>${BANDS.seguro.name}</strong>: precisión de ${THRESHOLDS.accurate}% o más con un ritmo menor. Sabe los hechos; aún los calcula.</li>
@@ -175,7 +176,7 @@ function readingGuideHTML(state) {
    <li><span class="band band-revisar"></span><strong>${BANDS.revisar.name}</strong>: precisión menor a ${THRESHOLDS.practicing}%.</li>
    <li><span class="band band-sin"></span><strong>${BANDS.sin.name}</strong>: menos de ${THRESHOLDS.minItems} retos en esa operación (en el mapa por hecho, menos de ${THRESHOLDS.minFact} intentos).</li>
   </ul>
-  <form class="aula-reference" id="aula-reference"><label>Ritmo de referencia del grupo <input name="rate" type="number" min="${REFERENCE_LIMITS.min}" max="${REFERENCE_LIMITS.max}" step="0.5" value="${ref}" inputmode="decimal"> aciertos por minuto</label><button class="soft-button">Aplicar</button><span class="micro">Valor inicial: ${THRESHOLDS.referenceRate} por minuto, línea base del nivel más básico (unos 20 s por respuesta en aritmética simple). Súbalo cuando el grupo lo supere. Sólo cambia esta lectura; no cambia el juego.</span></form>
+  <form class="aula-reference" id="aula-reference"><label>Ritmo de referencia del grupo <input name="rate" type="number" min="${REFERENCE_LIMITS.min}" max="${REFERENCE_LIMITS.max}" step="0.5" value="${ref}" inputmode="decimal"> aciertos por minuto</label><button class="soft-button">Aplicar</button><span class="micro">Valor inicial: ${THRESHOLDS.referenceRate} por minuto, línea base del nivel más básico (unos 20 s por respuesta en aritmética simple). Súbelo cuando el grupo lo supere. Sólo cambia esta lectura; no cambia el juego.</span></form>
   <p><strong>Límites.</strong> Son indicadores de práctica, no calificaciones ni diagnósticos. Pocos datos pueden cambiar mucho la banda; la carrera añade presión de tiempo que algunos estudiantes resienten. Úsalos para decidir qué practicar, junto con lo que observas en clase.</p></div></details>`;
 }
 
@@ -258,7 +259,7 @@ function resultadosHTML(state) {
     if (!c) return '<td class="heat-empty"></td>';
     const tip = `${a} ${symbol} ${b}: ${c.first} de ${c.n} a la primera${c.medianMs ? ' · ' + (c.medianMs / 1000).toFixed(1) + ' s' : ''}`;
     return `<td class="band-${c.band}" title="${esc(tip)}"><span class="sr-only">${esc(tip)}</span>${c.n}</td>`;
-  }).join('')}</tr>`).join('')}</tbody></table></div><p class="micro">Cada celda muestra cuántas veces apareció el hecho; el color sigue las mismas bandas. Pasa el cursor o toca para ver el detalle.</p>` : '<p>No hay intentos de esta operación en el alcance elegido.</p>';
+  }).join('')}</tr>`).join('')}</tbody></table></div><p class="micro">Cada celda muestra cuántas veces apareció el hecho; el color sigue las mismas bandas. Pasa el cursor o toca para ver el detalle.</p>` : '<p>No hay intentos de esta operación con los filtros que elegiste.</p>';
   const hardest = grid.hardest.length ? `<div class="aula-hardest"><h4>Hechos para repasar primero</h4>${grid.hardest.map((h) => {const [a, b] = h.key.split(','); return `<span class="band-chip band-${h.band}"><strong>${a} ${symbol} ${b}</strong><small>${h.first}/${h.n}${h.medianMs ? ' · ' + (h.medianMs / 1000).toFixed(1) + ' s' : ''}</small></span>`;}).join('')}</div>` : '';
   const totals = summarizeItems(groupItems);
   const retos = groupRecords(state.teacherRetos);
@@ -280,7 +281,7 @@ function retoOptionsHTML(state) {
   if (!link?.capabilities?.includes('reto-options-v1')) return '';
   const o = link.retoOptions || null, shown = o || {clock: true, feedback: 'signal'};
   const radio = (name, value, label, current) => `<label class="aula-radio"><input type="radio" name="${name}" value="${value}" ${String(current) === String(value) ? 'checked' : ''}><span>${label}</span></label>`;
-  const now = o ? `Ahora: <strong>${o.clock ? 'dos minutos' : `sin reloj (${RETO_ITEMS_FREE} retos)`} · ${RETO_FEEDBACK_NAMES[o.feedback].toLowerCase()}</strong>, para todo el grupo.` : 'Ahora: <strong>cada dispositivo elige</strong> (por omisión, dos minutos y señal breve).';
+  const now = o ? `Ahora: <strong>${o.clock ? 'dos minutos' : `sin reloj (${RETO_ITEMS_FREE} retos)`} · ${RETO_FEEDBACK_NAMES[o.feedback].toLowerCase()}</strong>, para todo el grupo.` : 'Ahora: <strong>cada dispositivo elige</strong> (con la configuración inicial, dos minutos y una señal breve).';
   return `<section class="aula-card" id="aula-reto-options"><h2>Reto de la semana: opciones del grupo</h2><p>${now}</p>
   <form id="reto-options-form" class="aula-form">
     <fieldset><legend>¿Quién elige el reloj y la corrección?</legend>${radio('who', 'group', 'Yo, para todo el grupo', o ? 'group' : 'device')}${radio('who', 'device', 'Cada familia, en su dispositivo', o ? 'group' : 'device')}</fieldset>
@@ -653,6 +654,6 @@ export function bindAula(root, initial, ctx) {
       ctx.save();
       alert(`Se importaron ${added} rondas nuevas.`);
       ctx.rerender();
-    } catch (error) {alert('No se pudo importar: ' + error.message);}
+    } catch (error) {alert('No se pudo importar: ' + spanishError(error));}
   });
 }

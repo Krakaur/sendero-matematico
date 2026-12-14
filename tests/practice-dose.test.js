@@ -74,7 +74,7 @@ test('El docente distingue 75 y 15 respuestas por minuto y la distancia temporal
   const single=view([first]);
   assert.equal((single.match(/<circle /g)||[]).length,1);
   assert.doesNotMatch(single,/<path d=/);
-  assert.match(view([{...first,activeMs:0}]),/Faltan fecha/);
+  assert.match(view([{...first,activeMs:0}]),/la fecha, el número de respuestas y el tiempo activo/);
   assert.equal(roundRate({...first,attempts:null}),null);
   const project={...first,game:'taller',mode:'all',attempts:16};
   assert.equal(roundRate(project),75);assert.match(view([project]),/Retos trabajados por minuto activo/);

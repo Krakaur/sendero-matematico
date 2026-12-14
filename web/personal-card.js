@@ -18,5 +18,5 @@ export function chooserHTML(storage,active,locked=false) {
   const cards=localCards(storage);
   if(!cards.length)return '';
   const buttons=cards.map(({profile,card})=>`<button type="button" class="secondary" data-choose-card="${encodeURIComponent(profile.id)}" aria-pressed="${!locked && active?.id===profile.id}">${drawingCard(card.drawing)} · Nº ${Number(card.list)}</button>`).join('');
-  return `<section class="panel" aria-label="Tarjetas de este dispositivo"><h2>¿Quién va a jugar?</h2><p>Elige el dibujo de tu tarjeta.</p><div class="button-row">${buttons}<button class="soft-button" type="button" id="other-personal-card">Soy otro jugador</button></div><p role="status" id="personal-card-status"></p></section>`;
+  return `<section class="panel player-picker" aria-label="Tarjetas de este dispositivo"><h2>¿Quién va a jugar?</h2><p>Elige el dibujo de tu tarjeta.</p><div class="button-row">${buttons}<button class="soft-button" type="button" id="other-personal-card">Soy otro jugador</button></div><p role="status" id="personal-card-status"></p></section>`;
 }

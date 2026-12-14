@@ -54,7 +54,7 @@ export function retoEntryHTML(state) {
   const previous = retoPrevious(state?.retos, retoSeriesKey(settings.level, settings));
   const line = done ? `Ya lo hiciste esta semana${done.counted ? `: ${markLabel(done)}` : ''}. El siguiente llega el lunes.`
     : previous ? `La vez anterior: ${markLabel(previous)}. ¿Lo superas?`
-      : settings.clock ? 'Dos minutos para ver cuánto sabes. Compites contigo.' : 'Veinticuatro retos, a tu ritmo. Compites contigo.';
+      : settings.clock ? 'Tienes dos minutos. Al terminar verás cuántas preguntas acertaste.' : 'Veinticuatro retos, a tu ritmo. Compites contigo.';
   return `<section class="reto-entry" aria-labelledby="reto-entry-title"><div class="reto-entry-badge" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="35" r="22" fill="#fff8e6" stroke="#7a4a12" stroke-width="4"/><path d="M32 35V22M32 35l9 6" stroke="#7a4a12" stroke-width="4" stroke-linecap="round"/><rect x="26" y="5" width="12" height="7" rx="2" fill="#7a4a12"/></svg></div><div class="reto-entry-copy"><span class="eyebrow">CADA SEMANA</span><h2 id="reto-entry-title">Reto de la semana</h2><p>${esc(line)}</p></div><a class="reto-entry-go" href="#reto">${done ? 'Ver mi reto' : '¡Al reto!'} <span aria-hidden="true">↗</span></a></section>`;
 }
 
@@ -72,10 +72,10 @@ function setupHTML(state) {
   return `<section class="reto-screen reto-setup" aria-labelledby="reto-title">
   <div class="reto-setup-card">
     <span class="reto-kicker">Reto de la semana · semana ${week}</span>
-    <h1 id="reto-title">${s.clock ? '¿Cuántos puedes en dos minutos?' : 'Veinticuatro retos, a tu ritmo'}</h1>
+    <h1 id="reto-title">${s.clock ? '¿Cuántas preguntas puedes responder en dos minutos?' : 'Veinticuatro retos, a tu ritmo'}</h1>
     <p class="reto-lead">Contar, qué número sigue, cuál es mayor… Como en «El nido de los números». Escribe el número con el teclado o toca el correcto.</p>
-    <div class="reto-mark-line">${previous ? `<span>La vez anterior</span><strong>${esc(markLabel(previous))}</strong><small>Hoy compites contra ese resultado.</small>` : '<span>Tu primer reto con estas opciones</span><strong>Cualquier resultado cuenta</strong><small>Será tu marca para la próxima vez.</small>'}</div>
-    ${done ? `<p class="reto-week-done" role="note">Ya hiciste el reto de esta semana. Puedes jugarlo otra vez, pero no cambia tu marca. El siguiente llega el lunes.</p>` : ''}
+    <div class="reto-mark-line">${previous ? `<span>La vez anterior</span><strong>${esc(markLabel(previous))}</strong><small>Hoy compites contra ese resultado.</small>` : '<span>Tu primer reto con estas opciones</span><strong>Este será tu primer intento</strong><small>Al terminar verás si cuenta como tu marca.</small>'}</div>
+    ${done ? `<p class="reto-week-done" role="note">Ya hiciste el reto de esta semana. Si vuelves a jugar, será para practicar. Se conserva el resultado de tu primer intento de esta semana. El siguiente llega el lunes.</p>` : ''}
     <p class="reto-steps">Primero, tres de práctica que no cuentan.</p>
     <button type="button" class="reto-go" id="reto-start">${done ? 'Jugar otra vez' : '¡Empezar!'}</button>
     <a class="reto-quiet" href="#explorar">Volver</a>
@@ -88,7 +88,7 @@ function setupHTML(state) {
         <fieldset ${s.group ? 'disabled' : ''}><legend>Corrección</legend>${radios('feedback', Object.entries(FEEDBACK_NAMES), s.feedback)}</fieldset>
       </form>
       ${placementHTML(state)}
-      <p class="micro">Por omisión: nivel 1, reloj de dos minutos y señal breve. Cambiar una opción abre una serie nueva: el reto ya no se compara con los anteriores. Se permite el botón Escuchar o que una persona adulta lea en voz alta; no se permiten pistas, ayuda de otra persona ni objetos para contar. Matriz reto-numero-1.</p>
+      <p class="micro">El reto empieza en el nivel 1, con un reloj de dos minutos y una señal breve. Si cambias una opción, los nuevos resultados se compararán sólo con los de esa misma configuración. Se permite el botón Escuchar o que una persona adulta lea en voz alta; no se permiten pistas, ayuda de otra persona ni objetos para contar. Matriz reto-numero-1.</p>
     </details>
   </div>
 </section>`;
@@ -100,7 +100,7 @@ function placementHTML(state) {
   const p = retoPlacementState(state.retos);
   const detail = Object.entries(p.correct).map(([level, n]) => `nivel ${level}: ${n} de ${RETO_ITEMS_FREE}`).join(' · ');
   const status = p.decided ? `Nivel encontrado: <strong>nivel ${p.level}</strong> (${detail}).`
-    : p.started ? `Va en el nivel ${p.level} (${detail}).` : `${RETO_ITEMS_FREE} retos sin reloj por nivel, empezando en el nivel 1. Con ${RETO_PLACEMENT_CUT} aciertos o más se pasa al nivel siguiente.`;
+    : p.started ? `Está en el nivel ${p.level} (${detail}).` : `${RETO_ITEMS_FREE} retos sin reloj por nivel, empezando en el nivel 1. Con ${RETO_PLACEMENT_CUT} aciertos o más se pasa al nivel siguiente.`;
   return `<fieldset class="reto-placement"><legend>Buscar el nivel (opcional)</legend><p>${status}</p>${p.decided ? '' : `<button type="button" class="reto-secondary" id="reto-placement-start">${p.started ? `Seguir con el nivel ${p.level}` : 'Empezar la prueba de nivel'}</button>`}</fieldset>`;
 }
 
@@ -157,7 +157,7 @@ function resultsHTML(record, state) {
     <h1 id="reto-results-title" tabindex="-1">${title}</h1>
     <div class="reto-stats">
       <div><strong>${sc.correct}</strong><span>Aciertos</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
-      <div><strong>${rate(sc.ritmo.value)}</strong><span>Aciertos por minuto</span><small>${legacyTimed(record) ? 'según el tiempo transcurrido (histórico)' : record.config.clock ? 'en los dos minutos' : 'contando el tiempo de responder'}</small></div>
+      <div><strong>${rate(sc.ritmo.value)}</strong><span>Aciertos por minuto</span><small>${legacyTimed(record) ? 'según el tiempo transcurrido en esta partida (cálculo anterior)' : record.config.clock ? 'en los dos minutos' : 'contando el tiempo de responder'}</small></div>
       <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>Precisión</span><small>bien a la primera</small></div>
     </div>
     <p class="reto-compare">${esc(note)}</p>
@@ -173,7 +173,7 @@ export function retoHistoryHTML(state) {
   const list = (state?.retos || []).slice(-8).reverse();
   if (!list.length) return '';
   const status = {completa: 'completo', interrumpida: 'con pausas', incompleta: 'incompleto', abandonada: 'sin terminar'};
-  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? 'Prueba de nivel' : `Semana ${r.week}`} · nivel ${r.level} · ${legacyTimed(r) ? 'con reloj, tiempo transcurrido (histórico)' : r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.purpose === 'colocacion' ? 'prueba de nivel' : r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span>${deliveryControlHTML(state, 'retos', r)}</div>`).join('')}<button class="secondary" id="export-use">Exportar retos y uso JSON</button><p class="micro">El archivo lleva tus retos de la semana y el registro de partidas empezadas, terminadas o no, con datos técnicos generales del dispositivo. No lleva tu nombre.</p></section>`;
+  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? 'Prueba de nivel' : `Semana ${r.week}`} · nivel ${r.level} · ${legacyTimed(r) ? 'con reloj y tiempo transcurrido (cálculo anterior)' : r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.purpose === 'colocacion' ? 'prueba de nivel' : r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span>${deliveryControlHTML(state, 'retos', r)}</div>`).join('')}<button class="secondary" id="export-use">Exportar retos y uso JSON</button><p class="micro">El archivo lleva tus retos de la semana y el registro de partidas empezadas, terminadas o no, con datos técnicos generales del dispositivo. No lleva tu nombre.</p></section>`;
 }
 
 // ── Partida ──────────────────────────────────────────────────────────────────────────────────────────
@@ -533,7 +533,7 @@ function finish() {
   document.body.classList.remove('reto-running');
   bindResults(live.root, ctx);
   window.scrollTo(0, 0);
-  ctx.announce?.(`Reto terminado: ${record.score.correct} aciertos.`);
+  ctx.announce?.(`Reto terminado: ${plural(record.score.correct, 'acierto', 'aciertos')}.`);
   live = null;
 }
 

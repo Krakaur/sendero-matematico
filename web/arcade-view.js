@@ -92,7 +92,7 @@ function stageHTML(round, alias) {
     <div class="rio-hud">
       <button type="button" class="rio-exit" id="rio-exit" aria-label="Salir de la ronda">✕</button>
       <button type="button" class="rio-exit" id="rio-sound">♪</button>
-      <div class="rio-clock" id="rio-clock" role="timer" aria-label="Tiempo"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rio-clock-track"/><circle cx="22" cy="22" r="19" class="rio-clock-fill" id="rio-clock-fill"/></svg><strong id="rio-clock-text">60</strong></div>
+      <div class="rio-clock" id="rio-clock" role="${round.kind === 'tiempo' ? 'timer' : 'group'}" aria-label="${round.kind === 'tiempo' ? 'Tiempo restante en segundos' : 'Avance hacia la meta en tramos'}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rio-clock-track"/><circle cx="22" cy="22" r="19" class="rio-clock-fill" id="rio-clock-fill"/></svg><strong id="rio-clock-text">${round.kind === 'tiempo' ? round.seconds : `0/${round.target}`}</strong></div>
       <div class="rio-streak" id="rio-streak" aria-hidden="true"></div>
       <div class="rio-track" aria-hidden="true"><div class="rio-track-line"></div><span class="rio-track-flag">🏁</span>${[3, 2, 1, 0].map((i) => `<span class="rio-track-dot ${i === 0 ? 'me' : ''}" data-dot="${i}" style="--racer:${RACER_COLORS[i]}"></span>`).join('')}</div>
       <div class="rio-rank" id="rio-rank" aria-live="polite"><strong>–</strong></div>
@@ -120,7 +120,7 @@ function resultsHTML(round, alias) {
   </div>
   ${review.length ? `<div class="rio-review"><h3>Para repasar</h3><div>${review.map((q) => `<span class="${q.missed && !q.done ? 'missed' : 'fixed'}">${q.a} ${SYMBOL[round.trail]} ${q.b} = <strong>${q.answer}</strong></span>`).join('')}</div></div>` : ''}
   <div class="rio-results-actions"><button type="button" class="rio-go" id="rio-again">Otra ronda</button><button type="button" class="rio-secondary" id="rio-change">Cambiar camino</button><a class="rio-quiet-link" href="#explorar">Salir</a></div>
-  <p class="rio-footnote">«A la primera» cuenta los retos acertados sin error entre todos los que llegaron hasta ti.</p>
+  <p class="rio-footnote">«A la primera» indica qué porcentaje de las preguntas que respondiste acertaste en el primer intento.</p>
 </div>`;
 }
 
@@ -297,6 +297,7 @@ function showQuestion() {
 
 function choose(value) {
   if (!live || !live.running || live.revealing || !Number.isInteger(value)) return;
+  const previousScore = live.round.score;
   const result = answerRound(live.round, value);
   if (!result) return;
   const buoy = live.buoys.find((b) => Number(b.dataset.value) === value);
@@ -312,6 +313,10 @@ function choose(value) {
     void live.plate.offsetWidth;
     live.plate.classList.add('shake');
     stroke(0, true);
+    if (live.round.score < previousScore) {
+      live.shown[0] = Math.min(live.shown[0], playerDistance(live.round) + .18);
+      if (!reduced) floatText(live.fx, bx, by - 30, '−1', 'rio-minus');
+    }
     live.streak = 0;
     live.ctx.sound('error');
     const right = live.buoys.find((b) => Number(b.dataset.value) === result.question.answer);
@@ -371,7 +376,7 @@ function end() {
   ctx.save();
   ctx.sync?.();
   ctx.river?.(false);
-  ctx.sound('finish');
+  ctx.sound(round.result.rank === 1 ? 'victory' : 'finish');
   const panel = document.createElement('div');
   panel.innerHTML = resultsHTML(round, ctx.alias);
   live.stage.append(panel.firstElementChild);
@@ -386,7 +391,7 @@ function end() {
   const actions = [...live.root.querySelectorAll('.rio-results-actions button')];
   actions.forEach((b) => {b.disabled = true;});
   setTimeout(() => {actions.forEach((b) => {b.disabled = false;}); if (live) again.focus({preventScroll: true});}, 900);
-  live.say.textContent = `${round.result.rank}.º lugar. ${round.result.solved} aciertos.`;
+  live.say.textContent = `${round.result.rank}.º lugar. ${round.result.solved} ${round.result.solved === 1 ? 'acierto' : 'aciertos'}.`;
 }
 
 function draw(now) {

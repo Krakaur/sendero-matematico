@@ -5,7 +5,7 @@ import {assignmentSnapshot,validateAssignedSession,equivalent,sessionKey} from '
 import {validEnrollment} from './enrollment.js';
 import { validBankQuestion } from "./bank.js";
 import {makeBasesQuestion, validBasesQuestion} from "./bases.js";
-export const VERSION = "0.33.0";
+export const VERSION = "0.33.1";
 export const SCHEMA = "sendero.report.v3";
 export const TRAILS = {
   // C26: estudio del número de primer grado. Va primero porque es la base de
@@ -73,7 +73,7 @@ export function operate(trail, a, b) {
 export const operandLimit = (trail) => (trail === "division" || trail === "bases" ? 100 : trail === "razonar" ? 2500 : 50);
 Object.assign(TRAILS, {
   tablas20: {name:"Tablas hasta el 20",short:"Tablas ampliadas",symbol:"×",color:"orange",description:"Practica y repasa productos del 1 al 20. Ampliación opcional.",skill:"Fluidez de cálculo"},
-  razonar: {name:"Problemas para pensar",short:"Razonamiento",symbol:"?",color:"blue",description:"Lee la situación, piensa qué te pide y elige. Sin reloj y con música.",skill:"Problemas y representaciones"}
+  razonar: {name:"Problemas para pensar",short:"Razonamiento",symbol:"?",color:"blue",description:"Lee la situación, piensa qué te pide y elige. Juegas sin reloj y puedes encender la música.",skill:"Problemas y representaciones"}
 });
 export function uid() {
   return crypto.randomUUID();

@@ -47,7 +47,7 @@ test('C8 task form and teacher report preserve construction units and reasoning 
   const t=taskFromForm(f,{classId:'c8-local',tasks:[]},()=>project);validateTasks([t]);assert.deepEqual(t.parameters,{project,level:4,variant:2});
   const s=completeWorkshop(t,profiles[0],1);s.workshop.note='<img src=x onerror=alert(1)>';
   const html=assignmentReportHTML({teacher:[s],classroom:{tasks:[t]},teacherConfirmations:{[sessionKey(s)]:{classId:t.classId,profile:s.profile,source:'server-read',confirmedAt:s.completedAt}}},true);
-  assert(html.includes('1/1 perfiles'));assert(html.includes('construcciones requeridas'));assert(html.includes('aún no cumple'));assert(html.includes('&lt;img'));assert(!html.includes('<img src=x'));assert(!html.includes('0/0'));assert(!html.includes('undefined'));
+  assert(html.includes('1/1 perfiles'));assert(html.includes('retos requeridos'));assert(html.includes('aún no cumple'));assert(html.includes('&lt;img'));assert(!html.includes('<img src=x'));assert(!html.includes('0/0'));assert(!html.includes('undefined'));
  }
  for(const t of reasoningTasks()){validateTasks([t]);for(let i=0;i<4;i++){const s=completeReasoning(t,profiles[i],i);validateReport(report(s));assert.equal(s.questions.length,4);assert.equal(new Set(s.questions.map(q=>q.options.indexOf(q.answer))).size,4);const f=new FormData();for(const [k,v]of Object.entries({title:t.title,content:`reasoning-${t.parameters.family}`,expandedLevel:String(t.parameters.level),variant:String(t.parameters.variant),recipient:profiles[i]}))f.append(k,v);validateTasks([taskFromForm(f,{classId:'c8-local',tasks:[]},()=>t.id)]);}}
 });
@@ -102,7 +102,7 @@ test('C8 imported or restored workshops remain readable without a catalog and do
  const student=validateSnapshot({profile:{id:s.profile,name:'Perfil C8',role:'student'},state:{profile:s.profile,current:null,sessions:[s],teacher:[],adaptive:{},classroom:{tasks:[task('balance')]}}}).state;
  assert.equal(student.classroom,undefined);
  for(const [state,teacher]of [[imported,true],[student,false]]){
-  const html=assignmentReportHTML(state,teacher);assert(html.includes('Intentos fuera del catálogo disponible'));assert(html.includes('Catálogo y destinatario no verificados'));assert(html.includes(s.workshop.content.initial.prompt));assert(html.includes(s.workshop.content.probe.prompt));assert(html.includes('Comprobación 1'));assert(html.includes('NOTA PROPIA CONSERVADA'));assert(html.includes('Construcción posterior'));
+  const html=assignmentReportHTML(state,teacher);assert(html.includes('Intentos fuera del catálogo disponible'));assert(html.includes('Catálogo y destinatario no verificados'));assert(html.includes(s.workshop.content.initial.prompt));assert(html.includes(s.workshop.content.probe.prompt));assert(html.includes('Comprobación 1'));assert(html.includes('NOTA PROPIA CONSERVADA'));assert(html.includes('Respuesta al segundo reto'));
   assert(!html.includes('0/0'));assert(!html.includes('perfiles con informe recibido'));assert(!html.includes('acuse del servidor de esta entrega'));
   if(teacher)assert(html.includes('archivo importado; identidad y catálogo no verificados'));else assert(html.includes('Sin acuse en este dispositivo.'));
  }
@@ -164,20 +164,20 @@ test('C8 all configurations retain bounded 20-choice histories and 66-event maxi
 });
 
 test('C8 student review keeps delivery and optional note before a closed, complete evidence drawer',()=>{
- const marker='<details class="student-workshop-details"><summary>Ver mis construcciones y elecciones</summary>';
+ const marker='<details class="student-workshop-details"><summary>Ver mis respuestas y explicaciones</summary>';
  for(let trajectory=0;trajectory<4;trajectory++){
   const s=completeWorkshop(task('balance'),profiles[trajectory],trajectory);s.workshop.note='<nota propia>';
   const evidence=workshopEvidenceHTML(s),review=assignedWorkshopHTML(s),finished=assignedWorkshopFinishedHTML(s,true);
   for(const html of [review,finished]){
    const boundary=html.indexOf(marker);assert(boundary>0);assert(html.includes(marker+evidence+'</details>'));
    const visibleBeforeDetails=html.slice(0,boundary);assert(!visibleBeforeDetails.includes('Interacción 5'));assert(!visibleBeforeDetails.includes('denominadores'));assert(!visibleBeforeDetails.includes('transferencia independiente'));
-   assert(visibleBeforeDetails.includes('Has comprobado dos construcciones y elegido una explicación.'));assert(visibleBeforeDetails.includes('Primera construcción:'));assert(visibleBeforeDetails.includes('Segunda construcción:'));assert(visibleBeforeDetails.includes('Última explicación:'));
-   assert(html.includes('Orden de acciones registradas'));assert(html.includes('Construcción posterior'));assert(html.includes('&lt;nota propia&gt;'));assert(!html.includes('<nota propia>'));
+   assert(visibleBeforeDetails.includes('Has comprobado dos respuestas y elegido una explicación.'));assert(visibleBeforeDetails.includes('Primera respuesta:'));assert(visibleBeforeDetails.includes('Segunda respuesta:'));assert(visibleBeforeDetails.includes('Última explicación:'));
+   assert(html.includes('Orden de acciones registradas'));assert(html.includes('Respuesta al segundo reto'));assert(html.includes('&lt;nota propia&gt;'));assert(!html.includes('<nota propia>'));
   }
   const noteStart=review.indexOf('<div class="project-discovery">'),noteEnd=review.indexOf('</div>',noteStart),textarea=review.indexOf('<textarea id="assigned-workshop-note"');
   assert(noteStart>0&&textarea>noteStart&&textarea<noteEnd);assert(review.includes('<label for="assigned-workshop-note">'));
   assert(noteEnd<review.indexOf('data-assigned-finish'));assert(review.indexOf('data-assigned-finish')<review.indexOf(marker));assert(review.includes('Escribir esta nota es opcional.'));
-  assert(finished.indexOf('href="#progreso"')<finished.indexOf(marker));assert(!finished.includes('data-assigned-finish'));assert(finished.includes('puedes ver si tu docente la recibió'));
+  assert(finished.indexOf('href="#progreso"')<finished.indexOf(marker));assert(!finished.includes('data-assigned-finish'));assert(finished.includes('puedes ver si el aula recibió tu tarea'));
   const unsaved=assignedWorkshopFinishedHTML(s,false);assert(unsaved.includes('No pudimos confirmar el guardado'));assert(!unsaved.includes('Tu tarea está guardada'));
  }
 });

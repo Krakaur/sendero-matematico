@@ -1,3 +1,4 @@
+import {spanishError} from './spanish-error.js';
 import { profileList, profileKey, loginProfile } from "./profiles.js";
 import { normalizeEnrollment, escapeHTML as esc } from "./enrollment.js";
 import {
@@ -61,7 +62,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
     } catch {
       message = "No se pudo leer la lista de perfiles.";
     }
-    return `<section class="room-profile-panel"><h2>Guardar mi participación</h2><p>Elige un perfil local o juega como invitado. Tu alias y tus datos escolares no se muestran a tus compañeros. En una sala por enlace se usa solo el primer perfil; las demás plazas son para compartir esta pantalla.</p><div class="room-profile-grid">${Array.from(
+    return `<section class="room-profile-panel"><h2>Guardar mi participación</h2><p>Elige un perfil local o juega como invitado. Tu alias y tus datos escolares no se muestran a tus compañeros. Si comparten esta pantalla, cada persona puede elegir un perfil. Si juegan por enlace, en este dispositivo se usa sólo el primer perfil.</p><div class="room-profile-grid">${Array.from(
       { length: count },
       (_, i) => i,
     )
@@ -86,7 +87,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
       try {
         await selectProfile(seat, id, f.get("password"));
       } catch (error) {
-        message = error.message;
+        message = spanishError(error);
       } finally {
         onChange();
       }
@@ -94,7 +95,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
   }
   async function selectProfile(seat, id, password) {
     if (!Number.isInteger(seat) || seat < 0 || seat >= 4)
-      throw Error("La plaza no existe.");
+      throw Error("Ese lugar de la partida no está disponible.");
     if (!id) bindings[seat] = null;
     else {
       const result = await loginProfile(storage, id, password);
@@ -138,7 +139,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
       deliveryJournal?.recordReceipts(latest,result);
       storage.setItem(pk, JSON.stringify(latest));
       message = latest.classroom.multiplayerReceived?.length
-        ? "Participación guardada; el aula confirmó los envíos disponibles."
+        ? "Tu participación quedó guardada. El aula confirmó lo que se envió."
         : "Participación guardada. Revisa la sincronización desde tu perfil.";
     } catch (error) {
       const latest = JSON.parse(storage.getItem(pk));
@@ -195,7 +196,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
           }
           const durable = deliveryJournal?.saveChanges(before,state);
           storage.setItem(pk,JSON.stringify(state));
-          if (durable === false) throw Error('No se pudo confirmar la copia duradera de la participación.');
+          if (durable === false) throw Error('No pudimos comprobar si tu participación quedó guardada en este dispositivo.');
           snapshots.set(recordId,sig);
         }
         if (p.index !== 8) continue;
@@ -203,12 +204,12 @@ export function togetherProfiles(storage, tabStorage, onChange) {
         message = "Participación guardada en tu perfil, separada de la práctica individual.";
         void sync(b.id);
       } catch (error) {
-        message = "No se pudo guardar la participación: " + error.message;
+        message = "No se pudo guardar la participación: " + spanishError(error);
       }
     }
   }
   function status() {
-    return `<p class="room-notice" role="status">${esc(message || "Los perfiles vinculados guardan sus resultados al completar los ocho retos. Los invitados no generan expediente.")}${persistError ? " No se pudo conservar la vinculación para recuperar esta pestaña." : ""}</p><a class="room-return" href="./#progreso">Ver mis resultados y sincronizar el aula</a>`;
+    return `<p class="room-notice" role="status">${esc(message || "Si vinculaste tu perfil, tu partida se guarda al terminar los ocho retos. Si jugaste como invitado, la partida no queda en un perfil.")}${persistError ? " No se pudo conservar la vinculación para recuperar esta pestaña." : ""}</p><a class="room-return" href="./#progreso">Ver mis resultados y sincronizar el aula</a>`;
   }
   return { panel, bind, capture, status, selectProfile };
 }

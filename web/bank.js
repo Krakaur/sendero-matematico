@@ -1,3 +1,4 @@
+import {optionWording} from './spanish-ui.js';
 import {EXTRA_BANK} from "./bank-extra.js";
 import { BANK, BANK_VERSION } from './bank-data.js';
 import { BANK_05, BANK_05_VERSION, DIAGNOSIS_NAMES } from './bank-v05.js';
@@ -32,7 +33,7 @@ export function validBankQuestion(q){
   for(const field of ['a','b','answer','level','prompt','explanation','solution','pool','dimension','template','family','labels','diagnosis'])if(JSON.stringify(original[field])!==JSON.stringify(q[field]))return false;
   return Array.isArray(q.options)&&q.options.length===4&&new Set(q.options).size===4&&q.options.every(n=>original.options.includes(n))&&q.attempts.every(n=>original.options.includes(n));
 }
-export const optionText=(q,n)=>q.labels?q.labels[n]:String(n);
+export const optionText = optionWording;
 // C24: qué error produjo cada primera respuesta equivocada (solo contenido con diagnóstico).
 export function reasoningErrors(sessions){
   const counts={};

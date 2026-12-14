@@ -24,7 +24,7 @@ async function keys(code,password,salt) {
 async function request(path,body,token,fetcher=fetch) {
   const response=await fetcher(PORTABLE_ENDPOINT+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store'});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){const error=Error(data.error==='account_capacity'?'Se alcanzó la capacidad piloto de cuentas. Conserva una copia local y consulta de nuevo más adelante.':response.status===409?'La copia en la nube cambió en otro dispositivo. No se sobrescribió.':response.status===429?'Se alcanzó el límite diario de este servicio.':response.status===503?'La nube está temporalmente pausada.':response.status===401?'Código o contraseña incorrectos.':data.error||`Servidor: ${response.status}`);error.status=response.status;throw error;}
+  if(!response.ok){const error=Error(data.error==='account_capacity'?'Por ahora ya se crearon todas las cuentas disponibles para la prueba piloto. Conserva una copia local y consulta de nuevo más adelante.':response.status===409?'La copia en la nube cambió en otro dispositivo. No se sobrescribió.':response.status===429?'Se alcanzó el límite diario de este servicio.':response.status===503?'El servicio de guardado en la nube está en pausa.':response.status===401?'Código o contraseña incorrectos.':data.error||`Servidor: ${response.status}`);error.status=response.status;throw error;}
   return data;
 }
 async function compress(bytes) {

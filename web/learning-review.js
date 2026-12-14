@@ -1,3 +1,4 @@
+import {questionText} from './spanish-ui.js';
 import {basesSupportHTML, basesLabel} from "./bases.js";
 const esc = (s) =>
   String(s).replace(
@@ -49,7 +50,7 @@ export function mathStrategy(trail, q) {
 }
 export function mathSupportHTML(trail, q) {
   if (q.bankId)
-    return `<aside class="hint-box math-support"><p>${esc(q.explanation)}</p></aside>`;
+    return `<aside class="hint-box math-support"><p>${esc(questionText(q,'explanation'))}</p></aside>`;
   if (trail === "bases") return basesSupportHTML(q);
   const s = mathStrategy(trail, q);
   let visual = "";

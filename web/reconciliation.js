@@ -268,7 +268,7 @@ export function summarizeReconciliation(state, teacher = false, filters = {}) {
     outsideLegacy:{count:outside.length,unit:'entradas disponibles; no salas ni personas',label:RECONCILIATION_STATUS_LABELS.outside_legacy,href:'#cloud-participation-report',entries:outside},
     memberships: {
       content: membership(records, "contentMemberships", (value) => value.startsWith("mission:") ? `Tipo de misión: ${value.slice(8)}` : TRAILS[value]?.name || value),
-      levels: membership(records, "levels", (value) => `Nivel de cantidades ${value}`),
+      levels: membership(records, "levels", (value) => `Tamaño de los números: ${value}`),
       groups: { profileMemberships: groupMemberships, uniqueProfiles: profiles.size,
         overlapMemberships: groupMemberships - profiles.size,
         overlappingProfiles: [...profileGroups].filter(([, values]) => values.size > 1).map(([profile]) => profile),

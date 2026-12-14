@@ -1,3 +1,4 @@
+import {feedbackWording} from './spanish-ui.js';
 import {REASONING_C9_FAMILIES,reasoningC9Items} from './reasoning-c9.js';
 
 // New supported condition. C9@2 remains immutable and keeps interaction 3.
@@ -192,10 +193,10 @@ export function reasoningScaffoldHTML(item,events=[]){
     'Organización de datos sin escala cuantitativa.';
   return '<section class="reasoning-scaffold" aria-label="Apoyo visual solicitado"><h3>'+esc(s.title)+'</h3><p>'+esc(s.description)+'</p>'+
     '<figure><figcaption>'+esc(scale)+'</figcaption>'+diagram(s)+'</figure>'+
-    '<p><strong>'+esc(s.questionMark)+'</strong></p><p class="micro">? indica la cantidad por hallar o un dato no indicado, según el rótulo. El apoyo organiza datos; no se ha calculado la respuesta.</p></section>';
+    '<p><strong>'+esc(s.questionMark)+'</strong></p><p class="micro">Mira qué dice la etiqueta junto al signo de pregunta. Puede marcar lo que debes encontrar o un dato que el problema no da.</p></section>';
 }
 export function reasoningFeedbackHTML(item,events=[]){
   const q=canonicalItem(item);validateReasoningSupportEvents(q,events,{pending:true});
   const feedback=events.filter(e=>e.type==='feedback');
-  return feedback.length?`<section class="reasoning-feedback" aria-label="Retroalimentación solicitada"><h3>Revisar mis elecciones</h3><ol>${feedback.map(e=>`<li><strong>Elegiste: ${esc(q.labels[e.correctedChoice])}</strong><p>${esc(e.text)}</p></li>`).join('')}</ol><p class="micro">Estas orientaciones se refieren a tus elecciones registradas; no califican tu forma de pensar.</p></section>`:'';
+  return feedback.length?`<section class="reasoning-feedback" aria-label="Retroalimentación solicitada"><h3>Revisar mis elecciones</h3><ol>${feedback.map(e=>`<li><strong>Elegiste: ${esc(q.labels[e.correctedChoice])}</strong><p>${esc(feedbackWording(item,e.correctedChoice,e.text))}</p></li>`).join('')}</ol><p class="micro">Cada pista se refiere a la respuesta que elegiste. Puedes volver al problema y revisarla.</p></section>`:'';
 }

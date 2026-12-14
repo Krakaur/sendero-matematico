@@ -207,7 +207,10 @@ test('C15 three synthetic students leave distinguishable evidence for the teache
   const html = missionTeacherHTML(groups);
   assert.match(html, /Código 000153/);
   assert.match(html, /Pregunta posible para el aula/);
-  assert.match(html, /no de estudiantes/);
+  assert.match(html, /última misión terminada de cada perfil/);
+  assert.match(html, /puede aparecer dos veces/);
+  assert.doesNotMatch(html, /[0-9]+ retos? de [0-9]+ estudiantes?\b/i);
+  assert.match(missionTeacherHTML([groups[0]]), /reto de 1 perfil\b/);
   assert.match(html, /Correcta al segundo intento, con orientación/);
   assert.match(html, /class="packets-table-wrap"/);
   assert.match(html, /<table class="packets-matrix">/);
@@ -237,7 +240,10 @@ test('C15 the same number given to the two questions with the same quantities is
   const html = missionTeacherHTML([{profile: '000161', missions: [sameNumber]}, {profile: '000162', missions: [distinct]}]);
   assert.match(html, /Dio el mismo número a las dos preguntas con las mismas cantidades/);
   assert.match(html, /Mismo número en los dos retos/);
-  assert.match(html, /Distinguió las dos preguntas/);
+  assert.match(html, /Perfiles con el mismo número en las dos primeras respuestas: 1/);
+  assert.match(html, /Perfiles con dos números distintos: 1/);
+  assert.match(html, /Dio números distintos a las dos preguntas con las mismas cantidades/);
+  assert.doesNotMatch(html, /respond(?:er|ió) sin leer|distinguió las dos preguntas/i);
   assert.match(html, /explicación muestra cuántos recipientes se llenan/);
 });
 

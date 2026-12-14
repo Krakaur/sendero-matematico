@@ -300,7 +300,7 @@ function missionV2(kind, level, seed) {
       const v = pick([
         { item: "plantas", text: `Organiza el vivero en ${a} filas con ${b} plantas en cada fila.` },
         { item: "sillas", text: `Acomoda las sillas del patio en ${a} filas de ${b} sillas cada una.` },
-        { item: "huevos", text: `Un cartón grande tiene ${a} filas con ${b} huevos en cada fila. Constrúyelo.` },
+        { item: "huevos", text: `Acomoda los huevos en el cartón. Haz ${a} filas con ${b} huevos en cada fila.` },
       ], rng);
       Object.assign(m, { item: v.item, prompt: v.text, hint: "Las filas van de lado a lado. Primero ajusta cuántas filas hay y después cuántos hay en cada fila." });
       return reasonsOf(m, `Son ${a} filas de ${b}: ${a} × ${b} = ${a * b} ${v.item}.`,
@@ -356,7 +356,7 @@ function missionV2(kind, level, seed) {
     m.initial = { selected: [], value: 0 };
     const [ci, cj, ck] = [set[1][i], set[1][j], set[1][k]].map((c) => c.toLowerCase());
     m.prompt = total
-      ? `Observa ${set[0]}. Selecciona ${ci} y ${cj}; después representa cuánt${set[2]} hay entre ${ci} y ${cj}.`
+      ? `Observa ${set[0]}. Selecciona ${ci} y ${cj}; después indica cuánt${set[2]} hay en total en esos dos grupos.`
       : `Observa ${set[0]}. Selecciona ${ci} y ${cj}; después representa cuánt${set[2]} ${ci} más hay que ${cj}.`;
     m.hint = total ? "Usa solo las dos categorías que pide el problema y júntalas." : "Usa solo las dos categorías que pide el problema. La diferencia es la parte que no tiene pareja.";
     const vi = values[i], vj = values[j], vk = values[k];
@@ -388,8 +388,8 @@ function missionV2(kind, level, seed) {
   }
   // route
   const v = pick([
-    { unit: "pasos", text: (t) => `Lleva provisiones al refugio. Elige un tramo en cada etapa para caminar exactamente ${t} pasos.` },
-    { unit: "pesos", text: (t) => `En el tianguis compras una cosa en cada puesto. Elige para gastar exactamente ${t} pesos.` },
+    { unit: "pasos", text: (t) => `Lleva provisiones al refugio. Elige un tramo en cada una de las tres etapas para caminar exactamente ${t} pasos.` },
+    { unit: "pesos", text: (t) => `En el tianguis compras una cosa en cada uno de los tres puestos. Elige para gastar exactamente ${t} pesos.` },
     { unit: "metros", text: (t) => `La lancha recorre tres tramos del río. Elige uno en cada parte para avanzar exactamente ${t} metros.` },
   ], rng);
   // Separaciones 1, w y w² (en orden aleatorio): cada total se forma de una sola manera.

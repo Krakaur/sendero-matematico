@@ -39,7 +39,7 @@ function practiceTotals(rows, groupBy, labelFor, caption) {
 
 function timeline(samples, unitLabel) {
   const points = samples.filter(p => Number.isFinite(p.time) && p.rate !== null);
-  if (!points.length) return '<p>Faltan fecha, cantidad de respuestas o tiempo activo para graficar el ritmo.</p>';
+  if (!points.length) return '<p>Para mostrar la gráfica del ritmo hacen falta la fecha, el número de respuestas y el tiempo activo.</p>';
   const first = points[0].time, last = points.at(-1).time, high = Math.max(1,...points.map(p=>p.rate));
   const x = t => first === last ? 264 : 56 + (t-first) / (last-first) * 422;
   const y = n => 126 - n / high * 100;
@@ -68,7 +68,7 @@ function roundHistory(rows, chosen) {
     '</td><td>'+formatted(Number.isFinite(u.activeMs)?u.activeMs/1000:null)+'</td><td>'+formatted(rate)+'</td></tr>').join('');
   return '<section class="dose-rounds"><h3>Ritmo por partida</h3><label>Juego, modalidad y nivel<select id="aula-practice-series">'+options+'</select></label>'+
     '<p class="micro">'+(isModel?'Cada reto trabajado cuenta una vez al responder o comprobar el modelo. Los intentos incluyen comprobaciones y explicaciones.':'Cada respuesta cuenta, incluidos los reintentos. El ritmo se calcula con los segundos activos de esa partida.')+
-    (row.game==='reto'?' La sonda semanal conserva su puntuación de dos minutos en su propio informe.':'')+'</p>'+timeline(samples,unitLabel)+
+    (row.game==='reto'?' Consulta el informe del Reto de la semana para ver la precisión y el ritmo de la modalidad jugada.':'')+'</p>'+timeline(samples,unitLabel)+
     '<div class="dose-table" role="region" aria-label="Partidas por fecha" tabindex="0"><table><caption>'+esc(roundTitle(row))+' · '+samples.length+' de '+row.count+' partidas</caption><thead><tr><th>Inicio</th><th>Nivel</th><th>Estado</th><th>Retos trabajados</th><th>Aciertos / intentos</th><th>Segundos activos</th><th>'+unitLabel+'</th></tr></thead><tbody>'+records+'</tbody></table></div></section>';
 }
 

@@ -93,9 +93,9 @@ test('C7 control identities survive selection state changes and distinguish mode
 
 test('C7 starting and finishing copy declares eight tasks and does not equate selection with authored explanation',()=>{
   const hub=workshopHTML({workshop:null,workshopHistory:[]});
-  assert(hub.includes('Cada proyecto individual abre ocho retos de esa familia'));
+  assert(hub.includes('Cada taller tiene ocho retos'));
   assert.equal((hub.match(/Comenzar ocho retos/g)||[]).length,8);
   const done=workshopHTML({workshop:completedWorkshop()});
-  assert(done.includes('Construiste modelos y elegiste explicaciones en ocho retos'));
+  assert(done.includes('Resolviste ocho retos y elegiste cómo explicar tus respuestas.'));
   assert(!done.includes('justificaste'));
 });

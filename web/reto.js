@@ -11,7 +11,7 @@ export const RETO_ITEMS_FREE = 24;  // sin reloj: los tres primeros ciclos de la
 export const RETO_SECONDS = 120;
 export const RETO_RATE_V1 = 'reto.ritmo.v1';
 export const RETO_FIXED_RATE = 'reto.ritmo.v2';
-export const RETO_SKILLS = {contar: 'Contar', sigue: 'Qué sigue', antes: 'Qué va antes', serie: 'Sucesión de 2, 5 o 10', mayor: 'Mayor', menor: 'Menor', formar: 'Formar con grupos de diez', falta: 'Completar'};
+export const RETO_SKILLS = {contar: 'Contar', sigue: 'Qué sigue', antes: 'Qué va antes', serie: 'Contar de 2 en 2, de 5 en 5 o de 10 en 10', mayor: 'Mayor', menor: 'Menor', formar: 'Formar con grupos de diez', falta: 'Completar'};
 // Orden fijo de habilidades dentro de cada ciclo (ficha, sección 6).
 const CYCLES = {
   1: ['contar', 'sigue', 'mayor', 'falta', 'antes', 'contar', 'menor', 'falta'],

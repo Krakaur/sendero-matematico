@@ -1,3 +1,4 @@
+import {questionText, optionWording, feedbackWording} from './spanish-ui.js';
 import {reasoningScaffoldHTML} from './reasoning-support.js';
 import {modelEvidenceText} from './workshop-view.js';
 import {summarizeReconciliation} from './reconciliation.js';
@@ -56,11 +57,11 @@ function questionMetricTotals(evidence,closures) {
   const sum = key => evidence.reduce((n,e) => n + (e[key]||0), 0), n = sum('answered');
   return {kind:'questions', closures,
     answered:n,
-    first:metric(sum('first'),n,'ítems respondidos','Primera respuesta correcta, con o sin apoyo previo.'),
+    first:metric(sum('first'),n,'ítems respondidos','El primer intento fue correcto. Aquí también se cuentan los casos en que el estudiante ya había pedido ayuda.'),
     firstWithoutHelp:metric(sum('independent'),n,'ítems respondidos','El primer evento del ítem es una respuesta correcta: no preceden error, pista, solución, apoyo visual ni orientación específica.'),
     final:metric(sum('final'),n,'ítems respondidos','Última respuesta registrada correcta; no implica desempeño independiente.'),
     hints:metric(sum('hints'),n,'ítems respondidos','Ítems con pista registrada, como máximo uno por ítem.'),
-    solutions:metric(sum('solutions'),n,'ítems respondidos','Ítems con solución mostrada según el protocolo; no supone que se leyera.'),
+    solutions:metric(sum('solutions'),n,'ítems respondidos','Preguntas en las que se mostró la solución. El registro no indica si el estudiante la leyó.'),
     scaffolds:metric(sum('scaffolds'),n,'ítems respondidos','Ítems con apoyo visual solicitado. No acredita lectura ni aprendizaje.'),
     feedbackItems:metric(sum('feedbackItems'),n,'ítems respondidos','Ítems con orientación específica solicitada después de un error.'),
     feedbackRequests:metric(sum('feedbackRequests'),n,'solicitudes / ítems respondidos','Puede haber varias solicitudes por ítem; no es un porcentaje ni un número de estudiantes.'),
@@ -93,8 +94,8 @@ function constructionMetrics(entries) {
   });
   return {kind:'construction',closures:n,initial:part('initial'),probe:part('probe'),
     explanation:{
-      first:metric(evidence.filter(e => e.explanation.first === true).length,n,'fases de elección de explicación','Primera opción elegida coincide con la explicación prevista.'),
-      final:metric(evidence.filter(e => e.explanation.final === true).length,n,'fases de elección de explicación','Última opción elegida coincide con la explicación prevista; las revisiones no son oportunidades independientes.'),
+      first:metric(evidence.filter(e => e.explanation.first === true).length,n,'fases de elección de explicación','La primera opción que eligió coincide con la explicación prevista.'),
+      final:metric(evidence.filter(e => e.explanation.final === true).length,n,'fases de elección de explicación','La última opción elegida corresponde a la construcción. Cambiar de opción se cuenta como otra elección dentro del mismo ejercicio.'),
       hints:metric(evidence.filter(e => e.explanation.hint).length,n,'fases de elección de explicación','Fases de explicación con pista registrada.'),
       choices:evidence.reduce((sum,e) => sum+e.explanation.attempts,0),
     },
@@ -164,7 +165,7 @@ export function teachingInsights(state = {}) {
   });
   const unmatched = records.filter(r => !matchedKeys.has(r.key)).map(record => ({record,
     reason:catalog.tasks.some(t => assignmentKey(t) === assignmentKey(record.sourceRecord.assignment))
-      ? 'El snapshot o el destinatario no coincide con el contrato disponible.' : 'No hay un contrato compatible en el catálogo disponible.',
+      ? 'Los datos guardados de la tarea o de su destinatario no coinciden con la asignación que figura en el catálogo.' : 'No hay un contrato compatible en el catálogo disponible.',
   }));
   return {schema:TEACHING_INSIGHTS_SCHEMA,tasks,records,unmatched,catalogDiagnostics:catalog.diagnostics,
     reconciliation:{totals:reconciliation.totals,ledger:reconciliation.ledger,diagnostics:reconciliation.diagnostics},
@@ -173,16 +174,16 @@ export function teachingInsights(state = {}) {
       otherClosures:reconciliation.records.length-records.length},
     limits:[
       'La cobertura usa contratos y destinatarios del catálogo disponible; un perfil no verifica la identidad de una persona.',
-      'Recibido significa presencia comprobada en una consulta del servidor; la fecha de consulta no es la primera fecha de entrega.',
+      '«Recibido» significa que el registro apareció al consultar el servidor. La fecha indica cuándo se hizo esa consulta.',
       'Importado y sin constancia de transporte se muestran aparte. Un perfil puede tener intentos de varias procedencias; esos recuentos se solapan.',
-      'Los denominadores de resultados son ítems o unidades constructivas en cierres únicos admisibles, no alumnos ni oportunidades independientes. Repetir una tarea genera otro intento.',
+      'Los resultados cuentan preguntas, construcciones o fases de elección de las tareas entregadas. Si un estudiante repite una tarea, aporta otro intento. El número de perfiles se muestra por separado.',
       'Versiones, variantes, protocolos y procedencias se conservan separados. No se calcula un índice global de dominio ni una comparación causal.',
       'Los registros no tienen tiempos por evento. El tiempo acumulado del ítem y el intervalo entre inicio y cierre no equivalen a tiempo de razonamiento verificado.',
       'El CSV de preguntas histórico no incluye talleres. Esta exportación conserva construcciones y eventos de tareas asignadas, incluidos los cierres fuera del catálogo; excluye registros inadmisibles y práctica libre.',
     ]};
 }
 
-const labels = {scaffolds:'Con apoyo visual',feedbackItems:'Con orientación específica',feedbackRequests:'Solicitudes de orientación',first:'Primera respuesta correcta',firstWithoutHelp:'Primera respuesta correcta sin apoyo previo',final:'Acierto final',hints:'Con pista',solutions:'Con solución mostrada',reflections:'Con nota opcional',notes:'Con nota opcional'};
+const labels = {scaffolds:'Con apoyo visual',feedbackItems:'Con orientación específica',feedbackRequests:'Solicitudes de orientación',first:'Primera respuesta correcta',firstWithoutHelp:'Primera respuesta correcta sin apoyo previo',final:'Acierto final',hints:'Con pista',solutions:'Con solución mostrada',reflections:'Respuesta con nota del estudiante',notes:'Taller con nota de cierre'};
 function metricsHTML(metrics) {
   return `<dl class="insights-metrics">${Object.entries(metrics).filter(([,m]) => m && typeof m === 'object' && 'denominator' in m).map(([name,m]) => `<div><dt>${esc(labels[name] || name)}</dt><dd><strong>${esc(ratio(m))}</strong> ${esc(m.unit)}</dd><dd class="micro">${esc(m.condition)}</dd></div>`).join('')}</dl>`;
 }
@@ -190,7 +191,7 @@ function metricsHTML(metrics) {
 const uiKey=(...parts)=>esc(JSON.stringify(parts));
 const taskCoordinates=t=>[t.classId,t.id,t.version];
 function attemptCoordinates(r){return [...taskCoordinates(r.sourceRecord.assignment),'profile',r.profile,'attempt',r.sourceRecord.id];}
-function choiceText(q,s,value){return representation(s)?(q.labels?.[value]??value):value;}
+function choiceText(q,s,value){return representation(s) && q.labels ? optionWording(q,value) : value;}
 function questionEvidenceHTML(q,s,index,key){
   const names={correct:'Respuesta correcta',wrong:'Respuesta incorrecta',hint:'Pista solicitada',solution:'Solución mostrada',scaffold:'Apoyo visual solicitado',feedback:'Orientación solicitada'};
   const events=Array.isArray(q.events)?q.events:(q.attempts||[]).map(value=>({type:value===q.answer?'correct':'wrong',value}));
@@ -236,7 +237,7 @@ export function teachingInsightsHTML(summary) {
 
 export const TEACHING_EVIDENCE_COLUMNS = Object.freeze(['schema','row_type','unit','class_id','profile','session_id','task_id','task_version','content_id','content_version','catalog_status','protocol','condition','provenance','provenance_at','started_at','completed_at','phase','item_id','sequence','stimulus','model','correct','choice','reason','note','active_ms','timing_condition','payload_json']);
 function representation(s){return [3,6].includes(s.taskProtocol)&&['represent-fixed-pack','reasoning-fixed-pack','reasoning-supported-pack'].includes(s.assignment?.contentId);}
-function stimulus(q,s) { return representation(s) ? q.prompt : `${q.a} ${s.trail === 'suma' ? '+' : s.trail === 'resta' ? '−' : s.trail === 'division' ? '÷' : '×'} ${q.b}`; }
+function stimulus(q,s) { return representation(s) ? questionText(q,'prompt') : `${q.a} ${s.trail === 'suma' ? '+' : s.trail === 'resta' ? '−' : s.trail === 'division' ? '÷' : '×'} ${q.b}`; }
 export function teachingEvidenceRows(summary) {
   const matched = new Set(summary.tasks.flatMap(t => t.profiles.flatMap(p => p.attempts.map(r => r.key)))), rows = [];
   for (const r of summary.records) {
@@ -271,7 +272,7 @@ export function teachingEvidenceRows(summary) {
       push({...item,row_type:'question',unit:'answered-item',active_ms:q.activeMs,
         timing_condition:q.timingProtocol === 1 ? `Tiempo activo declarado; interrupción: ${q.timingInterrupted}. No hay tiempos por evento.` : 'Tiempo acumulado conservado sin protocolo de primera respuesta; no usar como velocidad comparable.'},questionMeta);
       events.forEach((event,sequence) => push({...item,row_type:'question-event',unit:event.type,sequence:sequence+1,
-        choice:event.value ?? event.correctedChoice ?? '',reason:event.type==='feedback' ? 'Elección comentada: '+(q.labels?.[event.correctedChoice]??event.correctedChoice)+'; orientación: '+event.text : event.type==='scaffold' ? event.text : event.value === undefined ? '' : representation(s)?(q.labels?.[event.value]??event.value):event.value},event));
+        choice:event.value ?? event.correctedChoice ?? '',reason:event.type==='feedback' ? 'Elección comentada: '+optionWording(q,event.correctedChoice)+'; orientación: '+feedbackWording(q,event.correctedChoice,event.text) : event.type==='scaffold' ? event.text : event.value === undefined ? '' : representation(s)?optionWording(q,event.value):event.value},event));
       if (reflection !== undefined) push({...item,row_type:'question-note',unit:'optional-note',note:reflection},{reflection});
     });
   }

@@ -23,7 +23,7 @@ export function roundReviewHTML(state){
 export function deliveryControlHTML(state, kind, record) {
   if (!record || !state.classroom || state.classroom.role !== 'student') return '';
   if (record.assignment && record.assignment.classId !== state.classroom.classId) return '';
-  if(!cardAllows(state.classroom.cardAccess,record))return '<div class="student-delivery" data-delivery-kind="'+escape(kind)+'" data-delivery-id="'+escape(record.id)+'"><p role="status">Guardada en este equipo. La partida empezó fuera de un periodo activo de tu tarjeta. Si vas a seguir jugando aquí, pide tu tarjeta de regreso.</p></div>';
+  if(!cardAllows(state.classroom.cardAccess,record))return '<div class="student-delivery" data-delivery-kind="'+escape(kind)+'" data-delivery-id="'+escape(record.id)+'"><p role="status">Guardada en este equipo. Tu tarjeta no estaba activa cuando empezaste esta partida. Si vas a seguir jugando aquí, pide tu tarjeta de regreso.</p></div>';
   let status;
   if (kind === 'sessions') {
     const session = deliveryStatus(state, record);
@@ -36,7 +36,7 @@ export function deliveryControlHTML(state, kind, record) {
   const label = confirmed ? (kind === 'retos' ? 'Reto recibido por el aula' : 'Tarea recibida por el aula') +
     (status.receivedAt ? ' · ' + new Date(status.receivedAt).toLocaleString('es-MX') : '') :
     rejected ? 'El aula rechazó este registro. Se conserva en el dispositivo.' :
-    state.classroom.enabled ? 'En este dispositivo. Pendiente de acuse del aula.' : 'En este dispositivo. Conexión del aula pausada.';
+    state.classroom.enabled ? 'Guardada aquí. El aula todavía no ha confirmado que la recibió.' : 'Guardada aquí. La conexión con el aula está en pausa.';
   const action = !confirmed && state.classroom.enabled
     ? '<button type="button" class="secondary" data-send-record="' + escape(record.id) +
       '" data-send-kind="' + kind + '">' + (rejected ? 'Reintentar envío' : kind === 'retos' ? 'Enviar reto' : 'Enviar tarea') + '</button>' : '';

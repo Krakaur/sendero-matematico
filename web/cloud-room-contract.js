@@ -8,7 +8,7 @@ export const LIVE_LIMITS = Object.freeze({players:4,items:8,ttl:1200000,lease:90
 export const isServerLiveId=id=>typeof id==='string'&&id.startsWith('live-');
 export const LIVE_RULES = Object.freeze({
   progression:'Un error queda registrado y no avanza. Corregir cierra el reto. Hay ocho retos y cuatro alternativas; cada alternativa sólo puede elegirse una vez. La pista es opcional y no muestra la solución.',
-  cooperation:'El objetivo es que las cuatro personas resuelvan sus ocho retos. No hay clasificación. Completar exige corrección; no equivale a una tarea que permite entregar respuestas incorrectas.',
+  cooperation:'Para llegar a la meta, cada una de las cuatro personas tiene que resolver sus ocho retos. Si te equivocas, puedes corregir tu respuesta. Todo el equipo comparte la meta.',
   race:'Carrera opcional: primero se ordenan los aciertos iniciales sin pista; después, menos errores; finalmente, el tiempo activo del servidor. Pedir pista puede cambiar esa posición. El podio no mide dominio ni el valor de una persona.',
   interruption:'Una interrupción técnica conserva las respuestas, detiene el tiempo común y elimina el podio. Los cuatro confirman antes de continuar. El tiempo incluye la red y no es tiempo cognitivo aislado.',
   chance:'Elegir por descarte o acertar por azar sigue siendo posible. Los errores no producen progreso y la rapidez errónea no decide el resultado.'

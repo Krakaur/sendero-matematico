@@ -126,13 +126,13 @@ export const question = (round) => {
 
 export const CATEGORY_LABELS = {
   correct: 'Correcta',
-  'quotient-only': 'Contó los recipientes llenos y dejó fuera lo que sobraba',
-  'rounded-up': 'Contó como lleno un recipiente incompleto',
+  'quotient-only': 'Su respuesta coincide con el número de recipientes llenos',
+  'rounded-up': 'Respondió con uno más que el número de recipientes llenos',
   'remainder-as-answer': 'Respondió con lo que sobra',
   'quotient-as-remainder': 'Respondió con los recipientes llenos',
   complement: 'Respondió con lo que falta para completar otro',
-  'added-one': 'Añadió un recipiente sin que sobrara nada',
-  'story-number': 'Repitió un número de la historia',
+  'added-one': 'Respondió con un recipiente más de los necesarios',
+  'story-number': 'Su respuesta coincide con un número de la historia',
   other: 'Otra respuesta',
 };
 
@@ -422,9 +422,7 @@ export function missionSummary(session) {
   });
   return summary;
 }
-// The two rounds with the same quantities and different questions. Giving the same number to
-// both is the signature of answering without reading the question. The second one comes after
-// the explanation of the first, which shows how many containers fill and what is left.
+// Compare the first values given to the two questions. The second follows the explanation of the first.
 export function sameQuantityPair(session) {
   const rounds = missionRounds(session.level, session.seed);
   const i = rounds.findIndex((r) => r.role === 'resto');
@@ -437,7 +435,7 @@ export function sameQuantityPair(session) {
 }
 export const PAIR_LABELS = {
   'mismo-numero': 'Dio el mismo número a las dos preguntas con las mismas cantidades',
-  distinto: 'Distinguió las dos preguntas con las mismas cantidades',
+  distinto: 'Dio números distintos a las dos preguntas con las mismas cantidades',
   'sin-observacion': 'Sin observación de las dos preguntas',
 };
 export const readingKey = (round) => (round.role === 'misma-cantidad' ? 'misma-cantidad' : facts(round).r ? round.kind : 'exacto');

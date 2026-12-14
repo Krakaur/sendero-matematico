@@ -31,7 +31,7 @@ export function validResearch(r) {
 export function researchSettings({study, lists, attest}, at = new Date().toISOString()) {
   if (!attest) throw Error('Marca la casilla sólo si la escuela conserva las autorizaciones y los asentimientos.');
   const clean = String(study ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim();
-  if (clean.length < 2 || clean.length > 80) throw Error('Escribe el nombre o folio del estudio (de 2 a 80 letras).');
+  if (clean.length < 2 || clean.length > 80) throw Error('Escribe el nombre o el folio del estudio (de 2 a 80 caracteres).');
   const parsed = parseListRanges(lists);
   if (!parsed.length) throw Error('Escribe los números de lista con autorización.');
   return {version: RESEARCH_VERSION, study: clean, lists: parsed, attestedAt: at};

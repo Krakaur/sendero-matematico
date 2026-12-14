@@ -164,7 +164,7 @@ export class StudyMusic {
   }
   target() {
     const speaking = !!globalThis.speechSynthesis?.speaking;
-    return Math.max(0, Math.min(1, this.volume)) * 0.55 * (speaking ? 0.2 : 1);
+    return Math.max(0, Math.min(1, this.volume)) * 2.45 * (speaking ? 0.12 : 1);
   }
   tick() {
     const ctx = this.ctx;

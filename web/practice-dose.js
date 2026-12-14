@@ -65,8 +65,8 @@ export function projectClock(version) {
 }
 
 export const GAME_LABELS = {camino:'Caminos', rio:'Río rápido', reto:'Reto de la semana', taller:'Taller de las ideas', mision:'Preparar paquetes', juntos:'Jugar juntos'};
-const trailNames = {bases:'El nido de los números', suma:'Sumas', resta:'Restas', multi:'Multiplicaciones', division:'Divisiones', tablas20:'Tablas hasta 20', razonar:'Problemas para pensar'};
-const modes = {carrera:'Carrera', exploracion:'A mi ritmo', tarea:'Tarea asignada', tiempo:'Por tiempo', meta:'A la meta', solo:'Individual', colocacion:'Colocación',
+export const trailNames = {bases:'El nido de los números', suma:'Sumas', resta:'Restas', multi:'Multiplicaciones', division:'Divisiones', tablas20:'Tablas hasta 20', razonar:'Problemas para pensar'};
+export const modes = {carrera:'Carrera', exploracion:'A mi ritmo', tarea:'Tarea asignada', tiempo:'Por tiempo', meta:'A la meta', solo:'Individual', colocacion:'Colocación',
   all:'Ocho proyectos', balance:'Puente en equilibrio', sharing:'Cosecha compartida', array:'Vivero', fraction:'Picnic', measure:'Jardín', data:'Observatorio', pattern:'Luces', route:'Expedición', paquetes:'Misión', coop:'Cooperación', race:'Carrera'};
 export function practiceLabel(u) {
   if (u.game === 'camino') return [trailNames[u.trail],modes[u.mode]].join(' · ');

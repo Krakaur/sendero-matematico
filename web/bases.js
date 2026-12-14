@@ -187,7 +187,7 @@ export function basesPrompt(q) {
 // Texto para escuchar: quien todavía no lee puede resolver el reto.
 export function basesSpeech(q) {
   const {a, b, kind} = q, read = (list) => list.join(', ');
-  if (kind === 'contar') return 'Cuenta las semillas. ¿Cuántas hay?';
+  if (kind === 'contar') return a ? `Cuenta cada semilla que escuches. ${Array(a).fill('semilla').join('. ')}. ¿Cuántas hay?` : 'La bandeja está vacía. ¿Cuántas semillas hay?';
   if (kind === 'sigue') return `${read(basesStrip(q).filter((n) => n !== null))}. ${basesPrompt(q)}`;
   if (kind === 'antes') return `${basesPrompt(q)} Después van: ${read(basesStrip(q).filter((n) => n !== null))}.`;
   // Se leen en el orden en que se ven: ordenarlas delataría la respuesta (siempre la primera o la última).
@@ -201,8 +201,8 @@ export function basesHint(q) {
   if (kind === 'contar') return a > 10 ? 'Cada grupo completo tiene 10. Cuenta primero los grupos completos y sigue con las semillas sueltas.' : 'Señala cada semilla una sola vez mientras cuentas. Cada fila completa tiene 5.';
   if (kind === 'sigue') return b === 1 ? `Cuenta en voz alta hasta ${a}. ¿Qué número dices después?` : `Cada paso avanza ${b}. Empieza en ${a} y avanza ${b} más.`;
   if (kind === 'antes') return b === 1 ? `Cuenta hacia atrás: ${a + 1}, ${a}… ¿Cuál sigue al regresar?` : `Cada paso regresa ${b}. Empieza en ${a} y regresa ${b}.`;
-  if (kind === 'mayor') return Math.max(a, b) > 20 ? 'Compara primero los grupos de diez. Si son iguales, compara los sueltos.' : 'El más grande es el que dices después cuando cuentas.';
-  if (kind === 'menor') return Math.min(a, b) > 20 ? 'Compara primero los grupos de diez. Si son iguales, compara los sueltos.' : 'El más pequeño es el que dices primero cuando cuentas.';
+  if (kind === 'mayor') return Math.max(a, b) > 20 ? 'Compara primero los grupos de diez. Si hay el mismo número de grupos, compara las semillas sueltas.' : 'El más grande es el que dices después cuando cuentas.';
+  if (kind === 'menor') return Math.min(a, b) > 20 ? 'Compara primero los grupos de diez. Si hay el mismo número de grupos, compara las semillas sueltas.' : 'El más pequeño es el que dices primero cuando cuentas.';
   if (kind === 'formar') return 'Cuenta las barras de diez en diez: 10, 20, 30… Después sigue con las semillas sueltas, de una en una.';
   return 'Cuenta las casillas vacías: son las que faltan.';
 }
@@ -226,7 +226,7 @@ export function basesLabel(q) {
   if (kind === 'antes') return b === 1 ? `Antes de ${a}` : `De ${b} en ${b}, antes de ${a}`;
   if (kind === 'mayor') return `Mayor entre ${a} y ${b}`;
   if (kind === 'menor') return `Menor entre ${a} y ${b}`;
-  if (kind === 'formar') return `${a} de diez y ${b} sueltas`;
+  if (kind === 'formar') return `${plural(a, 'grupo de diez', 'grupos de diez')} y ${plural(b, 'semilla suelta', 'semillas sueltas')}`;
   return `De ${a} a ${b}`;
 }
 
@@ -253,14 +253,14 @@ export function basesDrawingHTML(q) {
   if (!BASES_KINDS.includes(kind) || !int(q.level, 1, 4) || !int(a, 0, 100) || !int(b, 0, 100) || q.answer !== basesAnswer(kind, a, b)) return '';
   if (kind === 'falta' && (b % 5 !== 0 || a >= b || b - a > 9)) return '';
   if (kind === 'formar' && b > 9) return '';
-  if (kind === 'contar') return `<div class="bases-stage seeds" role="img" aria-label="Semillas para contar">${frames(a, a)}</div>`;
+  if (kind === 'contar') return `<div class="bases-stage seeds" role="img" aria-label="${basesSpeech(q)}">${frames(a, a)}</div>`;
   if (kind === 'falta') {
     // Las decenas completas se muestran como barras; sólo la última decena queda en casillas.
     const tens = Math.floor(a / 10), ones = a % 10;
     return `<div class="bases-stage seeds framed${tens ? ' tens' : ''}" role="img" aria-label="Hay ${plural(a, 'semilla', 'semillas')}; faltan casillas por llenar para llegar a ${b}">${'<span class="ten-bar"></span>'.repeat(tens)}<span class="seed-frame">${dots(ones, b - a)}</span></div>`;
   }
   if (kind === 'formar') return `<div class="bases-stage tens" role="img" aria-label="${plural(a, 'barra de diez', 'barras de diez')} y ${plural(b, 'semilla suelta', 'semillas sueltas')}">${'<span class="ten-bar"></span>'.repeat(a)}${b ? `<span class="seed-loose">${dots(b)}</span>` : ''}</div>`;
-  if (kind === 'sigue' || kind === 'antes') return `<div class="bases-stage strip" role="img" aria-label="Sucesión de números con un hueco">${basesStrip(q).map((n) => (n === null ? '<b class="gap">?</b>' : `<b>${n}</b>`)).join('')}</div>`;
+  if (kind === 'sigue' || kind === 'antes') return `<div class="bases-stage strip" role="img" aria-label="${basesStrip(q).map(n => n === null ? 'espacio vacío' : n).join(', ')}">${basesStrip(q).map((n) => (n === null ? '<b class="gap">?</b>' : `<b>${n}</b>`)).join('')}</div>`;
   // Pictograma para quien aún no lee: se busca el grande o el pequeño.
   return `<div class="bases-stage compare ${kind}" aria-hidden="true"><i class="small"></i><i class="big"></i></div>`;
 }

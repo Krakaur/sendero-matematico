@@ -1,3 +1,4 @@
+import {spanishError} from './spanish-error.js';
 import {practiceLabel} from './practice-dose.js';
 
 export const practiceSeriesKey = row => [row.game,row.trail,row.mode,row.level ?? ''].join('/');
@@ -29,7 +30,7 @@ export function bindTeacherHistory(root,view,ctx) {
   const outer=()=>{const s=current(),l=s.classroom;return s.profile===state.profile&&l?.token===link.token&&l.classId===link.classId&&l.endpoint===link.endpoint&&root.querySelector('#aula-practice-person')?.value===person;};
   const message=text=>{const el=root.querySelector('#dose-load-status');if(el)el.textContent=text;};
   async function load(action) {
-    if(globalThis.navigator?.onLine===false){message('Sin conexión. Se muestra la última consulta conservada en este equipo.');return;}
+    if(globalThis.navigator?.onLine===false){message('Sin conexión. Se muestran los últimos datos guardados en este dispositivo.');return;}
     if(view.historyPending?.key===key)return;
     const job={key};view.historyPending=job;view.historyAttempted=key;
     message('Consultando la trayectoria en el aula…');
@@ -63,7 +64,7 @@ export function bindTeacherHistory(root,view,ctx) {
       s.classroom.practiceViews=[result,...(s.classroom.practiceViews||[]).filter(v=>v.person!==person)].slice(0,3);
       view.practiceSeries=series;view.historyAttempted=account+'|'+(series||'');ctx.save();
       ctx.rerender();
-    }catch(e){if(outer()&&view.historyPending===job)message('Consulta interrumpida. '+e.message+' Puedes reintentar y consultar la copia que conserva este equipo.');}
+    }catch(e){if(outer()&&view.historyPending===job)message('Consulta interrumpida. '+spanishError(e)+' Puedes volver a intentarlo o consultar la copia guardada en este dispositivo.');}
     finally{if(view.historyPending===job)view.historyPending=null;}
   }
   root.querySelector('#dose-server-refresh')?.addEventListener('click',()=>load('refresh'));

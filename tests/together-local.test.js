@@ -136,7 +136,7 @@ test("Four private profiles save four independent, idempotent records and keep s
   );
   await assert.rejects(
     controller.selectProfile(4, "qa-000001", "clave-prueba"),
-    /plaza/,
+    /Ese lugar de la partida no está disponible/,
   );
   const m = createLocalMatch(config, 4);
   ready(m);

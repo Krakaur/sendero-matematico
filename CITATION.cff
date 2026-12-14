@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "Si utilizas este software, cita la versión concreta."
 type: software
 title: "Sendero: práctica matemática con funcionamiento sin conexión"
-version: 0.33.0
-date-released: 2026-12-12
+version: 0.33.1
+date-released: 2026-12-13
 authors:
   - family-names: "Krakaur Floranes"
     given-names: "Dirk Hans"

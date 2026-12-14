@@ -12,7 +12,7 @@ async function library() {
       script.remove();
       reject(
         Error(
-          "No se pudo cargar la conexión. Comprueba internet y vuelve a intentarlo.",
+          "No se pudo iniciar la conexión con la sala. Revisa tu conexión a internet y vuelve a intentarlo.",
         ),
       );
     };
@@ -227,7 +227,7 @@ export class RoomLink {
         clearTimeout(timer);
         reject(
           Error(
-            "La sala está completa, iniciada o cerrada. Pide una nueva invitación.",
+            "La sala ya está llena, la partida empezó o la sala se cerró. Pide otra invitación.",
           ),
         );
       });

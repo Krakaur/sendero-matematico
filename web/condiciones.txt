@@ -14,7 +14,7 @@ Puedes usar, copiar y compartir Sendero con fines educativos. El código se dist
 Los resultados ayudan a practicar y a orientar la enseñanza. No son un diagnóstico, una calificación oficial ni una prueba de inteligencia. La persona docente los interpreta junto con lo que observa en clase.
 
 5. Responsabilidades de la escuela y del personal docente
-Quien crea un grupo conserva en su dispositivo la lista de nombres y números; al servidor del juego sólo viajan los números de lista y los resultados. La escuela custodia esa lista. Si la escuela decide participar en un estudio, le corresponde reunir y conservar las cartas de autorización de las familias y el asentimiento de cada estudiante, y marcar en el juego sólo a quienes los tengan.
+Quien crea un grupo guarda la lista de nombres en su dispositivo. El aviso de privacidad detalla qué se envía al crear un grupo y qué se envía cuando un alumno se une al aula y comparte su actividad. La escuela custodia esa lista. Si la escuela decide participar en un estudio, le corresponde reunir y conservar las cartas de autorización de las familias y el asentimiento de cada estudiante, y marcar en el juego sólo a quienes los tengan.
 
 6. Investigación
 Usar Sendero no inscribe a nadie en una investigación. Cualquier estudio requiere un protocolo, revisión ética, autorización de las familias y asentimiento de cada niña o niño, por separado del juego. Negarse o retirarse no afecta el acceso al juego ni las calificaciones.

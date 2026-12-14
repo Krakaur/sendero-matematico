@@ -1,4 +1,5 @@
-import {summarizePracticeUsage} from './practice-dose.js';
+import {spanishError} from './spanish-error.js';
+import {summarizePracticeUsage, GAME_LABELS, trailNames, modes} from './practice-dose.js';
 import {PORTABLE_ENDPOINT} from './portable-account.js';
 import {validJoinEndpoint} from './join-code.js';
 
@@ -31,7 +32,7 @@ function render(data) {
   const body=table.createTBody();
   for(const [person,records] of participants)for(const v of summarizePracticeUsage(records)){
     const row=body.insertRow(), metric=k=>v.measured[k]===0?'—':v.totals[k]+(v.measured[k]<v.count?' (parcial)':'');
-    for(const x of [person,v.game,v.trail,v.mode,v.level??'—',v.finished,v.abandoned,metric('answered'),metric('attempts'),metric('correct'),v.measured.activeMs?(v.totals.activeMs/60000).toFixed(2):'—',v.count-v.measured.activeMs])row.insertCell().textContent=x;
+    for(const x of [person,GAME_LABELS[v.game] || "Otro juego",trailNames[v.trail] || (v.trail ? "Otro camino" : "Sin camino"),modes[v.mode] || "Otra modalidad",v.level??'—',v.finished,v.abandoned,metric('answered'),metric('attempts'),metric('correct'),v.measured.activeMs?(v.totals.activeMs/60000).toFixed(2):'—',v.count-v.measured.activeMs])row.insertCell().textContent=x;
   }
 }
 async function load(exporting) {
@@ -42,12 +43,12 @@ async function load(exporting) {
     if(!validJoinEndpoint(endpoint))throw Error('Revisa la dirección del servidor.');
     const data=await fetchStudy(endpoint,form.elements.key.value.trim());
     if(seq!==generation)return;
-    render(data);status.textContent=`${data.rows.length} registros autorizados.`;download.hidden=false;
+    render(data);status.textContent=`Registros autorizados: ${data.rows.length}.`;download.hidden=false;
     if(exporting){
       const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');
       a.href=href;a.download='sendero-trayectorias.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
     }
-  }catch(error){if(seq===generation)status.textContent=error.message;}
+  }catch(error){if(seq===generation)status.textContent=spanishError(error);}
 }
 form.addEventListener('submit',e=>{e.preventDefault();load(false);});
 download.addEventListener('click',()=>load(true));
