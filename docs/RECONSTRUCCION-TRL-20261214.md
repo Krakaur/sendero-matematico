@@ -29,3 +29,19 @@ La prueba sigue la actividad de una persona desde su dispositivo hasta lo que re
 Para el TRL 4 se propone documentar por componente y recorrido integrado las condiciones de laboratorio, las versiones de las fuentes, los criterios previos, las mediciones y los fallos reproducibles. Para fundamentar el TRL 5 se necesita definir el entorno relevante y comprobar en qué medida se reprodujeron sus condiciones. Entre ellas figuran la conectividad intermitente, los equipos compartidos, el cambio de dispositivo, la lectura docente y la entrega bajo autorización. Las lecturas de operadores sintéticos dejan abierta la comprensión de niñas y niños. El expediente está en construcción. La valoración del nivel corresponde al proceso de evaluación aplicable. [Criterios específicos de evaluación del SNII, anexos 2 y 3, pp. 15 y 17](https://secihti.mx/wp-content/uploads/2026/04/Criterios-Especificos-de-Evaluacion-del-Sistema-Nacional-de-Investigadoras-e-Investigadores.pdf#page=15)
 
 La [bitácora de autoría](BITACORA-AUTORIA.md) conserva las decisiones y el alcance de las intervenciones. La [cronología](CRONOLOGIA-DE-VERSIONES.md) distingue las entregas anteriores y el trabajo en curso. El [protocolo de publicación](PROTOCOLO-DE-PUBLICACION.md) reserva el primer depósito para después de probar la nueva APK, entregar ambos PDF al autor para lectura y obtener su autorización específica.
+
+## Constancia de recuperación desde el respaldo externo
+
+La [revisión exacta del laboratorio](https://github.com/Krakaur/sendero-matematico/tree/9b098b1e2dcfa944b58c3d3edd900b94bd79588e) parte del [corte documental](https://github.com/Krakaur/sendero-matematico/commit/46ca6856797fa30344548956421db38b816ddea8). Este apartado se escribió después de respaldar ambos. El expediente abarca 6 824 archivos en nueve grupos y 28 volúmenes cifrados. Se cotejaron el tamaño y el SHA-256 de los 28 volúmenes con el almacenamiento remoto. Al generarlos se descifró cada volumen y se verificaron sus entradas.
+
+El 14 de diciembre se descargaron los grupos de recorrido y fuentes, el inventario y el programa de recuperación. Se reconstruyeron 2 156 archivos en una carpeta nueva. El verificador recuperado reconoció la preparación sin incidencias de base y señaló la actividad de dos alumnos como siguiente etapa. Se comprobaron la APK, la última decisión y su captura contra los ejemplares locales. Quedan fuera del alcance de esta prueba el estado interno del teléfono, la disponibilidad futura de los servicios y el material privado de firma.
+
+Antes de restaurar, comparar las huellas del expediente privado con esta tabla. El inventario identifica las partes necesarias, la guía enlaza las pruebas y el acuse vincula cada volumen con su copia remota. Las rutas y los datos de acceso permanecen bajo custodia.
+
+| Archivo | SHA-256 |
+|---|---|
+| INVENTARIO.json | `b723011fccfc265333376f57b9d262efdc432389d39948c6fec47a1ee73b01be` |
+| recuperar.py | `6d0eb5713d7df5ec5cbfcaf665e73bd7291c73492f995dc62142423221c76f86` |
+| REANUDACION.md | `b497293008197ff2630868eaa0436c75dad77dd6bc62635c358ff185e0579f41` |
+| ACTA-RESTAURACION.json | `5fe3ffcd8cfbcf3243fffa352430216ff0c866b2c1d434c4016f08ed73a1bca3` |
+| ACUSE-REMOTO.json | `6c3614eef5edab5b6027d721491149bcd13347c44b7d68cf219542687c1a4dc2` |
