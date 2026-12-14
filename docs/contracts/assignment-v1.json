@@ -1,0 +1,204 @@
+{
+  "schema": "sendero.contract-catalog.v1",
+  "status": "C1_PROTOTYPE_ONLY",
+  "dataSchema": "sendero.assignment.v1",
+  "questions": {
+    "Q1": "Qué tarea y versión se asignó a quién",
+    "Q2": "Qué cierre y recepción constan y desde qué perspectiva",
+    "Q3": "Qué evidencia conviene revisar y qué no puede inferirse"
+  },
+  "fields": [
+    {
+      "path": "schema",
+      "rule": "Literal sendero.assignment.v1",
+      "decision": "Seleccionar la interpretación del documento",
+      "counterexample": "Interpretar un documento de otra versión como v1",
+      "question": "integridad"
+    },
+    {
+      "path": "classId",
+      "rule": "Identificador no vacío del aula",
+      "decision": "Delimitar la recepción",
+      "counterexample": "Cruzar informes de aulas distintas",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.id",
+      "rule": "No vacío; estable entre versiones de una tarea",
+      "decision": "Distinguir tareas aunque compartan ruta",
+      "counterexample": "Tabla del 2 y del 5 fusionadas por trail",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.version",
+      "rule": "Entero positivo; par id/version único e inmutable",
+      "decision": "Fijar la tarea efectivamente recibida por el alumno",
+      "counterexample": "Editar tabla del 2 a tabla del 5 reetiqueta un intento previo",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.title",
+      "rule": "Texto no vacío, <=120 caracteres",
+      "decision": "Reconocer la tarea en la lista docente",
+      "counterexample": "Dos identificadores opacos imposibles de diferenciar visualmente",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.trail",
+      "rule": "C1 sólo multi; no es una clave de asignación",
+      "decision": "Situar la ruta de juego",
+      "counterexample": "Usar el modo como identidad del encargo",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.contentId",
+      "rule": "Literal multiply-fixed-table; único paquete resuelto por este prototipo C1",
+      "decision": "Identificar lo que se practica",
+      "counterexample": "Comparar actividades distintas por tener el mismo título",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.contentVersion",
+      "rule": "Literal 1 para el paquete C1; cualquier otra versión requiere resolución explícita de contenido",
+      "decision": "No reinterpretar resultados tras cambiar ítems",
+      "counterexample": "Actualizar banco y atribuir nuevos ítems a antiguos resultados",
+      "question": "integridad"
+    },
+    {
+      "path": "assignment.parameters.table",
+      "rule": "Entero 1..12 en este subconjunto C1",
+      "decision": "Mostrar la tabla multiplicativa asignada",
+      "counterexample": "El docente cree asignar tabla 2 pero se muestra tabla 5",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.completionRule.kind",
+      "rule": "Literal answered_items",
+      "decision": "Separar cierre de precisión o velocidad",
+      "counterexample": "Un alumno con errores aparece como no terminado",
+      "question": "Q2"
+    },
+    {
+      "path": "assignment.completionRule.count",
+      "rule": "Entero 1..100 de ítems respondidos distintos",
+      "decision": "Determinar el cierre observable",
+      "counterexample": "Una sola respuesta cierra una tarea de ocho",
+      "question": "Q2"
+    },
+    {
+      "path": "assignment.recipientProfileIds",
+      "rule": "Lista no vacía de perfiles únicos; instantánea de destinatarios",
+      "decision": "Fijar denominador y destinatarios del encargo",
+      "counterexample": "Cambio posterior de grupo cambia retrospectivamente la cobertura",
+      "question": "Q1"
+    },
+    {
+      "path": "assignment.assignedAt",
+      "rule": "ISO8601 con zona; hora del emisor de la tarea",
+      "decision": "Conservar contexto de asignación",
+      "counterexample": "Confundir dos encargos de fechas distintas",
+      "question": "integridad"
+    },
+    {
+      "path": "attempt.id",
+      "rule": "Identificador único estable en reenvíos; reintento nuevo id",
+      "decision": "Distinguir episodio y reenvío",
+      "counterexample": "Reenviar duplica la partida en estadísticas",
+      "question": "Q2"
+    },
+    {
+      "path": "attempt.profileId",
+      "rule": "Debe pertenecer a destinatarios de su versión de tarea",
+      "decision": "Vincular evidencia a perfil, no autenticar a una persona",
+      "counterexample": "Atribuir trabajo de otro perfil o verificar identidad con número de lista",
+      "question": "Q1"
+    },
+    {
+      "path": "attempt.assignmentId",
+      "rule": "Referencia exacta a assignment.id",
+      "decision": "Conservar el encargo en la sesión",
+      "counterexample": "Perder la tarea al pulsar comenzar",
+      "question": "Q1"
+    },
+    {
+      "path": "attempt.assignmentVersion",
+      "rule": "Referencia exacta a la versión asignada",
+      "decision": "Reproducir condiciones originales",
+      "counterexample": "Leer un intento v1 usando reglas v2",
+      "question": "integridad"
+    },
+    {
+      "path": "attempt.startedAt",
+      "rule": "ISO8601 con zona; reloj del cliente, no autoritativo",
+      "decision": "Ordenar episodios locales",
+      "counterexample": "Inferir tiempo académico a partir del acuse del servidor",
+      "question": "Q2"
+    },
+    {
+      "path": "attempt.completedAt",
+      "rule": "ISO8601 con zona o null; cierre no anterior al inicio",
+      "decision": "Separar iniciado de completado",
+      "counterexample": "Marcar inicio como cierre",
+      "question": "Q2"
+    },
+    {
+      "path": "attempt.events[].itemId",
+      "rule": "item-n, n entero 1..completionRule.count, único por intento; en multiply-fixed-table@1 representa tabla × n",
+      "decision": "Contar ítems sin duplicar respuestas corregidas",
+      "counterexample": "Repetir un ítem cuenta como ocho completados",
+      "question": "Q3"
+    },
+    {
+      "path": "attempt.events[].actions[]",
+      "rule": "Secuencia no vacía de wrong, support, correct; termina en respuesta",
+      "decision": "Conservar error, ayuda y respuesta en su orden",
+      "counterexample": "Acierto tras ayuda sustituye al primer error",
+      "question": "Q3"
+    },
+    {
+      "path": "receipt.classId",
+      "rule": "Coincide con aula del documento",
+      "decision": "Reutilizar límite del acuse actual de Sendero",
+      "counterexample": "Acuse de otra aula aceptado",
+      "question": "Q2"
+    },
+    {
+      "path": "receipt.profile",
+      "rule": "Coincide con profileId de cada intento aceptado",
+      "decision": "Reutilizar referencia de perfil del acuse actual",
+      "counterexample": "Acuse de 000102 confirma intento de 000101",
+      "question": "Q2"
+    },
+    {
+      "path": "receipt.accepted[]",
+      "rule": "Ids únicos de intentos cerrados; una confirmación por intento",
+      "decision": "Conservar evidencia de recepción independiente del cierre",
+      "counterexample": "Último intento local oculta recepción previa",
+      "question": "Q2"
+    },
+    {
+      "path": "receipt.receivedAt",
+      "rule": "ISO8601 con zona; hora declarada de recepción del servidor",
+      "decision": "Distinguir tiempos y fuente de confirmación",
+      "counterexample": "Desfase de reloj cliente produce falsa duración de aprendizaje",
+      "question": "Q2"
+    }
+  ],
+  "invariants": [
+    "Cada versión es una instantánea inmutable; editar contenido o destinatarios crea otra versión. Conservar versiones anteriores.",
+    "El par assignmentId/assignmentVersion se conserva desde la selección hasta el intento. C1 no modifica aún el runtime.",
+    "Todos los ítems contados tienen una respuesta terminal; completar es responder el número acordado, independientemente del acierto.",
+    "Primer acierto sin ayuda: la primera acción fue correct. Acierto final no borra wrong ni support anteriores.",
+    "Reenvío idéntico con mismo attempt.id se deduplica antes de construir la vista canónica; payload distinto con mismo id es conflicto, nunca sobrescritura.",
+    "Un acuse indica recepción técnica, no lectura docente ni dominio. profileId identifica un perfil y no verifica identidad humana.",
+    "La vista docente usa sólo intentos con acuse válido. Sin acuse no conoce inicio ni cierre local remoto.",
+    "Se cuenta cobertura como destinatarios únicos con al menos un intento recibido / destinatarios de la versión. No se suman etiquetas de materias.",
+    "Reloj del cliente y reloj del servidor pueden diferir: no exigir receivedAt >= completedAt ni restarlos para estimar aprendizaje.",
+    "Las condiciones de respuesta del prototipo son selección sin cronómetro, tabla fija, sin adaptación; cualquier cambio requiere nueva versión de contenido o ampliar contrato.",
+    "Paquete multiply-fixed-table@1: item-n presenta tabla × n. No se conserva la alternativa incorrecta elegida; no inferir causa conceptual a partir de wrong."
+  ],
+  "deferred": [
+    "Integración con juegos, persistencia, autenticación y transporte C2; este documento no prueba esos servicios.",
+    "Validez psicométrica, diagnóstico, aprendizaje y facilidad con docentes reales requieren estudios posteriores."
+  ]
+}

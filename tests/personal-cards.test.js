@@ -38,6 +38,11 @@ test('dos hermanos, tarjeta de reemplazo, entrega tardía y retirada del estudio
     assert.equal((await call('/groups/'+group.joinId+'/claim',{seat:a.id,profile:'impostor-local'})).status,409);
     const study=await call('/research/study',{study:'Sintetico',lists:[1,2],attest:true},teacher);
     assert.ok(study.key && study.revision);
+    const empty=await call('/research/data',null,study.key);
+    assert.deepEqual(empty.rows,[]);
+    assert.deepEqual(empty.periods.map(p=>p.person).sort(),[one.person,two.person].sort());
+    assert.ok(empty.periods.every(p=>Object.keys(p).length===2 && /^\d{4}-\d{2}-\d{2}$/.test(p.from)));
+    assert.match(empty.asOf,/^\d{4}-\d{2}-\d{2}$/);
     const enroll=(c,profile)=>call('/join',{code:c.code,profile});
     const p1='perfil-primero-a',p4='perfil-cuarto-a',p2='perfil-primero-b';
     const first=await enroll(one,p1),fourth=await enroll(two,p4);
@@ -68,7 +73,10 @@ test('dos hermanos, tarjeta de reemplazo, entrega tardía y retirada del estudio
     assert.ok(!JSON.stringify(received).includes(p1));
     assert.equal((await call('/students',null,study.key)).status,401);
     const withdrawn=await call('/research/study',{study:'Sintetico',lists:[1],attest:true,revision:study.revision},teacher);
-    assert.equal(withdrawn.status,200);assert.equal((await read()).rows.some(r=>r.person===two.person),false);
+    assert.equal(withdrawn.status,200);
+    const afterWithdrawal=await read();
+    assert.equal(afterWithdrawal.rows.some(r=>r.person===two.person),false);
+    assert.deepEqual(afterWithdrawal.periods.map(p=>p.person),[one.person]);
     assert.equal((await call('/research/data?revision='+study.revision,null,study.key)).status,409);
     assert.equal((await call('/research/study',{study:'Sintetico',lists:[1,2],attest:true,revision:study.revision},teacher)).status,409);
     assert.equal((await call('/students/release',{id:a.id,reason:'other_child'},teacher)).status,200);

@@ -1,7 +1,9 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {raceFinish as textoUI, raceFinishHTML as rotulosUI} from './interfaz-es-juegos.js';
 import {raceStats,rivalProgress} from './race.js';
 import {canoeSVG,riverLandscape} from './race-art.js';
 
-export function finishSummary(session,alias='Tú') {
+export function finishSummary(session,alias=textoUI.tu) {
   const stats=raceStats(session),elapsed=session.race.elapsedMs;
   const entrants=[{player:true,name:alias,kind:0,time:elapsed,arrived:true,progress:1},...session.race.names.map((name,i)=>({player:false,name,kind:i+1,time:session.race.finishMs[i],arrived:session.race.finishMs[i]<=elapsed,progress:rivalProgress(session.race,i,elapsed)}))];
   const arrived=entrants.filter(e=>e.arrived);
@@ -15,12 +17,12 @@ function trophySVG() {
 
 export function raceFinishHTML(session,escape,alias,nextLevel,trailName,detailsHTML) {
   const r=finishSummary(session,alias),colors=['#f6b94f','#b6a0d6','#e48a70','#8eb98e'];
-  const encouragement=r.rank===1?'¡La copa del río es tuya!':r.recovered?`Retomaste ${r.recovered===1?'un reto':r.recovered+' retos'} tras corregir. ¡Recorrido completo!`:'¡Ocho retos, una aventura completa!';
+  const encouragement=r.rank===1?textoUI.laCopaDelRioEsTuya:r.recovered?interpolarInterfaz(textoUI.retomasteTrasCorregirRecorridoCompleto, `${r.recovered===1?rotulosUI.unReto:r.recovered+' retos'}`):textoUI.ochoRetosUnaAventuraCompleta;
   return `<section class="regatta-result" aria-labelledby="finish-title">
     <div class="finish-hero" aria-hidden="true">${riverLandscape()}<div class="finish-bunting"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="finish-fox">${canoeSVG(0,colors[0])}</div><div class="finish-trophy">${trophySVG()}</div><div class="finish-leaves">${Array.from({length:9},(_,i)=>`<i style="--leaf:${i}"></i>`).join('')}</div><div class="finish-dock"></div></div>
-    <div class="finish-content"><span class="finish-eyebrow">COPA DEL RÍO · ${escape(trailName)}</span><h1 id="finish-title" tabindex="-1">¡Llegaste a la meta!</h1><p class="finish-encouragement">${encouragement}</p>
-    <div class="finish-highlights"><div><strong>${r.rank}<small> / 4</small></strong><span>posición</span></div><div><strong>${r.points}</strong><span>puntos de juego</span></div><div><strong>${(r.elapsed/1000).toFixed(1)}<small> s</small></strong><span>en el río</span></div></div>
-    <div class="finish-actions"><button class="primary" id="play-again" data-trail="${escape(session.trail)}">Volver al río <span aria-hidden="true">↗</span></button><a class="secondary" href="#explorar">Elegir otro camino</a><p>${escape(trailName)} · Nivel ${nextLevel} · 8 retos nuevos</p></div></div>
-    <div class="finish-recap"><p><strong>${r.initialCorrect} de 8</strong> aciertos iniciales <span>·</span> <strong>${r.best}</strong> seguidos como mejor racha</p><details class="finish-details"><summary>Ver esta carrera y mis resultados</summary><ol class="finish-standings" aria-label="Posiciones al cruzar tu meta">${r.standings.map(e=>`<li class="${e.player?'is-player':''}"><span class="finish-place">${e.place===null?'—':e.place+'.º'}</span><span class="finish-racer" aria-hidden="true">${canoeSVG(e.kind,colors[e.kind])}</span><span class="finish-name">${escape(e.name)}<small>${e.player?'Tú · Luma':'Rival virtual'}</small></span><span class="finish-time">${e.arrived?(e.time/1000).toFixed(1)+' s':'En el río'}</span></li>`).join('')}</ol><p class="finish-explanation">Posiciones al terminar tus ocho retos. Quienes seguían remando aparecen como «En el río». Los puntos de juego no son una calificación escolar.</p>${detailsHTML}<a href="#progreso">Ver mi progreso completo ↗</a></details></div>
+    <div class="finish-content"><span class="finish-eyebrow">${interpolarInterfaz(rotulosUI.copaDelRio, `${escape(trailName)}`)}</span><h1 id="finish-title" tabindex="-1">${rotulosUI.llegasteALaMeta}</h1><p class="finish-encouragement">${encouragement}</p>
+    <div class="finish-highlights"><div><strong>${r.rank}<small> / 4</small></strong><span>${rotulosUI.posicion}</span></div><div><strong>${r.points}</strong><span>${rotulosUI.puntosDeJuego}</span></div><div><strong>${(r.elapsed/1000).toFixed(1)}<small> ${rotulosUI.s}</small></strong><span>${rotulosUI.enElRioEnFrase}</span></div></div>
+    <div class="finish-actions"><button class="primary" id="play-again" data-trail="${escape(session.trail)}">${rotulosUI.volverAlRio} <span aria-hidden="true">↗</span></button><a class="secondary" href="#explorar">${rotulosUI.elegirOtroCamino}</a><p>${escape(trailName)} · Nivel ${nextLevel} · 8 retos nuevos</p></div></div>
+    <div class="finish-recap"><p><strong>${r.initialCorrect} de 8</strong> ${rotulosUI.aciertosIniciales} <span>·</span> <strong>${r.best}</strong> ${rotulosUI.seguidosComoMejorRacha}</p><details class="finish-details"><summary>${rotulosUI.verEstaCarreraYMisResultados}</summary><ol class="finish-standings" aria-label="${rotulosUI.posicionesAlCruzarTuMeta}">${r.standings.map(e=>`<li class="${e.player?'is-player':''}"><span class="finish-place">${e.place===null?'—':e.place+'.º'}</span><span class="finish-racer" aria-hidden="true">${canoeSVG(e.kind,colors[e.kind])}</span><span class="finish-name">${escape(e.name)}<small>${e.player?rotulosUI.tuLuma:'Rival virtual'}</small></span><span class="finish-time">${e.arrived?(e.time/1000).toFixed(1)+' s':rotulosUI.enElRio}</span></li>`).join('')}</ol><p class="finish-explanation">${rotulosUI.posicionesAlTerminarTusOchoRetosQuienesSeguian}</p>${detailsHTML}<a href="#progreso">${rotulosUI.verMiProgresoCompleto}</a></details></div>
   </section>`;
 }

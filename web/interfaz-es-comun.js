@@ -1,0 +1,25 @@
+// Rótulos españoles compartidos por varias escenas.
+export const comun = Object.freeze({
+  "version": "{0} · versión {1}",
+  "laCopaDelRio": "La copa del río",
+  "grupo": "grupo",
+  "multiplicacion": "Multiplicación",
+  "division": "División",
+  "desactivarSonidos": "Desactivar sonidos",
+  "activarSonidos": "Activar sonidos",
+  "elNidoDeLosNumeros": "El nido de los números",
+  "tu": "Tú",
+  "senalBreveAlResponderYExplicacionAlTerminar": "Señal breve al responder y explicación al terminar",
+  "sinSenalAlResponderExplicacionAlTerminar": "Sin señal al responder; explicación al terminar",
+  "respuestaCorrectaDespuesDeCadaReto": "Respuesta correcta después de cada reto",
+  "semanaNivel": "Semana {0} · nivel {1}",
+  "tu2": " · Tú",
+  "comprobacion": "Comprobación {0}: {1}.",
+  "sesionInicioCierre": "Sesión: {0} · Inicio: {1} · Cierre: {2}",
+  "cumpleLaCondicion": "cumple la condición",
+  "aunNoCumpleLaCondicion": "aún no cumple la condición",
+  "construccionInicial": "construcción inicial",
+  "reto4": "Reto {0}: {1}",
+  "juego": "Juego",
+  "titulo": "Título"
+});

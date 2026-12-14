@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mission,solvedModel,newWorkshop,currentMission,applyWorkshopAction,validWorkshop} from '../web/workshop.js';
+import {PROJECT_ORDER,mission,solvedModel,newWorkshop,currentMission,applyWorkshopAction,validWorkshop} from '../web/workshop.js';
 import {modelHTML,workshopProgressHTML,workshopHTML,workshopControlIdentity} from '../web/workshop-view.js';
 
 function completedWorkshop() {
@@ -94,7 +94,10 @@ test('C7 control identities survive selection state changes and distinguish mode
 test('C7 starting and finishing copy declares eight tasks and does not equate selection with authored explanation',()=>{
   const hub=workshopHTML({workshop:null,workshopHistory:[]});
   assert(hub.includes('Cada taller tiene ocho retos'));
-  assert.equal((hub.match(/Comenzar ocho retos/g)||[]).length,8);
+  const expected = [...PROJECT_ORDER, 'nestCollection', 'repairSharing', 'otherPartition'];
+  assert.equal(PROJECT_ORDER.length, 8);
+  assert.deepEqual([...hub.matchAll(/data-project-new="([^"]+)"/g)].map(m => m[1]).sort(), ['all', ...expected].sort());
+  assert.equal((hub.match(/Comenzar ocho retos/g)||[]).length, expected.length);
   const done=workshopHTML({workshop:completedWorkshop()});
   assert(done.includes('Resolviste ocho retos y elegiste cómo explicar tus respuestas.'));
   assert(!done.includes('justificaste'));

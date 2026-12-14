@@ -1,3 +1,4 @@
+import {togetherProfiles as textoUI, togetherProfilesHTML as rotulosUI} from './interfaz-es-conjunto.js';
 import {spanishError} from './spanish-error.js';
 import { profileList, profileKey, loginProfile } from "./profiles.js";
 import { normalizeEnrollment, escapeHTML as esc } from "./enrollment.js";
@@ -62,17 +63,17 @@ export function togetherProfiles(storage, tabStorage, onChange) {
     } catch {
       message = "No se pudo leer la lista de perfiles.";
     }
-    return `<section class="room-profile-panel"><h2>Guardar mi participación</h2><p>Elige un perfil local o juega como invitado. Tu alias y tus datos escolares no se muestran a tus compañeros. Si comparten esta pantalla, cada persona puede elegir un perfil. Si juegan por enlace, en este dispositivo se usa sólo el primer perfil.</p><div class="room-profile-grid">${Array.from(
+    return `<section class="room-profile-panel"><h2>${rotulosUI.guardarMiParticipacion}</h2><p>${rotulosUI.eligeUnPerfilLocalOJuegaComoInvitado}</p><div class="room-profile-grid">${Array.from(
       { length: count },
       (_, i) => i,
     )
       .map(
         (i) =>
-          `<form data-profile-seat="${i}"><h3>${["Luma · Mi perfil", "Nube · Segunda persona", "Rayo · Tercera persona", "Chispa · Cuarta persona"][i]}</h3><p>${bindings[i] ? `Vinculado: <strong>${esc(bindings[i].name)}</strong>` : "Invitado · sin expediente"}</p><label>Perfil<select name="profile"><option value="">Invitado</option>${profiles.map((p) => `<option value="${esc(p.id)}" ${bindings[i]?.id === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label><label>Contraseña del perfil<input name="password" type="password" autocomplete="current-password"></label><button class="secondary" type="submit">Usar este perfil</button></form>`,
+          `<form data-profile-seat="${i}"><h3>${["Luma · Mi perfil", "Nube · Segunda persona", "Rayo · Tercera persona", "Chispa · Cuarta persona"][i]}</h3><p>${bindings[i] ? `Vinculado: <strong>${esc(bindings[i].name)}</strong>` : rotulosUI.invitadoSinExpediente}</p><label>${rotulosUI.perfil}<select name="profile"><option value="">${rotulosUI.invitado}</option>${profiles.map((p) => `<option value="${esc(p.id)}" ${bindings[i]?.id === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label><label>${rotulosUI.contrasenaDelPerfil}<input name="password" type="password" autocomplete="current-password"></label><button class="secondary" type="submit">${rotulosUI.usarEstePerfil}</button></form>`,
       )
       .join(
         "",
-      )}</div><p><a href="./#perfiles">Crear perfil o completar mis datos escolares</a></p><p role="status">${esc(message)}</p></section>`;
+      )}</div><p><a href="./#perfiles">${rotulosUI.crearPerfilOCompletarMisDatosEscolares}</a></p><p role="status">${esc(message)}</p></section>`;
   }
   function bind(root) {
     root.addEventListener("submit", async (e) => {
@@ -95,21 +96,21 @@ export function togetherProfiles(storage, tabStorage, onChange) {
   }
   async function selectProfile(seat, id, password) {
     if (!Number.isInteger(seat) || seat < 0 || seat >= 4)
-      throw Error("Ese lugar de la partida no está disponible.");
+      throw Error(textoUI.eseLugarDeLaPartidaNoEstaDisponible);
     if (!id) bindings[seat] = null;
     else {
       const result = await loginProfile(storage, id, password);
       if (result.profile.role !== "student")
-        throw Error("Elige un perfil de estudiante.");
+        throw Error(textoUI.eligeUnPerfilDeEstudiante);
       // Check after authentication too: parallel submissions must not duplicate a profile.
       if (bindings.some((b, i) => i !== seat && b?.id === id))
-        throw Error("Cada persona necesita un perfil distinto.");
+        throw Error(textoUI.cadaPersonaNecesitaUnPerfilDistinto);
       bindings[seat] = binding(id);
     }
     captured = null;
     message = bindings[seat]
-      ? "Perfil vinculado. Se guardarán tus próximas participaciones."
-      : "Jugarás como invitado, sin guardar un expediente.";
+      ? textoUI.perfilVinculadoSeGuardaranTusProximasParticipaciones
+      : textoUI.jugarasComoInvitadoSinGuardarUnExpediente;
     persist();
   }
   async function sync(id) {
@@ -139,8 +140,8 @@ export function togetherProfiles(storage, tabStorage, onChange) {
       deliveryJournal?.recordReceipts(latest,result);
       storage.setItem(pk, JSON.stringify(latest));
       message = latest.classroom.multiplayerReceived?.length
-        ? "Tu participación quedó guardada. El aula confirmó lo que se envió."
-        : "Participación guardada. Revisa la sincronización desde tu perfil.";
+        ? textoUI.tuParticipacionQuedoGuardadaElAulaConfirmoLoQue
+        : textoUI.participacionGuardadaRevisaLaSincronizacionDesdeTuPerfil;
     } catch (error) {
       const latest = JSON.parse(storage.getItem(pk));
       if (latest?.classroom?.token === token) {
@@ -149,7 +150,7 @@ export function togetherProfiles(storage, tabStorage, onChange) {
         storage.setItem(pk, JSON.stringify(latest));
       }
       message =
-        "Participación guardada en este dispositivo. El aula no pudo confirmar el envío; vuelve a tu perfil para reintentar.";
+        textoUI.participacionGuardadaEnEsteDispositivoElAulaNoPudo;
     } finally {
       syncing.delete(id);
       onChange();
@@ -196,20 +197,20 @@ export function togetherProfiles(storage, tabStorage, onChange) {
           }
           const durable = deliveryJournal?.saveChanges(before,state);
           storage.setItem(pk,JSON.stringify(state));
-          if (durable === false) throw Error('No pudimos comprobar si tu participación quedó guardada en este dispositivo.');
+          if (durable === false) throw Error(textoUI.noPudimosComprobarSiTuParticipacionQuedoGuardada);
           snapshots.set(recordId,sig);
         }
         if (p.index !== 8) continue;
         processed.add(recordId);
-        message = "Participación guardada en tu perfil, separada de la práctica individual.";
+        message = textoUI.participacionGuardadaEnTuPerfilSeparadaDeLaPractica;
         void sync(b.id);
       } catch (error) {
-        message = "No se pudo guardar la participación: " + spanishError(error);
+        message = textoUI.noSePudoGuardarLaParticipacion + spanishError(error);
       }
     }
   }
   function status() {
-    return `<p class="room-notice" role="status">${esc(message || "Si vinculaste tu perfil, tu partida se guarda al terminar los ocho retos. Si jugaste como invitado, la partida no queda en un perfil.")}${persistError ? " No se pudo conservar la vinculación para recuperar esta pestaña." : ""}</p><a class="room-return" href="./#progreso">Ver mis resultados y sincronizar el aula</a>`;
+    return `<p class="room-notice" role="status">${esc(message || textoUI.siVinculasteTuPerfilTuPartidaSeGuardaAl)}${persistError ? rotulosUI.noSePudoConservarLaVinculacionParaRecuperarEsta : ""}</p><a class="room-return" href="./#progreso">${rotulosUI.verMisResultadosYSincronizarElAula}</a>`;
   }
   return { panel, bind, capture, status, selectProfile };
 }

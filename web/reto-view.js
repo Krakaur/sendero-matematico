@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {retoView as textoUI, retoViewHTML as rotulosUI} from './interfaz-es-juegos.js';
 import {deliveryControlHTML} from './student-delivery.js';
 // C27 · Pantalla del «Reto de la semana» en modalidad «solo» (docs/FICHA-SONDA-v1.md, secciones 3 a 11).
 // Teclado numérico grande; al comparar se toca uno de los cuatro números. Reloj de dos minutos a la vista
@@ -11,7 +13,7 @@ import {basesPrompt, basesSpeech, basesExplanation, basesLabel, basesDrawingHTML
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const RETO_LEVEL_NAMES = {1: 'hasta 10', 2: 'hasta 20', 3: 'hasta 50', 4: 'hasta 100'};
-const FEEDBACK_NAMES = {signal: 'Señal breve al responder y explicación al terminar', none: 'Sin señal al responder; explicación al terminar', full: 'Respuesta correcta después de cada reto'};
+const FEEDBACK_NAMES = {signal: textoUI.senalBreveAlResponderYExplicacionAlTerminar, none: textoUI.sinSenalAlResponderExplicacionAlTerminar, full: textoUI.respuestaCorrectaDespuesDeCadaReto};
 const SNAPSHOT_EVERY_MS = 4000;  // copia de seguridad durante la partida, sin guardar en cada toque
 const TAP_GUARD_MS = 220;        // un toque doble no debe caer en el reto siguiente
 const MARK_MS = 520;
@@ -52,10 +54,10 @@ const markLabel = (r) => (r.config.clock ? plural(r.score.correct, 'acierto', 'a
 export function retoEntryHTML(state) {
   const settings = retoSettings(state), week = retoWeek(), done = retoWeekRecord(state?.retos, week);
   const previous = retoPrevious(state?.retos, retoSeriesKey(settings.level, settings));
-  const line = done ? `Ya lo hiciste esta semana${done.counted ? `: ${markLabel(done)}` : ''}. El siguiente llega el lunes.`
-    : previous ? `La vez anterior: ${markLabel(previous)}. ¿Lo superas?`
-      : settings.clock ? 'Tienes dos minutos. Al terminar verás cuántas preguntas acertaste.' : 'Veinticuatro retos, a tu ritmo. Compites contigo.';
-  return `<section class="reto-entry" aria-labelledby="reto-entry-title"><div class="reto-entry-badge" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="35" r="22" fill="#fff8e6" stroke="#7a4a12" stroke-width="4"/><path d="M32 35V22M32 35l9 6" stroke="#7a4a12" stroke-width="4" stroke-linecap="round"/><rect x="26" y="5" width="12" height="7" rx="2" fill="#7a4a12"/></svg></div><div class="reto-entry-copy"><span class="eyebrow">CADA SEMANA</span><h2 id="reto-entry-title">Reto de la semana</h2><p>${esc(line)}</p></div><a class="reto-entry-go" href="#reto">${done ? 'Ver mi reto' : '¡Al reto!'} <span aria-hidden="true">↗</span></a></section>`;
+  const line = done ? interpolarInterfaz(textoUI.yaLoHicisteEstaSemanaElSiguienteLlegaEl, `${done.counted ? `: ${markLabel(done)}` : ''}`)
+    : previous ? interpolarInterfaz(textoUI.laVezAnteriorLoSuperas, `${markLabel(previous)}`)
+      : settings.clock ? textoUI.tienesDosMinutosAlTerminarVerasCuantasPreguntasAcertaste : textoUI.veinticuatroRetosATuRitmoCompitesContigo;
+  return `<section class="reto-entry" aria-labelledby="reto-entry-title"><div class="reto-entry-badge" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="35" r="22" fill="#fff8e6" stroke="#7a4a12" stroke-width="4"/><path d="M32 35V22M32 35l9 6" stroke="#7a4a12" stroke-width="4" stroke-linecap="round"/><rect x="26" y="5" width="12" height="7" rx="2" fill="#7a4a12"/></svg></div><div class="reto-entry-copy"><span class="eyebrow">${rotulosUI.cadaSemana}</span><h2 id="reto-entry-title">${rotulosUI.retoDeLaSemana}</h2><p>${esc(line)}</p></div><a class="reto-entry-go" href="#reto">${done ? rotulosUI.verMiReto : rotulosUI.alReto} <span aria-hidden="true">↗</span></a></section>`;
 }
 
 // Ruta #reto: preparación, o el resultado que se acaba de obtener.
@@ -71,24 +73,24 @@ function setupHTML(state) {
   const radios = (name, options, current) => options.map(([value, label]) => `<label class="reto-option"><input type="radio" name="${name}" value="${value}" ${String(current) === String(value) ? 'checked' : ''}><span>${esc(label)}</span></label>`).join('');
   return `<section class="reto-screen reto-setup" aria-labelledby="reto-title">
   <div class="reto-setup-card">
-    <span class="reto-kicker">Reto de la semana · semana ${week}</span>
-    <h1 id="reto-title">${s.clock ? '¿Cuántas preguntas puedes responder en dos minutos?' : 'Veinticuatro retos, a tu ritmo'}</h1>
-    <p class="reto-lead">Contar, qué número sigue, cuál es mayor… Como en «El nido de los números». Escribe el número con el teclado o toca el correcto.</p>
-    <div class="reto-mark-line">${previous ? `<span>La vez anterior</span><strong>${esc(markLabel(previous))}</strong><small>Hoy compites contra ese resultado.</small>` : '<span>Tu primer reto con estas opciones</span><strong>Este será tu primer intento</strong><small>Al terminar verás si cuenta como tu marca.</small>'}</div>
-    ${done ? `<p class="reto-week-done" role="note">Ya hiciste el reto de esta semana. Si vuelves a jugar, será para practicar. Se conserva el resultado de tu primer intento de esta semana. El siguiente llega el lunes.</p>` : ''}
-    <p class="reto-steps">Primero, tres de práctica que no cuentan.</p>
-    <button type="button" class="reto-go" id="reto-start">${done ? 'Jugar otra vez' : '¡Empezar!'}</button>
-    <a class="reto-quiet" href="#explorar">Volver</a>
+    <span class="reto-kicker">${interpolarInterfaz(rotulosUI.retoDeLaSemanaSemana, `${week}`)}</span>
+    <h1 id="reto-title">${s.clock ? rotulosUI.cuantasPreguntasPuedesResponderEnDosMinutos : rotulosUI.veinticuatroRetosATuRitmo}</h1>
+    <p class="reto-lead">${rotulosUI.contarQueNumeroSigueCualEsMayorComo}</p>
+    <div class="reto-mark-line">${previous ? `<span>${rotulosUI.laVezAnterior}</span><strong>${esc(markLabel(previous))}</strong><small>${rotulosUI.hoyCompitesContraEseResultado}</small>` : `<span>${rotulosUI.tuPrimerRetoConEstasOpciones}</span><strong>${rotulosUI.esteSeraTuPrimerIntento}</strong><small>${rotulosUI.alTerminarVerasSiCuentaComoTuMarca}</small>`}</div>
+    ${done ? `<p class="reto-week-done" role="note">${rotulosUI.yaHicisteElRetoDeEstaSemanaSi}</p>` : ''}
+    <p class="reto-steps">${rotulosUI.primeroTresDePracticaQueNoCuentan}</p>
+    <button type="button" class="reto-go" id="reto-start">${done ? rotulosUI.jugarOtraVez : rotulosUI.empezar}</button>
+    <a class="reto-quiet" href="#explorar">${rotulosUI.volver}</a>
     <details class="reto-adult">
-      <summary>Para la docente o la familia</summary>
+      <summary>${rotulosUI.paraLaDocenteOLaFamilia}</summary>
       <form id="reto-settings">
-        <fieldset><legend>Nivel del reto</legend>${radios('level', [1, 2, 3, 4].map((n) => [n, `Nivel ${n}: ${RETO_LEVEL_NAMES[n]}`]), s.level)}</fieldset>
-        ${s.group ? '<p class="reto-group-note" role="note">Tu docente eligió el reloj y la corrección para todo el grupo.</p>' : ''}
-        <fieldset ${s.group ? 'disabled' : ''}><legend>Reloj</legend>${radios('clock', [['true', 'Dos minutos, con el tiempo a la vista'], ['false', `Sin reloj: ${RETO_ITEMS_FREE} retos`]], s.clock)}</fieldset>
-        <fieldset ${s.group ? 'disabled' : ''}><legend>Corrección</legend>${radios('feedback', Object.entries(FEEDBACK_NAMES), s.feedback)}</fieldset>
+        <fieldset><legend>${rotulosUI.nivelDelReto}</legend>${radios('level', [1, 2, 3, 4].map((n) => [n, `Nivel ${n}: ${RETO_LEVEL_NAMES[n]}`]), s.level)}</fieldset>
+        ${s.group ? `<p class="reto-group-note" role="note">${rotulosUI.tuDocenteEligioElRelojYLaCorreccion}</p>` : ''}
+        <fieldset ${s.group ? 'disabled' : ''}><legend>${rotulosUI.reloj}</legend>${radios('clock', [['true', 'Dos minutos, con el tiempo a la vista'], ['false', `Sin reloj: ${RETO_ITEMS_FREE} retos`]], s.clock)}</fieldset>
+        <fieldset ${s.group ? 'disabled' : ''}><legend>${rotulosUI.correccion}</legend>${radios('feedback', Object.entries(FEEDBACK_NAMES), s.feedback)}</fieldset>
       </form>
       ${placementHTML(state)}
-      <p class="micro">El reto empieza en el nivel 1, con un reloj de dos minutos y una señal breve. Si cambias una opción, los nuevos resultados se compararán sólo con los de esa misma configuración. Se permite el botón Escuchar o que una persona adulta lea en voz alta; no se permiten pistas, ayuda de otra persona ni objetos para contar. Matriz reto-numero-1.</p>
+      <p class="micro">${rotulosUI.elRetoEmpiezaEnElNivel1Con}</p>
     </details>
   </div>
 </section>`;
@@ -100,17 +102,17 @@ function placementHTML(state) {
   const p = retoPlacementState(state.retos);
   const detail = Object.entries(p.correct).map(([level, n]) => `nivel ${level}: ${n} de ${RETO_ITEMS_FREE}`).join(' · ');
   const status = p.decided ? `Nivel encontrado: <strong>nivel ${p.level}</strong> (${detail}).`
-    : p.started ? `Está en el nivel ${p.level} (${detail}).` : `${RETO_ITEMS_FREE} retos sin reloj por nivel, empezando en el nivel 1. Con ${RETO_PLACEMENT_CUT} aciertos o más se pasa al nivel siguiente.`;
-  return `<fieldset class="reto-placement"><legend>Buscar el nivel (opcional)</legend><p>${status}</p>${p.decided ? '' : `<button type="button" class="reto-secondary" id="reto-placement-start">${p.started ? `Seguir con el nivel ${p.level}` : 'Empezar la prueba de nivel'}</button>`}</fieldset>`;
+    : p.started ? interpolarInterfaz(textoUI.estaEnElNivel, `${p.level}`, `${detail}`) : interpolarInterfaz(textoUI.retosSinRelojPorNivelEmpezandoEnElNivel, `${RETO_ITEMS_FREE}`, `${RETO_PLACEMENT_CUT}`);
+  return `<fieldset class="reto-placement"><legend>${rotulosUI.buscarElNivelOpcional}</legend><p>${status}</p>${p.decided ? '' : `<button type="button" class="reto-secondary" id="reto-placement-start">${p.started ? `Seguir con el nivel ${p.level}` : rotulosUI.empezarLaPruebaDeNivel}</button>`}</fieldset>`;
 }
 
 function placementResultsHTML(record, history) {
   const p = retoPlacementState(history), sc = record.score, errors = retoErrors(record);
   const done = record.status === 'completa', passed = done && sc.correct >= RETO_PLACEMENT_CUT && record.level < 4;
-  const title = !done ? 'Prueba sin terminar' : p.decided ? '¡Ya tienes tu nivel!' : '¡Muy bien! Hay más';
-  const note = !done ? 'Faltaron respuestas, así que esta prueba no cuenta. Puedes hacerla otra vez cuando quieras.'
-    : p.decided ? `Tu reto de la semana será con números ${RETO_LEVEL_NAMES[p.level]}.`
-      : `Acertaste ${sc.correct}. Ahora siguen los números ${RETO_LEVEL_NAMES[p.level]}.`;
+  const title = !done ? 'Prueba sin terminar' : p.decided ? textoUI.yaTienesTuNivel : textoUI.muyBienHayMas;
+  const note = !done ? textoUI.faltaronRespuestasAsiQueEstaPruebaNoCuentaPuedes
+    : p.decided ? interpolarInterfaz(textoUI.tuRetoDeLaSemanaSeraConNumeros, `${RETO_LEVEL_NAMES[p.level]}`)
+      : interpolarInterfaz(textoUI.acertasteAhoraSiguenLosNumeros, `${sc.correct}`, `${RETO_LEVEL_NAMES[p.level]}`);
   const review = errors.map((r) => { const q = {...r, level: record.level}; return `<li><strong>${esc(basesLabel(q))}</strong><span>${verb(r)} ${r.written} · Es <b>${r.answer}</b></span><p>${esc(basesExplanation(q))}</p></li>`; }).join('');
   return `<section class="reto-screen reto-results" aria-labelledby="reto-results-title">
   <div class="reto-results-card">
@@ -118,12 +120,12 @@ function placementResultsHTML(record, history) {
     ${done ? `<div class="reto-medals">${medal('finish')}</div>` : ''}
     <h1 id="reto-results-title" tabindex="-1">${title}</h1>
     <div class="reto-stats reto-stats-two">
-      <div><strong>${sc.correct}</strong><span>Aciertos</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
-      <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>Precisión</span><small>bien a la primera</small></div>
+      <div><strong>${sc.correct}</strong><span>${rotulosUI.aciertos}</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
+      <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>${rotulosUI.precision}</span><small>${rotulosUI.bienALaPrimera}</small></div>
     </div>
     <p class="reto-compare">${esc(note)}</p>
-    ${errors.length ? `<section class="reto-review" aria-labelledby="reto-review-title"><h2 id="reto-review-title">Para aprender de cada error</h2><ol>${review}</ol></section>` : ''}
-    <div class="reto-actions">${passed && !p.decided ? `<button type="button" class="reto-go" id="reto-placement-next">Seguir con el nivel ${p.level}</button><a class="reto-quiet" href="#explorar">Seguir otro día</a>` : `<a class="reto-go" href="#reto" id="reto-back-setup">${p.decided ? 'Ir al reto de la semana' : 'Volver'}</a><a class="reto-quiet" href="#explorar">Volver al inicio</a>`}</div>
+    ${errors.length ? `<section class="reto-review" aria-labelledby="reto-review-title"><h2 id="reto-review-title">${rotulosUI.paraAprenderDeCadaError}</h2><ol>${review}</ol></section>` : ''}
+    <div class="reto-actions">${passed && !p.decided ? `<button type="button" class="reto-go" id="reto-placement-next">Seguir con el nivel ${p.level}</button><a class="reto-quiet" href="#explorar">${rotulosUI.seguirOtroDia}</a>` : `<a class="reto-go" href="#reto" id="reto-back-setup">${p.decided ? rotulosUI.irAlRetoDeLaSemana : rotulosUI.volver}</a><a class="reto-quiet" href="#explorar">${rotulosUI.volverAlInicio}</a>`}</div>
   </div>
 </section>`;
 }
@@ -132,7 +134,7 @@ function medal(kind) {
   const art = kind === 'improve'
     ? '<path d="M32 13l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L32 41.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" fill="#fff4c2"/>'
     : '<path d="M22 33l7 7 14-15" fill="none" stroke="#fff4c2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
-  return `<div class="reto-medal reto-medal-${kind}"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 2h10l4 14H24zM34 2h10l-4 14H30z" fill="${kind === 'improve' ? '#2e7d6b' : '#b5532f'}"/><circle cx="32" cy="36" r="24" fill="${kind === 'improve' ? '#c8901c' : '#2f7d5b'}" stroke="#fff" stroke-width="3"/>${art}</svg><span>${kind === 'improve' ? '¡Superaste tu marca!' : '¡Terminaste!'}</span></div>`;
+  return `<div class="reto-medal reto-medal-${kind}"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 2h10l4 14H24zM34 2h10l-4 14H30z" fill="${kind === 'improve' ? '#2e7d6b' : '#b5532f'}"/><circle cx="32" cy="36" r="24" fill="${kind === 'improve' ? '#c8901c' : '#2f7d5b'}" stroke="#fff" stroke-width="3"/>${art}</svg><span>${kind === 'improve' ? rotulosUI.superasteTuMarca : rotulosUI.terminaste}</span></div>`;
 }
 
 function resultsHTML(record, state) {
@@ -140,30 +142,30 @@ function resultsHTML(record, state) {
   if (record.purpose === 'colocacion') return placementResultsHTML(record, history);
   const previous = retoPrevious(history, record.seriesKey, record.id), improved = retoImproved(record, previous);
   const errors = retoErrors(record), sc = record.score;
-  const title = record.status === 'completa' ? (improved ? '¡Lo superaste!' : '¡Reto cumplido!') : record.status === 'abandonada' ? 'Reto sin terminar' : 'Reto guardado';
-  const note = record.status === 'interrumpida' ? 'Hubo varias pausas, así que este reto no entra en tu marca. Se guardó.'
-    : record.status === 'incompleta' ? (record.config.clock ? 'No hubo respuestas. Inténtalo otra vez cuando quieras.' : `Respondiste menos de 20, así que este reto no entra en tu marca. Se guardó.`)
-      : record.repeated ? 'Ya habías hecho el reto de esta semana: este fue de práctica y no cambia tu marca.'
-        : previous ? (improved ? `La vez anterior: ${markLabel(previous)}. ¡Hoy hiciste más!` : `La vez anterior: ${markLabel(previous)}. Sigue practicando: la próxima semana puedes superarlo.`)
-          : 'Este es tu primer resultado con estas opciones. La próxima vez compites contra él.';
+  const title = record.status === 'completa' ? (improved ? textoUI.loSuperaste : textoUI.retoCumplido) : record.status === 'abandonada' ? textoUI.retoSinTerminar : textoUI.retoGuardado;
+  const note = record.status === 'interrumpida' ? textoUI.huboVariasPausasAsiQueEsteRetoNoEntra
+    : record.status === 'incompleta' ? (record.config.clock ? textoUI.noHuboRespuestasIntentaloOtraVezCuandoQuieras : textoUI.respondisteMenosDe20AsiQueEsteRetoNo)
+      : record.repeated ? textoUI.yaHabiasHechoElRetoDeEstaSemanaEste
+        : previous ? (improved ? interpolarInterfaz(textoUI.laVezAnteriorHoyHicisteMas, `${markLabel(previous)}`) : interpolarInterfaz(textoUI.laVezAnteriorSiguePracticandoLaProximaSemanaPuedes, `${markLabel(previous)}`))
+          : textoUI.esteEsTuPrimerResultadoConEstasOpcionesLa;
   const review = errors.map((r) => {
     const q = {...r, level: record.level};
     return `<li><strong>${esc(basesLabel(q))}</strong><span>${verb(r)} ${r.written} · Es <b>${r.answer}</b></span><p>${esc(basesExplanation(q))}</p></li>`;
   }).join('');
   return `<section class="reto-screen reto-results" aria-labelledby="reto-results-title">
   <div class="reto-results-card">
-    <span class="reto-kicker">Semana ${record.week} · nivel ${record.level}</span>
+    <span class="reto-kicker">${interpolarInterfaz(rotulosUI.semanaNivel, `${record.week}`, `${record.level}`)}</span>
     ${record.status === 'completa' ? `<div class="reto-medals">${medal('finish')}${improved ? medal('improve') : ''}</div>` : ''}
     <h1 id="reto-results-title" tabindex="-1">${title}</h1>
     <div class="reto-stats">
-      <div><strong>${sc.correct}</strong><span>Aciertos</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
-      <div><strong>${rate(sc.ritmo.value)}</strong><span>Aciertos por minuto</span><small>${legacyTimed(record) ? 'según el tiempo transcurrido en esta partida (cálculo anterior)' : record.config.clock ? 'en los dos minutos' : 'contando el tiempo de responder'}</small></div>
-      <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>Precisión</span><small>bien a la primera</small></div>
+      <div><strong>${sc.correct}</strong><span>${rotulosUI.aciertos}</span><small>de ${sc.answered} ${sc.answered === 1 ? 'respondido' : 'respondidos'}</small></div>
+      <div><strong>${rate(sc.ritmo.value)}</strong><span>${rotulosUI.aciertosPorMinuto}</span><small>${legacyTimed(record) ? rotulosUI.segunElTiempoTranscurridoEnEstaPartidaCalculo : record.config.clock ? rotulosUI.enLosDosMinutos : rotulosUI.contandoElTiempoDeResponder}</small></div>
+      <div><strong>${sc.precision.value === null ? '—' : Math.round(sc.precision.value * 100) + '%'}</strong><span>${rotulosUI.precision}</span><small>${rotulosUI.bienALaPrimera}</small></div>
     </div>
     <p class="reto-compare">${esc(note)}</p>
-    ${errors.length ? `<section class="reto-review" aria-labelledby="reto-review-title"><h2 id="reto-review-title">Para aprender de cada error</h2><ol>${review}</ol></section>` : sc.answered ? '<p class="reto-perfect">Todas tus respuestas fueron correctas.</p>' : ''}
+    ${errors.length ? `<section class="reto-review" aria-labelledby="reto-review-title"><h2 id="reto-review-title">${rotulosUI.paraAprenderDeCadaError}</h2><ol>${review}</ol></section>` : sc.answered ? `<p class="reto-perfect">${rotulosUI.todasTusRespuestasFueronCorrectas}</p>` : ''}
     ${deliveryControlHTML(state,'retos',record)}
-    <div class="reto-actions"><a class="reto-go" href="#explorar">Volver al inicio</a><a class="reto-quiet" href="#progreso">Ver mis retos</a></div>
+    <div class="reto-actions"><a class="reto-go" href="#explorar">${rotulosUI.volverAlInicio}</a><a class="reto-quiet" href="#progreso">${rotulosUI.verMisRetos}</a></div>
   </div>
 </section>`;
 }
@@ -173,7 +175,7 @@ export function retoHistoryHTML(state) {
   const list = (state?.retos || []).slice(-8).reverse();
   if (!list.length) return '';
   const status = {completa: 'completo', interrumpida: 'con pausas', incompleta: 'incompleto', abandonada: 'sin terminar'};
-  return `<section class="panel reto-history"><h2>Reto de la semana</h2><p>Tus últimos retos. Sólo se comparan los que tienen las mismas opciones.</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? 'Prueba de nivel' : `Semana ${r.week}`} · nivel ${r.level} · ${legacyTimed(r) ? 'con reloj y tiempo transcurrido (cálculo anterior)' : r.config.clock ? 'dos minutos' : 'sin reloj'}</strong><p>${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))} · ${plural(r.score.correct, 'acierto', 'aciertos')} · ${rate(r.score.ritmo.value)} aciertos por minuto · precisión ${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}</p></div><span class="pill">${r.purpose === 'colocacion' ? 'prueba de nivel' : r.repeated && r.status === 'completa' ? 'repetición' : status[r.status] || r.status}</span>${deliveryControlHTML(state, 'retos', r)}</div>`).join('')}<button class="secondary" id="export-use">Exportar retos y uso JSON</button><p class="micro">El archivo lleva tus retos de la semana y el registro de partidas empezadas, terminadas o no, con datos técnicos generales del dispositivo. No lleva tu nombre.</p></section>`;
+  return `<section class="panel reto-history"><h2>${rotulosUI.retoDeLaSemana}</h2><p>${rotulosUI.tusUltimosRetosSoloSeComparanLosQue}</p>${list.map((r) => `<div class="session-row"><div><strong>${r.purpose === 'colocacion' ? rotulosUI.pruebaDeNivel : interpolarInterfaz(rotulosUI.semana, `${r.week}`)} · nivel ${r.level} · ${legacyTimed(r) ? rotulosUI.conRelojYTiempoTranscurridoCalculoAnterior : r.config.clock ? rotulosUI.dosMinutos : rotulosUI.sinReloj}</strong><p>${interpolarInterfaz(rotulosUI.aciertosPorMinutoPrecision, `${esc(new Date(r.finishedAt).toLocaleDateString('es-MX'))}`, `${plural(r.score.correct, 'acierto', 'aciertos')}`, `${rate(r.score.ritmo.value)}`, `${r.score.precision.value === null ? '—' : Math.round(r.score.precision.value * 100) + '%'}`)}</p></div><span class="pill">${r.purpose === 'colocacion' ? rotulosUI.pruebaDeNivelEnFrase : r.repeated && r.status === 'completa' ? rotulosUI.repeticion : status[r.status] || r.status}</span>${deliveryControlHTML(state, 'retos', r)}</div>`).join('')}<button class="secondary" id="export-use">${rotulosUI.exportarRetosYUsoJson}</button><p class="micro">${rotulosUI.elArchivoLlevaTusRetosDeLaSemana}</p></section>`;
 }
 
 // ── Partida ──────────────────────────────────────────────────────────────────────────────────────────
@@ -210,11 +212,11 @@ function bindResults(root, ctx) {
 }
 
 function playHTML(run) {
-  return `<section class="reto-screen reto-play" aria-label="Reto de la semana en curso">
+  return `<section class="reto-screen reto-play" aria-label="${rotulosUI.retoDeLaSemanaEnCurso}">
   <div class="reto-top">
-    <button type="button" class="reto-exit" id="reto-exit" aria-label="Salir del reto">✕</button>
+    <button type="button" class="reto-exit" id="reto-exit" aria-label="${rotulosUI.salirDelReto}">✕</button>
     <div class="reto-phase" id="reto-phase"></div>
-    ${run.config.clock ? `<div class="reto-clock" id="reto-clock" role="timer" aria-label="Tiempo restante"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="reto-clock-track"/><circle cx="22" cy="22" r="19" class="reto-clock-fill" id="reto-clock-fill" pathLength="100"/></svg><strong id="reto-clock-text">${fmtClock(RETO_SECONDS * 1000)}</strong></div>` : '<div class="reto-clock-space" aria-hidden="true"></div>'}
+    ${run.config.clock ? `<div class="reto-clock" id="reto-clock" role="timer" aria-label="${rotulosUI.tiempoRestante}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="reto-clock-track"/><circle cx="22" cy="22" r="19" class="reto-clock-fill" id="reto-clock-fill" pathLength="100"/></svg><strong id="reto-clock-text">${fmtClock(RETO_SECONDS * 1000)}</strong></div>` : '<div class="reto-clock-space" aria-hidden="true"></div>'}
   </div>
   <div class="reto-body" id="reto-body"></div>
   <p class="sr-only" id="reto-say" aria-live="assertive"></p>
@@ -246,7 +248,7 @@ function start(root, ctx, {placement = false, skipTrial = false} = {}) {
   document.addEventListener('keydown', live.onKey);
   document.addEventListener('visibilitychange', live.onVisibility);
   root.querySelector('#reto-exit').addEventListener('click', () => {
-    if (!confirm('¿Salir del reto? Se guardará como no terminado.')) return;
+    if (!confirm(textoUI.salirDelRetoSeGuardaraComoNoTerminado)) return;
     abandon();
     location.hash = '#explorar';
   });
@@ -268,17 +270,17 @@ function snapshot(force = false) {
 
 function phaseText() {
   const {run} = live;
-  if (run.phase === 'trial') return `Práctica ${run.trialIndex + 1} de ${run.trial.length}`;
-  if (run.phase === 'ready') return run.trial.length ? 'Práctica terminada' : `Prueba de nivel · nivel ${run.level}`;
-  return run.config.clock ? 'Reto de la semana' : `${run.purpose === 'colocacion' ? 'Prueba de nivel · ' : ''}Reto ${run.index + 1} de ${run.items.length}`;
+  if (run.phase === 'trial') return interpolarInterfaz(textoUI.practicaDe, `${run.trialIndex + 1}`, `${run.trial.length}`);
+  if (run.phase === 'ready') return run.trial.length ? textoUI.practicaTerminada : `Prueba de nivel · nivel ${run.level}`;
+  return run.config.clock ? textoUI.retoDeLaSemana : interpolarInterfaz(textoUI.retoDe, `${run.purpose === 'colocacion' ? 'Prueba de nivel · ' : ''}`, `${run.index + 1}`, `${run.items.length}`);
 }
 
 function questionHTML(q) {
   const choice = q.kind === 'mayor' || q.kind === 'menor';
   const answer = choice
-    ? `<div class="reto-options" role="group" aria-label="Toca el número">${q.options.map((n) => `<button type="button" class="reto-pick" data-pick="${n}">${n}</button>`).join('')}</div>`
-    : `<div class="reto-entry-box"><output class="reto-display" id="reto-display" aria-live="off" aria-label="Tu respuesta">?</output></div><div class="reto-keypad" role="group" aria-label="Teclado de números">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}<button type="button" data-key="back" class="reto-key-back" aria-label="Borrar">⌫</button><button type="button" data-key="0">0</button><button type="button" data-key="ok" class="reto-key-ok" aria-label="Listo" disabled>✓</button></div>`;
-  return `<div class="reto-card" id="reto-card"><div class="reto-question"><h1 class="reto-prompt" tabindex="-1">${esc(basesPrompt(q))}</h1><button type="button" class="reto-listen" id="reto-listen" aria-label="Escuchar el reto">🔊<span> Escuchar</span></button></div>${basesDrawingHTML(q)}<div class="reto-signal" id="reto-signal" aria-hidden="true"></div></div><div class="reto-answer ${choice ? 'reto-answer-pick' : 'reto-answer-write'}">${answer}</div>`;
+    ? `<div class="reto-options" role="group" aria-label="${rotulosUI.tocaElNumero}">${q.options.map((n) => `<button type="button" class="reto-pick" data-pick="${n}">${n}</button>`).join('')}</div>`
+    : `<div class="reto-entry-box"><output class="reto-display" id="reto-display" aria-live="off" aria-label="${rotulosUI.tuRespuesta}">?</output></div><div class="reto-keypad" role="group" aria-label="${rotulosUI.tecladoDeNumeros}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}<button type="button" data-key="back" class="reto-key-back" aria-label="${rotulosUI.borrar}">⌫</button><button type="button" data-key="0">0</button><button type="button" data-key="ok" class="reto-key-ok" aria-label="${rotulosUI.listo}" disabled>✓</button></div>`;
+  return `<div class="reto-card" id="reto-card"><div class="reto-question"><h1 class="reto-prompt" tabindex="-1">${esc(basesPrompt(q))}</h1><button type="button" class="reto-listen" id="reto-listen" aria-label="${rotulosUI.escucharElReto}">🔊<span> ${rotulosUI.escuchar}</span></button></div>${basesDrawingHTML(q)}<div class="reto-signal" id="reto-signal" aria-hidden="true"></div></div><div class="reto-answer ${choice ? 'reto-answer-pick' : 'reto-answer-write'}">${answer}</div>`;
 }
 
 function showItem() {
@@ -315,9 +317,9 @@ function bindItem(q) {
   body.querySelector('#reto-listen')?.addEventListener('click', () => {
     live.itemListened = true;
     if (!live.ctx.narrate(basesSpeech(q))) {
-      live.say.textContent = 'Este dispositivo no tiene una voz en español. Pide a una persona adulta que te lea el reto.';
+      live.say.textContent = textoUI.esteDispositivoNoTieneUnaVozEnEspanol;
       const signal = body.querySelector('#reto-signal');
-      if (signal) { signal.className = 'reto-signal reto-signal-note'; signal.textContent = 'Sin voz en español: pide que te lo lean.'; }
+      if (signal) { signal.className = 'reto-signal reto-signal-note'; signal.textContent = textoUI.sinVozEnEspanolPideQueTeLo; }
     }
   });
 }
@@ -367,7 +369,7 @@ function submit(value) {
     if (result.correct) {
       ctx.sound('correct');
       flash('ok', '✓');
-      live.say.textContent = '¡Bien!';
+      live.say.textContent = textoUI.bien;
       live.advanceTimer = setTimeout(afterTrial, 700);
     } else {
       ctx.sound('error');
@@ -403,7 +405,7 @@ function submit(value) {
 // Corrección completa: en el ensayo siempre; en el reto, sólo si quien aplica la eligió.
 function correction(q, value, correct, done) {
   const card = live.body.querySelector('#reto-card'), answer = live.body.querySelector('.reto-answer');
-  answer.innerHTML = `<div class="reto-correction ${correct ? 'good' : 'fix'}" role="status"><strong>${correct ? '¡Correcto!' : `Es ${q.answer}`}</strong><p>${correct ? '' : `${verb(q)} ${value}. `}${esc(basesExplanation(q))}</p><button type="button" class="reto-go" id="reto-continue">Seguir</button></div>`;
+  answer.innerHTML = `<div class="reto-correction ${correct ? 'good' : 'fix'}" role="status"><strong>${correct ? rotulosUI.correcto : `Es ${q.answer}`}</strong><p>${correct ? '' : `${verb(q)} ${value}. `}${esc(basesExplanation(q))}</p><button type="button" class="reto-go" id="reto-continue">${rotulosUI.seguir}</button></div>`;
   card.classList.add('reto-card-solved');
   live.say.textContent = `${correct ? 'Correcto.' : `Es ${q.answer}.`} ${basesExplanation(q)}`;
   const button = answer.querySelector('#reto-continue');
@@ -426,8 +428,8 @@ function showReady() {
   live.busy = false;
   live.phaseEl.textContent = phaseText();
   const good = run.trialResults.filter((r) => r.correct).length, placing = run.purpose === 'colocacion';
-  live.body.innerHTML = `<div class="reto-ready"><span class="reto-kicker">${!run.trial.length ? `Números ${RETO_LEVEL_NAMES[run.level]}` : good === run.trial.length ? '¡Muy bien!' : 'Ya conoces el reto'}</span><h1 tabindex="-1">${placing ? (run.trial.length ? 'Ahora va la prueba de nivel' : 'Sigue la prueba de nivel') : 'Ahora va el reto de verdad'}</h1><p>${run.config.clock ? 'Tienes dos minutos. Responde todos los que puedas; no importa si no llegas al final.' : `Son ${run.items.length} retos. Tómate tu tiempo.`}</p><p class="reto-ready-small">${run.config.feedback === 'signal' ? 'Un sonido y una marca te dirán si acertaste. Al terminar verás cada error explicado.' : run.config.feedback === 'none' ? 'Al terminar verás tus aciertos y cada error explicado.' : 'Después de cada reto verás la respuesta correcta.'}${run.repeated ? ' Este ya lo hiciste esta semana: es de práctica y no cambia tu marca.' : ''}</p><button type="button" class="reto-go" id="reto-begin">¡Empezar!</button></div>`;
-  live.say.textContent = placing ? 'Ahora va la prueba de nivel.' : 'Práctica terminada. Ahora va el reto de verdad.';
+  live.body.innerHTML = `<div class="reto-ready"><span class="reto-kicker">${!run.trial.length ? interpolarInterfaz(rotulosUI.numeros, `${RETO_LEVEL_NAMES[run.level]}`) : good === run.trial.length ? rotulosUI.muyBien : rotulosUI.yaConocesElReto}</span><h1 tabindex="-1">${placing ? (run.trial.length ? rotulosUI.ahoraVaLaPruebaDeNivel : rotulosUI.sigueLaPruebaDeNivel) : rotulosUI.ahoraVaElRetoDeVerdad}</h1><p>${run.config.clock ? rotulosUI.tienesDosMinutosRespondeTodosLosQuePuedas : interpolarInterfaz(rotulosUI.sonRetosTomateTuTiempo, `${run.items.length}`)}</p><p class="reto-ready-small">${run.config.feedback === 'signal' ? rotulosUI.unSonidoYUnaMarcaTeDiranSi : run.config.feedback === 'none' ? rotulosUI.alTerminarVerasTusAciertosYCadaError : rotulosUI.despuesDeCadaRetoVerasLaRespuestaCorrecta}${run.repeated ? rotulosUI.esteYaLoHicisteEstaSemanaEsDePractica : ''}</p><button type="button" class="reto-go" id="reto-begin">${rotulosUI.empezar}</button></div>`;
+  live.say.textContent = placing ? textoUI.ahoraVaLaPruebaDeNivelFrase : textoUI.practicaTerminadaAhoraVaElRetoDeVerdad;
   const begin = live.body.querySelector('#reto-begin');
   begin.addEventListener('click', () => {
     if (!live || !retoBeginTest(live.run)) return;
@@ -495,7 +497,7 @@ function pause() {
   live.paused = true;
   const overlay = document.createElement('div');
   overlay.className = 'reto-pause';
-  overlay.innerHTML = '<div><h2 tabindex="-1">Reto en pausa</h2><p>El tiempo se detuvo. Sigue cuando estés listo.</p><button type="button" class="reto-go" id="reto-resume">Seguir</button></div>';
+  overlay.innerHTML = `<div><h2 tabindex="-1">${rotulosUI.retoEnPausa}</h2><p>${rotulosUI.elTiempoSeDetuvoSigueCuandoEstesListo}</p><button type="button" class="reto-go" id="reto-resume">${rotulosUI.seguir}</button></div>`;
   live.root.querySelector('.reto-play').append(overlay);
   overlay.querySelector('#reto-resume').addEventListener('click', () => {
     if (!live) return;
@@ -533,7 +535,7 @@ function finish() {
   document.body.classList.remove('reto-running');
   bindResults(live.root, ctx);
   window.scrollTo(0, 0);
-  ctx.announce?.(`Reto terminado: ${plural(record.score.correct, 'acierto', 'aciertos')}.`);
+  ctx.announce?.(interpolarInterfaz(textoUI.retoTerminado, `${plural(record.score.correct, 'acierto', 'aciertos')}`));
   live = null;
 }
 

@@ -1,3 +1,4 @@
+import {consultaInterrumpida, teacherHistory as textoUI} from './interfaz-es-aula.js';
 import {spanishError} from './spanish-error.js';
 import {practiceLabel} from './practice-dose.js';
 
@@ -30,16 +31,16 @@ export function bindTeacherHistory(root,view,ctx) {
   const outer=()=>{const s=current(),l=s.classroom;return s.profile===state.profile&&l?.token===link.token&&l.classId===link.classId&&l.endpoint===link.endpoint&&root.querySelector('#aula-practice-person')?.value===person;};
   const message=text=>{const el=root.querySelector('#dose-load-status');if(el)el.textContent=text;};
   async function load(action) {
-    if(globalThis.navigator?.onLine===false){message('Sin conexión. Se muestran los últimos datos guardados en este dispositivo.');return;}
+    if(globalThis.navigator?.onLine===false){message(textoUI.sinConexionSeMuestranLosUltimosDatosGuardados);return;}
     if(view.historyPending?.key===key)return;
     const job={key};view.historyPending=job;view.historyAttempted=key;
-    message('Consultando la trayectoria en el aula…');
+    message(textoUI.consultandoLaTrayectoriaEnElAula);
     const params=new URLSearchParams(seat?{seat:seat.id}:{profile:person});
     try {
       let summary=saved;
       if(!summary||action==='refresh') {
         summary=await ctx.request('/practice/summary?'+params,null);
-        if(!validSummary(summary))throw Error('El aula devolvió un resumen de práctica inválido.');
+        if(!validSummary(summary))throw Error(textoUI.elAulaDevolvioUnResumenDePracticaInvalido);
       }
       const rows=summary.rows.slice().sort((a,b)=>practiceLabel(a).localeCompare(practiceLabel(b),'es')||(a.level||0)-(b.level||0));
       const row=rows.find(r=>practiceSeriesKey(r)===selected)||rows[0],series=row?practiceSeriesKey(row):null;
@@ -56,7 +57,7 @@ export function bindTeacherHistory(root,view,ctx) {
           page=stack.length+1;
         }
         const data=await ctx.request('/practice/history?'+params,null);
-        if(!validPage(data,summary.through))throw Error('El aula devolvió una página de práctica inválida.');
+        if(!validPage(data,summary.through))throw Error(textoUI.elAulaDevolvioUnaPaginaDePracticaInvalida);
         records=data.records;next=data.next;
       }
       if(!outer()||view.historyPending!==job)return;
@@ -64,7 +65,7 @@ export function bindTeacherHistory(root,view,ctx) {
       s.classroom.practiceViews=[result,...(s.classroom.practiceViews||[]).filter(v=>v.person!==person)].slice(0,3);
       view.practiceSeries=series;view.historyAttempted=account+'|'+(series||'');ctx.save();
       ctx.rerender();
-    }catch(e){if(outer()&&view.historyPending===job)message('Consulta interrumpida. '+spanishError(e)+' Puedes volver a intentarlo o consultar la copia guardada en este dispositivo.');}
+    }catch(e){if(outer()&&view.historyPending===job)message(consultaInterrumpida(spanishError(e)));}
     finally{if(view.historyPending===job)view.historyPending=null;}
   }
   root.querySelector('#dose-server-refresh')?.addEventListener('click',()=>load('refresh'));

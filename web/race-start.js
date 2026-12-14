@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {raceStartHTML as rotulosUI} from './interfaz-es-juegos.js';
 import {canoeSVG,riverLandscape} from './race-art.js';
 import {circuitPicker} from './circuit.js';
 import {CHALLENGES} from './race.js';
@@ -25,18 +27,18 @@ export function raceStartHTML(session,escape,alias,trailName,sound,reducedMotion
     <div class="launch-scene" id="launch-scene">
       ${riverLandscape()}<div class="launch-canopy" aria-hidden="true"></div>
       <div class="launch-flags" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
-      <div class="launch-sign" aria-hidden="true"><span>BIENVENIDOS A</span><strong>LA COPA DEL RÍO</strong><svg viewBox="0 0 160 18"><path d="M5 8q15-9 30 0t30 0 30 0 30 0 30 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <div class="launch-sign" aria-hidden="true"><span>${rotulosUI.bienvenidosA}</span><strong>${rotulosUI.laCopaDelRio}</strong><svg viewBox="0 0 160 18"><path d="M5 8q15-9 30 0t30 0 30 0 30 0 30 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
       <div class="launch-dragonfly" aria-hidden="true"><i></i><i></i><i></i></div>
-      ${names.map((name,i)=>`<div class="launch-boat launch-boat-${i}" style="--racer-delay:${-i*.6}s">${canoeSVG(i,colors[i])}<span>${escape(name)}${i?'':' · Tú'}</span></div>`).join('')}
+      ${names.map((name,i)=>`<div class="launch-boat launch-boat-${i}" style="--racer-delay:${-i*.6}s">${canoeSVG(i,colors[i])}<span>${escape(name)}${i?'':rotulosUI.tu}</span></div>`).join('')}
       ${dockArt()}
-      <div class="launch-countdown" id="launch-countdown" hidden><span>PREPARA LOS REMOS</span><strong id="launch-number" aria-hidden="true">3</strong><div class="launch-lights" aria-hidden="true"><i></i><i></i><i></i></div><p>¡El río te espera!</p></div>
+      <div class="launch-countdown" id="launch-countdown" hidden><span>${rotulosUI.preparaLosRemos}</span><strong id="launch-number" aria-hidden="true">3</strong><div class="launch-lights" aria-hidden="true"><i></i><i></i><i></i></div><p>${rotulosUI.elRioTeEspera}</p></div>
     </div>
-    <div class="launch-brief"><span class="launch-eyebrow">UNA NUEVA AVENTURA</span><h1 id="launch-title" tabindex="-1">La copa del río</h1><div class="launch-chips"><span>${escape(trailName)}</span><span>Nivel ${session.race.level}</span><span>8 retos</span></div>
-      <p class="launch-intro"><strong>${escape(alias)}, tú remas con Luma.</strong> Llega a la meta resolviendo los ocho retos.</p>
-      <div class="launch-instructions"><p><span aria-hidden="true">↗</span><span><strong>Cada acierto te impulsa.</strong><small>Elige una respuesta y avanza por el río.</small></span></p><p><span aria-hidden="true">↻</span><span><strong>Si fallas, puedes corregir.</strong><small>Mira la solución y sigue remando.</small></span></p></div>
-      ${session.race.protocol>=3?`<fieldset class="challenge-picker"><legend>El ritmo de tus rivales</legend><div>${Object.entries(CHALLENGES).map(([id,c])=>`<button type="button" data-challenge="${id}" aria-pressed="${session.race.challenge===id}"><strong>${c.name}</strong><small>${c.description}</small></button>`).join('')}</div><p>El nivel de matemáticas se mantiene. Elige cómo quieres competir.</p></fieldset>`:''}
-      ${circuitPicker(session.race.circuit)}<div class="launch-controls"><button id="race-ready" class="primary">Empezar <span aria-hidden="true">→</span></button><button id="launch-cancel" class="secondary" hidden>Volver a preparar</button><p id="launch-promise">${reducedMotion?'Salida directa · movimiento reducido':'3, 2, 1… ¡al río!'}</p><button id="launch-sound" class="launch-sound" aria-pressed="${!!sound}">${sound?'♪ Sonido activado':'♪ Activar sonidos'}</button><a class="launch-back" href="#explorar">Elegir otro camino</a></div>
+    <div class="launch-brief"><span class="launch-eyebrow">${rotulosUI.unaNuevaAventura}</span><h1 id="launch-title" tabindex="-1">${rotulosUI.laCopaDelRioTitulo}</h1><div class="launch-chips"><span>${escape(trailName)}</span><span>Nivel ${session.race.level}</span><span>${rotulosUI.texto8Retos}</span></div>
+      <p class="launch-intro"><strong>${interpolarInterfaz(rotulosUI.tuRemasConLuma, `${escape(alias)}`)}</strong> ${rotulosUI.llegaALaMetaResolviendoLosOchoRetos}</p>
+      <div class="launch-instructions"><p><span aria-hidden="true">↗</span><span><strong>${rotulosUI.cadaAciertoTeImpulsa}</strong><small>${rotulosUI.eligeUnaRespuestaYAvanzaPorElRio}</small></span></p><p><span aria-hidden="true">↻</span><span><strong>${rotulosUI.siFallasPuedesCorregir}</strong><small>${rotulosUI.miraLaSolucionYSigueRemando}</small></span></p></div>
+      ${session.race.protocol>=3?`<fieldset class="challenge-picker"><legend>${rotulosUI.elRitmoDeTusRivales}</legend><div>${Object.entries(CHALLENGES).map(([id,c])=>`<button type="button" data-challenge="${id}" aria-pressed="${session.race.challenge===id}"><strong>${c.name}</strong><small>${c.description}</small></button>`).join('')}</div><p>${rotulosUI.elNivelDeMatematicasSeMantieneEligeComo}</p></fieldset>`:''}
+      ${circuitPicker(session.race.circuit)}<div class="launch-controls"><button id="race-ready" class="primary">${rotulosUI.empezar} <span aria-hidden="true">→</span></button><button id="launch-cancel" class="secondary" hidden>${rotulosUI.volverAPreparar}</button><p id="launch-promise">${reducedMotion?'Salida directa · movimiento reducido':rotulosUI.texto321AlRio}</p><button id="launch-sound" class="launch-sound" aria-pressed="${!!sound}">${sound?'♪ Sonido activado':'♪ Activar sonidos'}</button><a class="launch-back" href="#explorar">${rotulosUI.elegirOtroCamino}</a></div>
     </div>
-    <details class="launch-settings"><summary>Sonido y movimiento</summary><div id="launch-settings-slot"></div></details>
+    <details class="launch-settings"><summary>${rotulosUI.sonidoYMovimiento}</summary><div id="launch-settings-slot"></div></details>
   </section>`;
 }

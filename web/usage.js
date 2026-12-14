@@ -14,7 +14,8 @@ export const USAGE_SCHEMA_V2 = 'sendero.uso.v2';
 export const USE_REPORT_SCHEMA = 'sendero.informe-uso.v1';
 export const USAGE_MAX_RECORDS = 400;
 export const USAGE_MODES = {camino: ['carrera', 'exploracion', 'tarea'], rio: ['tiempo', 'meta'], reto: ['solo', 'colocacion'],
-  taller: ['all', 'balance', 'sharing', 'array', 'fraction', 'measure', 'data', 'pattern', 'route', 'tarea'],
+  taller: ['all', 'balance', 'sharing', 'array', 'fraction', 'measure', 'data', 'pattern', 'route',
+    'nestCollection', 'repairSharing', 'otherPartition', 'tarea'],
   mision: ['paquetes'], juntos: ['race', 'coop']};
 export const USAGE_GAMES = Object.keys(USAGE_MODES);
 export const USAGE_TRAILS = ['bases', 'suma', 'resta', 'multi', 'division', 'tablas20', 'razonar'];

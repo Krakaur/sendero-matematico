@@ -99,6 +99,12 @@ export const PROJECTS = {
   },
 };
 export const PROJECT_ORDER = Object.keys(PROJECTS);
+const FIRST_PROJECTS = {
+  nestCollection: { name: "Huevos para el nido", short: "Colección", skill: "Poner un huevo por cada gallina" },
+  repairSharing: { name: "Las cestas de la huerta", short: "Corregir el reparto", skill: "Mover semillas para que las dos cestas queden parejas" },
+  otherPartition: { name: "Dos maneras de guardar semillas", short: "Otra partición", skill: "Construir otro reparto con el mismo total" },
+};
+export const FREE_PROJECTS = { ...PROJECTS, ...FIRST_PROJECTS };
 export function randomSource(seed) {
   let x = seed >>> 0;
   return () => {
@@ -119,6 +125,7 @@ function shuffled(a, rng) {
 // sesiones anteriores; las tareas asignadas usan su propio módulo (assigned-workshop.js).
 export const WORKSHOP_CONTENT_VERSION = 2;
 export function mission(kind, level, seed, version = 1) {
+  if (version === 3) return firstGradeMission(kind, level, seed);
   return version === 2 ? missionV2(kind, level, seed) : missionV1(kind, level, seed);
 }
 export const missionFor = (session, kind, seed) => mission(kind, session.level, seed, session.contentVersion || 1);
@@ -411,9 +418,49 @@ function missionV2(kind, level, seed) {
   for (const combo of shuffled(others, rng)) if (wrong.length < 2 && !wrong.some((w) => w.reduce((a, b) => a + b) === combo.reduce((a, b) => a + b))) wrong.push(combo);
   return reasonsOf(m, say([x, y, z]), wrong.map(say), rng);
 }
+// These focused free projects have their own content revision. Mixed expeditions
+// and fixed assignments reconstruct their original eight project types.
+function firstGradeMission(kind, level, seed) {
+  if (!Object.hasOwn(FIRST_PROJECTS, kind) || !Number.isInteger(level) || level < 1 || level > 4 ||
+      !Number.isInteger(seed) || seed < 0 || seed > 4294967295) throw Error("Misión de primero no válida.");
+  const rng = randomSource(seed);
+  const between = (low, high) => low + Math.floor(rng() * (high - low + 1));
+  const m = { kind, level, seed, version: 3 };
+  if (kind === "nestCollection") {
+    m.target = between(1 + level, 4 + level);
+    m.initial = { value: 0 };
+    m.prompt = "Pon en el nido un huevo por cada gallina.";
+    m.hint = "Señala una gallina y pon un huevo. Sigue con otra gallina.";
+    return reasonsOf(m, "Puse un huevo por gallina y todas tuvieron el suyo.",
+      ["Puse un huevo por gallina y después añadí otro más.", "Puse un huevo por gallina y me salté la última."], rng);
+  }
+  if (kind === "repairSharing") {
+    const half = between(2 + level, 4 + level);
+    const extra = between(1, Math.min(half - 1, level + 1));
+    const direction = rng() < 0.5 ? -1 : 1;
+    m.total = 2 * half;
+    m.initial = { left: half + direction * extra };
+    m.prompt = "Las cestas quedaron disparejas. Pasa semillas de una cesta a la otra hasta que tengan la misma cantidad.";
+    m.hint = "Junta con la mirada una semilla de cada lado. ¿En cuál cesta quedan semillas sin pareja?";
+    return reasonsOf(m, "Cada semilla tiene una pareja en la otra cesta.",
+      ["Una cesta tiene dos semillas más que la otra.", "Las semillas quedaron juntas en una sola cesta."], rng);
+  }
+  m.total = between(5 + level, 7 + level);
+  m.example = between(1, Math.floor(m.total / 2));
+  m.initial = { left: 0, right: 0 };
+  m.prompt = "Mira el reparto de arriba. Reparte abajo el mismo total de otra manera. Pon semillas en las dos cestas.";
+  m.hint = "Cuenta las dos cestas de arriba juntas. Abajo usa ese mismo total y cambia las cantidades de las partes.";
+  return reasonsOf(m, "Cambié las cantidades de las partes y conservé el total.",
+    ["Cambié de lado las partes y conservé sus dos cantidades.", "Cambié las cantidades de las partes y añadí otra semilla."], rng);
+}
 export function modelCorrect(m, x) {
   if (!x || typeof x !== "object") return false;
   switch (m.kind) {
+    case "nestCollection": return Number.isInteger(x.value) && x.value === m.target;
+    case "repairSharing": return Number.isInteger(x.left) && x.left * 2 === m.total;
+    case "otherPartition":
+      return Number.isInteger(x.left) && Number.isInteger(x.right) && x.left > 0 && x.right > 0 &&
+        x.left + x.right === m.total && x.left !== m.example && x.right !== m.example;
     case "balance":
       return x.value === m.b;
     case "sharing":
@@ -462,6 +509,12 @@ export function modelCorrect(m, x) {
 }
 export function solvedModel(m) {
   switch (m.kind) {
+    case "nestCollection": return { value: m.target };
+    case "repairSharing": return { left: m.total / 2 };
+    case "otherPartition": {
+      const left = m.example === 1 ? 2 : 1;
+      return { left, right: m.total - left };
+    }
     case "balance":
       return { value: m.b };
     case "sharing":
@@ -483,13 +536,14 @@ export function solvedModel(m) {
             if (a + b + c === m.target) return { path: [a, b, c] };
   }
 }
-export function newWorkshop(level, seed, focus = "all", contentVersion = WORKSHOP_CONTENT_VERSION) {
-  if (focus !== "all" && !Object.hasOwn(PROJECTS, focus))
+export function newWorkshop(level, seed, focus = "all", contentVersion = Object.hasOwn(FIRST_PROJECTS, focus) ? 3 : WORKSHOP_CONTENT_VERSION) {
+  if ((focus !== "all" && !Object.hasOwn(FREE_PROJECTS, focus)) ||
+      ![1, 2, 3].includes(contentVersion) || (contentVersion === 3) !== Object.hasOwn(FIRST_PROJECTS, focus))
     throw Error("Proyecto no válido.");
   const order = focus === "all" ? PROJECT_ORDER : Array(8).fill(focus);
   return {
     schema: "sendero.workshop.v1",
-    ...(contentVersion === 2 ? { contentVersion: 2 } : {}),
+    ...(contentVersion >= 2 ? { contentVersion } : {}),
     id: crypto.randomUUID(),
     level,
     seed,
@@ -516,7 +570,7 @@ export function newWorkshop(level, seed, focus = "all", contentVersion = WORKSHO
 function verificationSeed(kind, level, seed, version = 1) {
   const signature = (m) =>
     JSON.stringify(
-      m.kind === "fraction"
+      m.version === 3 ? [m.target, m.total, m.example, m.initial] : m.kind === "fraction"
         ? [m.parts, m.take]
         : m.kind === "data"
           ? m.values
@@ -602,6 +656,14 @@ export function applyWorkshopAction(s, action) {
   }
   if (action.type === "reset") {
     r.model = clone(m.initial);
+    return true;
+  }
+  if (m.version === 3) {
+    if (action.type !== "change" || ![-1, 1].includes(action.delta) || !Object.hasOwn(x, action.key)) return false;
+    const maximum = m.kind === "nestCollection" ? m.target + 2 : m.total;
+    const next = x[action.key] + action.delta;
+    if (next < 0 || next > maximum) return false;
+    x[action.key] = next;
     return true;
   }
   if (action.type === "change") {
@@ -699,6 +761,10 @@ function modelShape(m, x) {
     return false;
   const integer = (n, max, min = 0) =>
     Number.isInteger(n) && n >= min && n <= max;
+  if (m.version === 3) {
+    const maximum = m.kind === "nestCollection" ? m.target + 2 : m.total;
+    return Object.values(x).every((value) => integer(value, maximum));
+  }
   if (Object.hasOwn(x, "value") && !integer(x.value, 60)) return false;
   if (
     Object.hasOwn(x, "rows") &&
@@ -742,7 +808,7 @@ export function validWorkshop(s) {
   if (
     !s ||
     s.schema !== "sendero.workshop.v1" ||
-    (s.contentVersion !== undefined && s.contentVersion !== 2) ||
+    (s.contentVersion !== undefined && ![2, 3].includes(s.contentVersion)) ||
     typeof s.id !== "string" ||
     s.id.length > 80 ||
     !Number.isInteger(s.index) ||
@@ -755,7 +821,8 @@ export function validWorkshop(s) {
   )
     return false;
   if (
-    (s.focus !== "all" && !Object.hasOwn(PROJECTS, s.focus)) ||
+    (s.focus !== "all" && !Object.hasOwn(FREE_PROJECTS, s.focus)) ||
+    (s.contentVersion === 3) !== Object.hasOwn(FIRST_PROJECTS, s.focus) ||
     !Number.isInteger(s.seed) ||
     s.seed < 0 ||
     s.seed > 4294967295 ||

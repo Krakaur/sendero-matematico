@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {missionPacketsView as textoUI, missionPacketsViewHTML as rotulosUI} from './interfaz-es-juegos.js';
 import {artIcon} from './art.js';
 import {normalizeEnrollment} from './enrollment.js';
 import {narrate} from './narration.js';
@@ -60,31 +62,31 @@ export function explain(round) {
 export function answerFeedback(round, attempt) {
   const c = CONTEXTS[round.context];
   const v = attempt.value;
-  const tail = ' Usa la mesa para comprobarlo.';
+  const tail = textoUI.usaLaMesaParaComprobarlo;
   switch (attempt.category) {
     case 'quotient-only':
       return `Con ${v} ${c.boxes} caben ${v * round.size} ${c.items}, pero hay ${round.total}.${tail}`;
     case 'rounded-up':
       return `${c.notFull} La pregunta pide ${c.boxes} ${c.full}.${tail}`;
     case 'remainder-as-answer':
-      return `Ese número es lo que sobra. La pregunta pide ${c.boxes}.${tail}`;
+      return interpolarInterfaz(textoUI.eseNumeroEsLoQueSobraLaPreguntaPide, `${c.boxes}`, `${tail}`);
     case 'quotient-as-remainder':
-      return `Ese número cuenta ${c.boxes}. La pregunta pide ${c.items}.${tail}`;
+      return interpolarInterfaz(textoUI.eseNumeroCuentaLaPreguntaPide, `${c.boxes}`, `${c.items}`, `${tail}`);
     case 'complement':
-      return `Eso es lo que falta para completar ${c.otherBox}. La pregunta pide lo que queda sin ${c.box}.${tail}`;
+      return interpolarInterfaz(textoUI.esoEsLoQueFaltaParaCompletarLaPregunta, `${c.otherBox}`, `${c.box}`, `${tail}`);
     case 'added-one':
       return `Revisa si de verdad sobra algo.${tail}`;
     case 'story-number':
-      return `Ese número ya aparece en la historia. Vuelve a leer la pregunta.${tail}`;
+      return interpolarInterfaz(textoUI.eseNumeroYaApareceEnLaHistoriaVuelveA, `${tail}`);
     default:
-      return `Todavía no coincide con la historia.${tail}`;
+      return interpolarInterfaz(textoUI.todaviaNoCoincideConLaHistoria, `${tail}`);
   }
 }
 export function modelFeedback(round, model) {
   const c = CONTEXTS[round.context];
   if (model.full < facts(round).q) return c.more;
   if (round.kind === 'todos' && looseItems(round, model)) return `Quedan ${c.items} sin ${c.box}, y ${c.allMust}.`;
-  return 'Todavía no coincide con la historia.';
+  return textoUI.todaviaNoCoincideConLaHistoria2;
 }
 
 function tableHTML(round, record) {
@@ -101,102 +103,102 @@ function tableHTML(round, record) {
   if (m.partial)
     packets.push(`<figure class="packet packet-partial ${fresh === 'partial' ? 'packet-new' : ''}" aria-hidden="true"><div class="packet-dots" style="--per:${per}">${dots(m.partial)}${'<b aria-hidden="true"></b>'.repeat(round.size - m.partial)}</div><figcaption>${cap(c.partial)} · ${m.partial}</figcaption></figure>`);
   const partialLabel = loose === 1
-    ? `Poner ${c.feminine ? 'la última' : 'el último'} en ${c.otherBox}`
+    ? `Poner ${c.feminine ? rotulosUI.laUltima : rotulosUI.elUltimo} en ${c.otherBox}`
     : `Poner ${c.feminine ? 'las' : 'los'} ${loose} que quedan en ${c.otherBox}`;
   const on = (ok) => (ok && room ? '' : 'disabled');
-  return `<section class="packets-table packets-${round.context}" aria-label="Mesa de paquetes"><div class="packets-tray"><p><span>${cap(c.items)} sin ${c.box}</span><strong>${loose}</strong></p><div class="packets-loose ${fresh === 'undo' ? 'packets-back' : ''}" role="img" aria-label="${loose} ${loose === 1 ? c.item : c.items} sin ${c.box}">${dots(loose)}</div></div><div class="packets-row" role="img" aria-label="${esc(modelText(round, m))}">${packets.join('') || `<p class="packets-empty">Aquí aparecerán ${c.theBoxes}.</p>`}</div><p class="packets-count" role="status">${cap(c.boxes)} ${c.full}: <strong>${m.full}</strong>${m.partial ? ` · 1 ${c.box} ${c.partial} con <strong>${m.partial}</strong> ${m.partial === 1 ? c.item : c.items}` : ''}</p>${
+  return `<section class="packets-table packets-${round.context}" aria-label="${rotulosUI.mesaDePaquetes}"><div class="packets-tray"><p><span>${cap(c.items)} sin ${c.box}</span><strong>${loose}</strong></p><div class="packets-loose ${fresh === 'undo' ? 'packets-back' : ''}" role="img" aria-label="${loose} ${loose === 1 ? c.item : c.items} sin ${c.box}">${dots(loose)}</div></div><div class="packets-row" role="img" aria-label="${esc(modelText(round, m))}">${packets.join('') || `<p class="packets-empty">${interpolarInterfaz(rotulosUI.aquiApareceran, `${c.theBoxes}`)}</p>`}</div><p class="packets-count" role="status">${cap(c.boxes)} ${c.full}: <strong>${m.full}</strong>${m.partial ? ` · 1 ${c.box} ${c.partial} con <strong>${m.partial}</strong> ${m.partial === 1 ? c.item : c.items}` : ''}</p>${
     locked
       ? ''
-      : `<div class="packets-actions"><button class="primary" data-packets="fill" ${on(loose >= round.size && !m.partial)}>${c.fill} <span>(${round.size})</span></button>${loose > 0 && loose < round.size && !m.partial ? `<button class="secondary" data-packets="partial" ${on(true)}>${partialLabel}</button>` : ''}<button class="soft-button" data-packets="undo" ${on(m.full || m.partial)}>Deshacer</button></div>${room ? '' : '<p class="micro">La mesa ya guardó muchos movimientos. Responde o revisa con lo que ves.</p>'}`
+      : `<div class="packets-actions"><button class="primary" data-packets="fill" ${on(loose >= round.size && !m.partial)}>${c.fill} <span>(${round.size})</span></button>${loose > 0 && loose < round.size && !m.partial ? `<button class="secondary" data-packets="partial" ${on(true)}>${partialLabel}</button>` : ''}<button class="soft-button" data-packets="undo" ${on(m.full || m.partial)}>${rotulosUI.deshacer}</button></div>${room ? '' : `<p class="micro">${rotulosUI.laMesaYaGuardoMuchosMovimientosRespondeO}</p>`}`
   }</section>`;
 }
 
 function eventText(round, e) {
   const c = CONTEXTS[round.context];
   return {
-    open: 'Abrió la mesa de paquetes',
+    open: textoUI.abrioLaMesaDePaquetes,
     fill: `${c.fill} (${round.size} ${c.items})`,
     partial: `Puso lo que quedaba en ${c.otherBox}`,
-    undo: 'Deshizo el último paso',
-    answer: `Respondió ${e.value}`,
-    support: 'Recibió una orientación y se abrió la mesa',
-    solution: 'Se mostró la solución y se pidió armarla en la mesa',
-    check: 'Presentó su mesa',
-    'model-shown': 'Se mostró el arreglo que coincide con la historia',
+    undo: textoUI.deshizoElUltimoPaso,
+    answer: interpolarInterfaz(textoUI.respondio, `${e.value}`),
+    support: textoUI.recibioUnaOrientacionYSeAbrioLaMesa,
+    solution: textoUI.seMostroLaSolucionYSePidioArmarlaEn,
+    check: textoUI.presentoSuMesa,
+    'model-shown': textoUI.seMostroElArregloQueCoincideConLaHistoria,
   }[e.type];
 }
-const AFTER_EXPLANATION = 'Llega después del reto con las mismas cantidades, cuya explicación muestra cuántos recipientes se llenan y cuánto sobra.';
+const AFTER_EXPLANATION = textoUI.llegaDespuesDelRetoConLasMismasCantidadesCuya;
 function roundRecordHTML(round, record, i, teacher) {
   const c = CONTEXTS[round.context];
   const e = roundEvidence(round, record);
   const f = facts(round);
   const attempts = record.attempts
-    .map((a, n) => `<li><strong>${n ? 'Después de la orientación' : a.opened ? 'Primera respuesta, con la mesa abierta' : 'Primera respuesta, sin abrir la mesa'}: ${a.value}.</strong> ${CATEGORY_LABELS[a.category]}. Mesa en ese momento — ${esc(modelText(round, a.model))}.</li>`)
+    .map((a, n) => `<li><strong>${n ? rotulosUI.despuesDeLaOrientacion : a.opened ? rotulosUI.primeraRespuestaConLaMesaAbierta : rotulosUI.primeraRespuestaSinAbrirLaMesa}: ${a.value}.</strong> ${CATEGORY_LABELS[a.category]}. Mesa en ese momento — ${esc(modelText(round, a.model))}.</li>`)
     .join('');
   const checks = record.checks
-    .map((k, n) => `<li>Mesa presentada ${n + 1}: ${esc(modelText(round, k))} — ${k.correct ? 'coincide con la historia' : 'no coincide con la historia'}.</li>`)
+    .map((k, n) => `<li>Mesa presentada ${n + 1}: ${esc(modelText(round, k))} — ${k.correct ? rotulosUI.coincideConLaHistoria : rotulosUI.noCoincideConLaHistoria}.</li>`)
     .join('');
   const role = teacher ? ` · ${ROLES[round.role]}` : '';
-  return `<details class="project-record packets-record"><summary>Reto ${i + 1}${role} · <span class="packets-tag tag-${e.answer}">${ANSWER_LABELS[e.answer]}</span></summary>${teacher && round.role === 'misma-cantidad' ? `<p class="packets-note">${AFTER_EXPLANATION}</p>` : ''}<p><strong>Historia:</strong> ${esc(c.story(round.total, round.size))} ${esc(question(round))}</p><p><strong>Respuesta esperada:</strong> ${amount(round, f.answer)}. Arreglo que coincide — ${esc(modelText(round, f.model))}.</p>${attempts ? `<ol>${attempts}</ol>` : '<p>Sin respuesta registrada; no permite concluir que no hubo trabajo.</p>'}<p><strong>Construcción:</strong> ${CONSTRUCTION_LABELS[e.construction]}${e.arrangement ? ` (arreglo presentado: ${ARRANGEMENT_LABELS[e.arrangement]})` : ''}.</p>${checks ? `<ol>${checks}</ol>` : ''}${record.solutionShown ? '<p>Se mostró la solución después de dos respuestas y se pidió armarla en la mesa.</p>' : ''}<details><summary>Secuencia de acciones (${record.events.length})</summary><ol class="packets-events">${record.events.map((ev) => `<li>${esc(eventText(round, ev))}</li>`).join('')}</ol></details></details>`;
+  return `<details class="project-record packets-record"><summary>${interpolarInterfaz(rotulosUI.reto, `${i + 1}`, `${role}`)}<span class="packets-tag tag-${e.answer}">${ANSWER_LABELS[e.answer]}</span></summary>${teacher && round.role === 'misma-cantidad' ? `<p class="packets-note">${AFTER_EXPLANATION}</p>` : ''}<p><strong>${rotulosUI.historia}</strong> ${esc(c.story(round.total, round.size))} ${esc(question(round))}</p><p><strong>${rotulosUI.respuestaEsperada}</strong> ${amount(round, f.answer)}. Arreglo que coincide — ${esc(modelText(round, f.model))}.</p>${attempts ? `<ol>${attempts}</ol>` : `<p>${rotulosUI.sinRespuestaRegistradaNoPermiteConcluirQueNo}</p>`}<p><strong>${rotulosUI.construccion}</strong> ${CONSTRUCTION_LABELS[e.construction]}${e.arrangement ? ` (arreglo presentado: ${ARRANGEMENT_LABELS[e.arrangement]})` : ''}.</p>${checks ? `<ol>${checks}</ol>` : ''}${record.solutionShown ? `<p>${rotulosUI.seMostroLaSolucionDespuesDeDosRespuestas}</p>` : ''}<details><summary>Secuencia de acciones (${record.events.length})</summary><ol class="packets-events">${record.events.map((ev) => `<li>${esc(eventText(round, ev))}</li>`).join('')}</ol></details></details>`;
 }
 function sessionHTML(session, teacher = false) {
   const rounds = missionRounds(session.level, session.seed);
   const chips = session.records
     .map((record, i) => {
       const e = roundEvidence(rounds[i], record);
-      return `<li class="packets-tag tag-${e.answer}"><span>Reto ${i + 1}</span> ${ANSWER_LABELS[e.answer]}</li>`;
+      return `<li class="packets-tag tag-${e.answer}"><span>${interpolarInterfaz(rotulosUI.reto2, `${i + 1}`)}</span> ${ANSWER_LABELS[e.answer]}</li>`;
     })
     .join('');
   const pair = teacher ? sameQuantityPair(session) : null;
-  return `<article><strong>Preparar paquetes para compartir · Nivel ${session.level}</strong><p class="micro">Sesión: ${esc(session.id)} · Inicio: ${esc(session.startedAt)} · Cierre: ${esc(session.completedAt || 'pendiente')}</p><ul class="packets-chips">${chips}</ul>${pair ? `<p class="packets-note"><strong>Mismas cantidades, otra pregunta:</strong> ${PAIR_LABELS[pair.status]}${pair.status === 'sin-observacion' ? '' : ` (retos ${pair.rounds[0] + 1} y ${pair.rounds[1] + 1}: respondió ${pair.values[0]} y ${pair.values[1]}; se esperaba ${pair.expected[0]} y ${pair.expected[1]})`}.</p>` : ''}<details><summary>Ver respuestas, mesa y acciones por reto</summary>${session.records.map((record, i) => roundRecordHTML(rounds[i], record, i, teacher)).join('')}</details></article>`;
+  return `<article><strong>${interpolarInterfaz(rotulosUI.prepararPaquetesParaCompartirNivel, `${session.level}`)}</strong><p class="micro">${interpolarInterfaz(rotulosUI.sesionInicioCierre, `${esc(session.id)}`, `${esc(session.startedAt)}`, `${esc(session.completedAt || 'pendiente')}`)}</p><ul class="packets-chips">${chips}</ul>${pair ? `<p class="packets-note"><strong>${rotulosUI.mismasCantidadesOtraPregunta}</strong> ${PAIR_LABELS[pair.status]}${pair.status === 'sin-observacion' ? '' : interpolarInterfaz(rotulosUI.retosYRespondioYSeEsperabaY, `${pair.rounds[0] + 1}`, `${pair.rounds[1] + 1}`, `${pair.values[0]}`, `${pair.values[1]}`, `${pair.expected[0]}`, `${pair.expected[1]}`)}.</p>` : ''}<details><summary>${rotulosUI.verRespuestasMesaYAccionesPorReto}</summary>${session.records.map((record, i) => roundRecordHTML(rounds[i], record, i, teacher)).join('')}</details></article>`;
 }
 export function missionProgressHTML(history = []) {
   if (!history.length) return '';
   const last = history.slice(-6).reverse();
-  return `<section class="panel project-history packets-history"><h2>Misión: paquetes para compartir</h2><p>La respuesta y la construcción en la mesa se muestran por separado. Abrir la mesa antes de responder no es un error: sirve para pensar.</p>${history.length > 6 ? `<p class="micro">Se muestran las últimas 6 de ${history.length} misiones; las anteriores se conservan.</p>` : ''}${last.map((s) => sessionHTML(s)).join('')}<p class="micro">Describe esta misión; no acredita dominio general de la división.</p></section>`;
+  return `<section class="panel project-history packets-history"><h2>${rotulosUI.misionPaquetesParaCompartir}</h2><p>${rotulosUI.laRespuestaYLaConstruccionEnLaMesa}</p>${history.length > 6 ? `<p class="micro">${interpolarInterfaz(rotulosUI.seMuestranLasUltimas6DeMisionesLasAnteriores, `${history.length}`)}</p>` : ''}${last.map((s) => sessionHTML(s)).join('')}<p class="micro">${rotulosUI.describeEstaMisionNoAcreditaDominioGeneralDe}</p></section>`;
 }
 
 const READING = [
   ['todos', 'Con resto: lo que sobra obliga a usar otro recipiente'],
   ['completos', 'Con resto: se cuentan solo los recipientes llenos'],
-  ['sobran', 'Con resto: la respuesta es lo que sobra'],
+  ['sobran', textoUI.conRestoLaRespuestaEsLoQueSobra],
   ['exacto', 'Sin resto'],
   ['misma-cantidad', 'Mismas cantidades, otra pregunta'],
 ];
 const COLUMNS = [
-  ['completos', '¿Cuántos llenos? (con resto)'],
-  ['todos', '¿Cuántos para que quepa todo? (con resto)'],
-  ['sobran', '¿Cuántos sobran? (con resto)'],
+  ['completos', textoUI.cuantosLlenosConResto],
+  ['todos', textoUI.cuantosParaQueQuepaTodoConResto],
+  ['sobran', textoUI.cuantosSobranConResto],
   ['exacto', 'Sin resto'],
   ['misma-cantidad', 'Mismas cantidades, otra pregunta'],
 ];
-const KIND_NAMES = {completos: 'cuántos llenos', todos: 'cuántos para que quepa todo', sobran: 'cuántos sobran'};
+const KIND_NAMES = {completos: textoUI.cuantosLlenos, todos: textoUI.cuantosParaQueQuepaTodo, sobran: textoUI.cuantosSobran};
 const PROMPTS = {
-  'quotient-only': '«¿Dónde va lo que sobra?»',
-  'rounded-up': '«¿Ese último recipiente está lleno?»',
-  'remainder-as-answer': '«¿Qué cuenta ese número: recipientes o cosas?»',
-  'quotient-as-remainder': '«¿Qué cuenta ese número: recipientes o cosas?»',
-  complement: '«¿Cuántas quedaron fuera y cuántas faltarían para otro?»',
-  'added-one': '«¿Sobró algo después de llenar?»',
-  'story-number': '«¿Qué cuenta ese número de la historia y qué cuenta la pregunta?»',
+  'quotient-only': textoUI.dondeVaLoQueSobra,
+  'rounded-up': textoUI.eseUltimoRecipienteEstaLleno,
+  'remainder-as-answer': textoUI.queCuentaEseNumeroRecipientesOCosas,
+  'quotient-as-remainder': textoUI.queCuentaEseNumeroRecipientesOCosas,
+  complement: textoUI.cuantasQuedaronFueraYCuantasFaltarianParaOtro,
+  'added-one': textoUI.sobroAlgoDespuesDeLlenar,
+  'story-number': textoUI.queCuentaEseNumeroDeLaHistoriaYQue,
 };
 const SHORT_CONSTRUCTION = {
   coincide: 'mesa coincide',
-  ajustada: 'mesa ajustada tras orientación',
-  'tras-solucion': 'armó la solución mostrada',
-  'no-coincide': 'se mostró el arreglo',
-  'sin-observacion': 'sin construcción observada',
+  ajustada: textoUI.mesaAjustadaTrasOrientacion,
+  'tras-solucion': textoUI.armoLaSolucionMostrada,
+  'no-coincide': textoUI.seMostroElArreglo,
+  'sin-observacion': textoUI.sinConstruccionObservada,
 };
 function studentName(profile, mission) {
   const e = mission?.enrollment;
-  const school = e ? [e.listNumber && `Lista ${e.listNumber}`, e.grade, e.group && `grupo ${e.group}`].filter(Boolean).map((x) => esc(String(x))) : [];
+  const school = e ? [e.listNumber && `Lista ${e.listNumber}`, e.grade, e.group && interpolarInterfaz(textoUI.grupo, `${e.group}`)].filter(Boolean).map((x) => esc(String(x))) : [];
   const code = esc(profile.slice(0, 8).toUpperCase());
-  return school.length ? `${school.join(' · ')} · código ${code}` : `Código ${code}`;
+  return school.length ? interpolarInterfaz(textoUI.codigo, `${school.join(' · ')}`, `${code}`) : interpolarInterfaz(textoUI.codigo2, `${code}`);
 }
 function cellHTML(round, record, i) {
   const e = roundEvidence(round, record);
-  const kind = round.role === 'misma-cantidad' ? `<span class="micro">${KIND_NAMES[round.kind]}${facts(round).r ? '' : ', sin resto'}</span>` : '';
-  return `<div class="packets-cell"><span>Reto ${i + 1}: dio <strong>${e.firstValue ?? '—'}</strong> · esperado ${e.expected}</span>${kind}<span class="packets-tag tag-${e.answer}">${ANSWER_LABELS[e.answer]}</span><span class="micro">${SHORT_CONSTRUCTION[e.construction]}</span></div>`;
+  const kind = round.role === 'misma-cantidad' ? `<span class="micro">${KIND_NAMES[round.kind]}${facts(round).r ? '' : rotulosUI.sinResto}</span>` : '';
+  return `<div class="packets-cell"><span>${interpolarInterfaz(rotulosUI.retoDio, `${i + 1}`)}<strong>${e.firstValue ?? '—'}</strong> · esperado ${e.expected}</span>${kind}<span class="packets-tag tag-${e.answer}">${ANSWER_LABELS[e.answer]}</span><span class="micro">${SHORT_CONSTRUCTION[e.construction]}</span></div>`;
 }
 function studentTableHTML(latest) {
   const rows = latest
@@ -207,14 +209,14 @@ function studentTableHTML(latest) {
         const items = rounds.map((round, i) => [round, i]).filter(([round]) => readingKey(round) === key);
         const body = items.map(([round, i]) => cellHTML(round, mission.records[i], i)).join('');
         const extra = key === 'misma-cantidad' && pair.status !== 'sin-observacion'
-          ? `<span class="packets-tag tag-pair-${pair.status}">${pair.status === 'mismo-numero' ? `Mismo número en los dos retos (${pair.values[0]})` : `Números distintos (${pair.values[0]} y ${pair.values[1]})`}</span>`
+          ? `<span class="packets-tag tag-pair-${pair.status}">${pair.status === 'mismo-numero' ? interpolarInterfaz(rotulosUI.mismoNumeroEnLosDosRetos, `${pair.values[0]}`) : interpolarInterfaz(rotulosUI.numerosDistintosY, `${pair.values[0]}`, `${pair.values[1]}`)}</span>`
           : '';
-        return `<td>${body || '<span class="micro">Sin reto de este tipo</span>'}${extra}</td>`;
+        return `<td>${body || `<span class="micro">${rotulosUI.sinRetoDeEsteTipo}</span>`}${extra}</td>`;
       }).join('');
       return `<tr><th scope="row">${studentName(profile, mission)}<span class="micro">Nivel ${mission.level}</span></th>${cells}</tr>`;
     })
     .join('');
-  return `<h3>Perfiles y tipos de pregunta</h3><p class="micro">Última misión terminada de cada perfil. Cada celda muestra la primera respuesta, la esperada y lo que se registró después.</p><div class="packets-table-wrap" tabindex="0" role="region" aria-label="Tabla de perfiles por tipo de pregunta. Se puede desplazar hacia los lados."><table class="packets-matrix"><thead><tr><th scope="col">Perfil</th>${COLUMNS.map(([, title]) => `<th scope="col">${title}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<h3>${rotulosUI.perfilesYTiposDePregunta}</h3><p class="micro">${rotulosUI.ultimaMisionTerminadaDeCadaPerfilCadaCelda}</p><div class="packets-table-wrap" tabindex="0" role="region" aria-label="${rotulosUI.tablaDePerfilesPorTipoDePreguntaSe}"><table class="packets-matrix"><thead><tr><th scope="col">${rotulosUI.perfil}</th>${COLUMNS.map(([, title]) => `<th scope="col">${title}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function countChips(counts, labels, prefix) {
   return Object.entries(labels)
@@ -234,34 +236,34 @@ export function missionTeacherHTML(groups = []) {
       const row = reading[key];
       const errors = Object.entries(row.errors).sort((a, b) => b[1] - a[1]);
       const named = errors.find(([k]) => PROMPTS[k]);
-      return `<article><h4>${title}</h4>${key === 'misma-cantidad' ? `<p class="micro">${AFTER_EXPLANATION} Se cuenta aparte.</p>` : ''}<p>${row.rounds} ${row.rounds === 1 ? 'reto' : 'retos'} de ${row.students} ${row.students === 1 ? 'perfil' : 'perfiles'}.</p><p class="packets-sub">Respuesta</p><ul class="packets-chips">${countChips(row.answers, ANSWER_LABELS, 'tag-')}</ul><p class="packets-sub">Mesa</p><ul class="packets-chips">${countChips(row.constructions, CONSTRUCTION_LABELS, 'tag-mesa-')}</ul>${errors.length ? `<p><strong>Primeras respuestas equivocadas:</strong></p><ul class="packets-errors">${errors.map(([k, n]) => `<li>${CATEGORY_LABELS[k]}: ${n}</li>`).join('')}</ul>${named ? `<p>Pregunta posible para el aula: ${PROMPTS[named[0]]}</p>` : ''}` : '<p>Sin primeras respuestas equivocadas en estos retos.</p>'}</article>`;
+      return `<article><h4>${title}</h4>${key === 'misma-cantidad' ? `<p class="micro">${AFTER_EXPLANATION} Se cuenta aparte.</p>` : ''}<p>${row.rounds} ${row.rounds === 1 ? rotulosUI.reto3 : 'retos'} de ${row.students} ${row.students === 1 ? 'perfil' : 'perfiles'}.</p><p class="packets-sub">${rotulosUI.respuesta}</p><ul class="packets-chips">${countChips(row.answers, ANSWER_LABELS, 'tag-')}</ul><p class="packets-sub">${rotulosUI.mesa}</p><ul class="packets-chips">${countChips(row.constructions, CONSTRUCTION_LABELS, 'tag-mesa-')}</ul>${errors.length ? `<p><strong>${rotulosUI.primerasRespuestasEquivocadas}</strong></p><ul class="packets-errors">${errors.map(([k, n]) => `<li>${CATEGORY_LABELS[k]}: ${n}</li>`).join('')}</ul>${named ? `<p>${interpolarInterfaz(rotulosUI.preguntaPosibleParaElAula, `${PROMPTS[named[0]]}`)}</p>` : ''}` : `<p>${rotulosUI.sinPrimerasRespuestasEquivocadasEnEstosRetos}</p>`}</article>`;
     })
     .join('');
-  const pairText = `<article class="packets-pairs"><h4>Dos preguntas con las mismas cantidades</h4><p>Perfiles con el mismo número en las dos primeras respuestas: ${pairs['mismo-numero']}. Perfiles con dos números distintos: ${pairs.distinto}. Puedes preguntar cómo eligieron sus respuestas.${pairs['sin-observacion'] ? ` ${pairs['sin-observacion']} sin observación.` : ''}</p><p class="micro">De ${latest.length} ${latest.length === 1 ? 'perfil' : 'perfiles'} con misión terminada.</p></article>`;
+  const pairText = `<article class="packets-pairs"><h4>${rotulosUI.dosPreguntasConLasMismasCantidades}</h4><p>${interpolarInterfaz(rotulosUI.perfilesConElMismoNumeroEnLasDosPrimeras, `${pairs['mismo-numero']}`, `${pairs.distinto}`, `${pairs['sin-observacion'] ? interpolarInterfaz(rotulosUI.sinObservacion, `${pairs['sin-observacion']}`) : ''}`)}</p><p class="micro">${interpolarInterfaz(rotulosUI.deConMisionTerminada, `${latest.length}`, `${latest.length === 1 ? 'perfil' : 'perfiles'}`)}</p></article>`;
   const profiles = withData
     .map((g) => {
       const missions = g.missions.filter((m) => m.completedAt);
       if (!missions.length) return '';
-      return `<section class="packets-profile"><h4>${studentName(g.profile, missions.at(-1))}</h4>${missions.slice(-3).reverse().map((s) => sessionHTML(s, true)).join('')}${missions.length > 3 ? `<p class="micro">Se muestran las últimas 3 de ${missions.length} misiones de este perfil.</p>` : ''}</section>`;
+      return `<section class="packets-profile"><h4>${studentName(g.profile, missions.at(-1))}</h4>${missions.slice(-3).reverse().map((s) => sessionHTML(s, true)).join('')}${missions.length > 3 ? `<p class="micro">${interpolarInterfaz(rotulosUI.seMuestranLasUltimas3DeMisionesDeEste, `${missions.length}`)}</p>` : ''}</section>`;
     })
     .join('');
-  return `<section class="panel project-history packets-teacher"><h2>Misión: paquetes para compartir</h2><p>Cada reto separa la respuesta numérica de la construcción en la mesa. Los recuentos corresponden a los retos de la última misión terminada de cada perfil. Si una persona usa dos perfiles y realiza misiones distintas, puede aparecer dos veces. Una misión con el mismo identificador se cuenta una sola vez. Usa las preguntas para conversar con el grupo.</p><div class="packets-reading">${pairText}${cards}</div>${studentTableHTML(latest)}${profiles}</section>`;
+  return `<section class="panel project-history packets-teacher"><h2>${rotulosUI.misionPaquetesParaCompartir}</h2><p>${rotulosUI.cadaRetoSeparaLaRespuestaNumericaDeLa}</p><div class="packets-reading">${pairText}${cards}</div>${studentTableHTML(latest)}${profiles}</section>`;
 }
 
 function hubHTML(state) {
-  return `<section class="project-hub packets-hub"><header class="project-hero packets-hero"><span class="eyebrow">MISIÓN · EL TALLER DE LAS IDEAS</span><h1>Preparar paquetes<br>para compartir.</h1><p>Arma paquetes iguales y decide qué pasa con lo que sobra. La misma cantidad puede tener respuestas distintas: depende de lo que pregunta la historia. Cuatro retos, sin reloj ni rivales.</p></header><div class="project-start panel"><label>Tamaño de los números<select id="packets-level">${MISSION_LEVELS.map((l) => `<option value="${l}" ${l === (state.missionLevel || 1) ? 'selected' : ''}>Nivel ${l}</option>`).join('')}</select></label><button class="primary" data-packets="start">Comenzar la misión</button><p>Los niveles cambian las cantidades. No equivalen a grados escolares.</p></div>${missionProgressHTML(state.missionHistory)}<a class="secondary" href="#taller">Volver a los talleres</a></section>`;
+  return `<section class="project-hub packets-hub"><header class="project-hero packets-hero"><span class="eyebrow">${rotulosUI.misionElTallerDeLasIdeas}</span><h1>${rotulosUI.prepararPaquetes}<br>${rotulosUI.paraCompartir}</h1><p>${rotulosUI.armaPaquetesIgualesYDecideQuePasaCon}</p></header><div class="project-start panel"><label>${rotulosUI.tamanoDeLosNumeros}<select id="packets-level">${MISSION_LEVELS.map((l) => `<option value="${l}" ${l === (state.missionLevel || 1) ? 'selected' : ''}>Nivel ${l}</option>`).join('')}</select></label><button class="primary" data-packets="start">${rotulosUI.comenzarLaMision}</button><p>${rotulosUI.losNivelesCambianLasCantidadesNoEquivalenA}</p></div>${missionProgressHTML(state.missionHistory)}<a class="secondary" href="#taller">${rotulosUI.volverALosTalleres}</a></section>`;
 }
 function finishHTML(session) {
   const v = missionSummary(session);
   const tiles = [
-    `<div><strong>${v.done}</strong><span>historias resueltas</span></div>`,
+    `<div><strong>${v.done}</strong><span>${rotulosUI.historiasResueltas}</span></div>`,
     v.built ? `<div><strong>${v.built}</strong><span>${v.built === 1 ? 'mesa armada' : 'mesas armadas'} como en la historia</span></div>` : '',
   ].join('');
-  return `<section class="project-finish packets-finish"><span class="project-icon" aria-hidden="true">${artIcon('sharing')}</span><span class="eyebrow">MISIÓN COMPLETADA</span><h1>¡Paquetes listos!</h1><p>Resolviste cuatro historias con paquetes iguales y pensaste qué pasa con lo que sobra.</p><div class="project-evidence packets-evidence">${tiles}</div>${missionProgressHTML([session])}<div class="button-row"><button class="primary" data-packets="again">Jugar otra misión</button><a class="secondary" href="#progreso">Ver mi progreso</a><button class="soft-button" data-packets="export">Descargar evidencias</button></div></section>`;
+  return `<section class="project-finish packets-finish"><span class="project-icon" aria-hidden="true">${artIcon('sharing')}</span><span class="eyebrow">${rotulosUI.misionCompletada}</span><h1>${rotulosUI.paquetesListos}</h1><p>${rotulosUI.resolvisteCuatroHistoriasConPaquetesIgualesYPensaste}</p><div class="project-evidence packets-evidence">${tiles}</div>${missionProgressHTML([session])}<div class="button-row"><button class="primary" data-packets="again">${rotulosUI.jugarOtraMision}</button><a class="secondary" href="#progreso">${rotulosUI.verMiProgreso}</a><button class="soft-button" data-packets="export">${rotulosUI.descargarEvidencias}</button></div></section>`;
 }
 export function phaseLabel(record) {
-  if (record.phase === 'show') return record.solutionShown ? 'Ármalo en la mesa' : 'Muéstralo en la mesa';
-  if (record.phase === 'done') return record.solutionShown ? 'Así se resuelve' : 'Reto resuelto';
+  if (record.phase === 'show') return record.solutionShown ? textoUI.armaloEnLaMesa : textoUI.muestraloEnLaMesa;
+  if (record.phase === 'done') return record.solutionShown ? textoUI.asiSeResuelve : textoUI.retoResuelto;
   return record.support ? 'Vuelve a intentarlo' : NEUTRAL_PHASE;
 }
 export function missionHTML(state) {
@@ -277,30 +279,30 @@ export function missionHTML(state) {
   const key = `${s.id}:${s.index}`;
   if (draft.key !== key) draft = {key, value: ''};
   const steps = s.records
-    .map((r, i) => `<li ${i === s.index ? 'aria-current="step"' : ''} class="${r.phase === 'done' ? 'complete' : ''}"><span aria-hidden="true">${i + 1}</span><span class="sr-only">Reto ${i + 1}: ${r.phase === 'done' ? 'resuelto' : i === s.index ? 'actual' : 'pendiente'}</span></li>`)
+    .map((r, i) => `<li ${i === s.index ? 'aria-current="step"' : ''} class="${r.phase === 'done' ? 'complete' : ''}"><span aria-hidden="true">${i + 1}</span><span class="sr-only">${interpolarInterfaz(rotulosUI.reto4, `${i + 1}`, `${r.phase === 'done' ? 'resuelto' : i === s.index ? 'actual' : 'pendiente'}`)}</span></li>`)
     .join('');
-  const solution = `<div class="solution-callout packets-solution" tabindex="-1"><span>La respuesta</span><strong>¡${amount(round, f.answer)}!</strong><p>${esc(explain(round))}</p></div>`;
+  const solution = `<div class="solution-callout packets-solution" tabindex="-1"><span>${rotulosUI.laRespuesta}</span><strong>¡${amount(round, f.answer)}!</strong><p>${esc(explain(round))}</p></div>`;
   let body = '';
   if (record.phase === 'answer') {
-    body = `<form id="packets-answer" class="packets-answer" novalidate><label for="packets-value">Tu respuesta</label><div class="packets-stepper"><button type="button" class="soft-button" data-packets-step="-1" aria-label="Uno menos">−</button><input id="packets-value" name="value" type="number" inputmode="numeric" min="0" max="99" step="1" value="${esc(draft.value)}" autocomplete="off" aria-describedby="packets-status"><button type="button" class="soft-button" data-packets-step="1" aria-label="Uno más">+</button><span class="packets-unit">${unit}</span></div><button class="primary">Responder</button></form><p id="packets-status" tabindex="-1" class="packets-feedback ${record.support ? 'packets-hint' : ''}" role="status">${esc(notice || (record.support ? answerFeedback(round, record.attempts[0]) : ''))}</p>${
+    body = `<form id="packets-answer" class="packets-answer" novalidate><label for="packets-value">${rotulosUI.tuRespuesta}</label><div class="packets-stepper"><button type="button" class="soft-button" data-packets-step="-1" aria-label="${rotulosUI.unoMenos}">−</button><input id="packets-value" name="value" type="number" inputmode="numeric" min="0" max="99" step="1" value="${esc(draft.value)}" autocomplete="off" aria-describedby="packets-status"><button type="button" class="soft-button" data-packets-step="1" aria-label="${rotulosUI.unoMas}">+</button><span class="packets-unit">${unit}</span></div><button class="primary">${rotulosUI.responder}</button></form><p id="packets-status" tabindex="-1" class="packets-feedback ${record.support ? 'packets-hint' : ''}" role="status">${esc(notice || (record.support ? answerFeedback(round, record.attempts[0]) : ''))}</p>${
       tableVisible(record)
         ? tableHTML(round, record)
-        : '<div class="packets-open"><button class="secondary" data-packets="open">Abrir la mesa de paquetes</button><p class="micro">Puedes responder de memoria o armar los paquetes en la mesa.</p></div>'
+        : `<div class="packets-open"><button class="secondary" data-packets="open">${rotulosUI.abrirLaMesaDePaquetes}</button><p class="micro">${rotulosUI.puedesResponderDeMemoriaOArmarLosPaquetes}</p></div>`
     }`;
   } else if (record.phase === 'show') {
     const hint = record.checks.length ? `<p id="packets-status" tabindex="-1" class="packets-feedback packets-hint" role="status">${esc(modelFeedback(round, record.checks.at(-1)))}</p>` : '';
     body = record.solutionShown
-      ? `${solution}<p class="packets-feedback packets-next" role="status">Ahora arma esa solución en la mesa y luego presiona «Así queda mi mesa».</p>${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="check">Así queda mi mesa</button></div>${hint}`
-      : `<p class="packets-feedback packets-good packets-reward" tabindex="-1" role="status"><span aria-hidden="true">★</span> ¡Sí, ${amount(round, record.attempts.at(-1).value)}! Ahora arma la mesa como en la historia.</p>${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="check">Así queda mi mesa</button></div>${hint}`;
+      ? `${solution}<p class="packets-feedback packets-next" role="status">${rotulosUI.ahoraArmaEsaSolucionEnLaMesaY}</p>${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="check">${rotulosUI.asiQuedaMiMesa}</button></div>${hint}`
+      : `<p class="packets-feedback packets-good packets-reward" tabindex="-1" role="status"><span aria-hidden="true">★</span>${interpolarInterfaz(rotulosUI.siAhoraArmaLaMesaComoEnLaHistoria, `${amount(round, record.attempts.at(-1).value)}`)}</p>${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="check">${rotulosUI.asiQuedaMiMesa}</button></div>${hint}`;
   } else {
     const firstTry = record.attempts.length === 1 && !record.checks.some((k) => !k.correct);
     body = `${
       record.solutionShown
-        ? `<section class="project-discovery packets-discovery packets-reward" tabindex="-1" role="status"><h3>¡Mesa lista!</h3><p>${esc(explain(round))}</p>${record.checks.length === 2 && !record.checks[1].correct ? '<p class="micro">La mesa muestra el arreglo que coincide con la historia.</p>' : ''}</section>`
-        : `<section class="project-discovery packets-discovery packets-reward ${fresh === 'done' ? 'packets-cheer' : ''}" tabindex="-1" role="status"><h3><span aria-hidden="true">★</span> ${firstTry ? '¡Lo lograste!' : '¡Ahora sí!'}</h3><p>${esc(explain(round))}</p>${record.checks.length === 2 && !record.checks[1].correct ? '<p class="micro">La mesa muestra el arreglo que coincide con la historia.</p>' : ''}</section>`
-    }${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="next">${s.index === ROUND_COUNT - 1 ? 'Terminar la misión' : 'Siguiente reto'} <span aria-hidden="true">→</span></button></div>`;
+        ? `<section class="project-discovery packets-discovery packets-reward" tabindex="-1" role="status"><h3>${rotulosUI.mesaLista}</h3><p>${esc(explain(round))}</p>${record.checks.length === 2 && !record.checks[1].correct ? `<p class="micro">${rotulosUI.laMesaMuestraElArregloQueCoincideCon}</p>` : ''}</section>`
+        : `<section class="project-discovery packets-discovery packets-reward ${fresh === 'done' ? 'packets-cheer' : ''}" tabindex="-1" role="status"><h3><span aria-hidden="true">★</span> ${firstTry ? rotulosUI.loLograste : rotulosUI.ahoraSi}</h3><p>${esc(explain(round))}</p>${record.checks.length === 2 && !record.checks[1].correct ? `<p class="micro">${rotulosUI.laMesaMuestraElArregloQueCoincideCon}</p>` : ''}</section>`
+    }${tableHTML(round, record)}<div class="packets-check"><button class="primary" data-packets="next">${s.index === ROUND_COUNT - 1 ? rotulosUI.terminarLaMision : rotulosUI.siguienteReto} <span aria-hidden="true">→</span></button></div>`;
   }
-  return `<section class="project-game packets-game"><header class="project-top"><div><span class="eyebrow">MISIÓN · RETO ${s.index + 1} DE ${ROUND_COUNT}</span><h1>Preparar paquetes para compartir</h1></div><a class="soft-button packets-pause" href="#explorar" aria-label="Pausar y guardar la misión">Pausar</a></header><ol class="packets-steps" aria-label="Retos de la misión">${steps}</ol><div class="project-task packets-task"><span class="project-phase">${phaseLabel(record)}</span><div class="project-ask packets-ask"><div><p class="packets-story">${esc(c.story(round.total, round.size))}</p><h2 tabindex="-1" id="packets-question">${esc(question(round))}</h2></div><button type="button" class="soft-button project-listen" data-listen="mission" aria-label="Escuchar la historia y la pregunta">🔊</button></div>${body}</div><p class="micro">Tómate tu tiempo. Puedes abrir la mesa para probar cómo quedan los grupos.</p></section>`;
+  return `<section class="project-game packets-game"><header class="project-top"><div><span class="eyebrow">${interpolarInterfaz(rotulosUI.misionRetoDe, `${s.index + 1}`, `${ROUND_COUNT}`)}</span><h1>${rotulosUI.prepararPaquetesParaCompartir}</h1></div><a class="soft-button packets-pause" href="#explorar" aria-label="${rotulosUI.pausarYGuardarLaMision}">${rotulosUI.pausar}</a></header><ol class="packets-steps" aria-label="${rotulosUI.retosDeLaMision}">${steps}</ol><div class="project-task packets-task"><span class="project-phase">${phaseLabel(record)}</span><div class="project-ask packets-ask"><div><p class="packets-story">${esc(c.story(round.total, round.size))}</p><h2 tabindex="-1" id="packets-question">${esc(question(round))}</h2></div><button type="button" class="soft-button project-listen" data-listen="mission" aria-label="${rotulosUI.escucharLaHistoriaYLaPregunta}">🔊</button></div>${body}</div><p class="micro">${rotulosUI.tomateTuTiempoPuedesAbrirLaMesaPara}</p></section>`;
 }
 
 export function missionReport(state) {
@@ -312,7 +314,7 @@ export function bindMission(root, state, {save, render, download, sound = () => 
     const text = [root.querySelector('.packets-story')?.textContent, root.querySelector('#packets-question')?.textContent].filter(Boolean).join(' ');
     if (!narrate(text)) {
       const status = root.querySelector('#packets-status, .packets-feedback');
-      if (status) status.textContent = 'Este dispositivo no tiene voz en español. Pide a alguien que te lo lea.';
+      if (status) status.textContent = textoUI.esteDispositivoNoTieneVozEnEspanolPide;
     }
   });
   // Focus goes to the first usable control in the list, else to the question. A reward is
@@ -373,8 +375,8 @@ export function bindMission(root, state, {save, render, download, sound = () => 
     const text = input.value.trim();
     const value = /^\d{1,2}$/.test(text) ? Number(text) : NaN;
     const record = state.mission.records[state.mission.index];
-    if (!Number.isInteger(value)) notice = 'Escribe un número del 0 al 99.';
-    else if (record.attempts.some((a) => a.value === value)) notice = 'Ese número ya lo probaste. Mira la mesa y prueba otro.';
+    if (!Number.isInteger(value)) notice = textoUI.escribeUnNumeroDel0Al99;
+    else if (record.attempts.some((a) => a.value === value)) notice = textoUI.eseNumeroYaLoProbasteMiraLaMesaY;
     else if (applyMissionAction(state.mission, {type: 'answer', value})) {
       const after = state.mission.records[state.mission.index];
       const correct = after.attempts.at(-1).category === 'correct';

@@ -1,3 +1,4 @@
+import {enrollment as textoUI, enrollmentHTML as rotulosUI} from './interfaz-es-alumno.js';
 // Educational affiliation, never a public multiplayer identity.
 export const ENROLLMENT_FIELDS = ["school", "grade", "group", "listNumber"];
 export function normalizeEnrollment(value = {}) {
@@ -7,7 +8,7 @@ export function normalizeEnrollment(value = {}) {
     Array.isArray(value) ||
     Object.keys(value).some((k) => !ENROLLMENT_FIELDS.includes(k))
   )
-    throw Error("Datos escolares no válidos.");
+    throw Error(textoUI.datosEscolaresNoValidos);
   const result = {};
   for (const [key, max] of [
     ["school", 120],
@@ -16,10 +17,10 @@ export function normalizeEnrollment(value = {}) {
   ]) {
     const raw = value[key] ?? "";
     if (typeof raw !== "string")
-      throw Error("Los datos escolares deben ser texto.");
+      throw Error(textoUI.losDatosEscolaresDebenSerTexto);
     const text = raw.normalize("NFKC").replace(/\s+/gu, " ").trim();
     if (text.length > max || /[\u0000-\u001f\u007f]/u.test(text))
-      throw Error("Revisa la longitud de los datos escolares.");
+      throw Error(textoUI.revisaLaLongitudDeLosDatosEscolares);
     result[key] = text;
   }
   const n = value.listNumber;
@@ -31,7 +32,7 @@ export function normalizeEnrollment(value = {}) {
       Number(n) < 1 ||
       Number(n) > 999
     )
-      throw Error("El número de lista debe ser un entero de 1 a 999.");
+      throw Error(textoUI.elNumeroDeListaDebeSerUnEntero);
     result.listNumber = Number(n);
   }
   return result;
@@ -64,7 +65,7 @@ export const escapeHTML = (s) =>
   );
 export function enrollmentFields(value = {}) {
   const v = normalizeEnrollment(value);
-  return `<fieldset class="enrollment-fields"><legend>Datos escolares · opcionales</legend><p>Usa la misma escritura que indique tu docente. No escribas tu nombre personal.</p><label>Nombre de la escuela<input name="school" maxlength="120" value="${escapeHTML(v.school)}" autocomplete="off"></label><label>Grado escolar<input name="grade" maxlength="24" value="${escapeHTML(v.grade)}" placeholder="Ejemplo: 3.º de primaria" autocomplete="off"></label><label>Grupo<input name="group" maxlength="16" value="${escapeHTML(v.group)}" placeholder="Ejemplo: A" autocomplete="off"></label><label>Número de lista<input name="listNumber" type="number" min="1" max="999" step="1" value="${v.listNumber ?? ""}" inputmode="numeric" autocomplete="off"></label><p class="micro">Sirven para organizar informes privados. No aparecen ante otros jugadores. Escuela, grupo y número de lista pueden permitir identificarte; compártelos solo con tu docente mediante la invitación del aula o una exportación.</p></fieldset>`;
+  return `<fieldset class="enrollment-fields"><legend>${rotulosUI.datosEscolaresOpcionales}</legend><p>${rotulosUI.usaLaMismaEscrituraQueIndiqueTuDocente}</p><label>${rotulosUI.nombreDeLaEscuela}<input name="school" maxlength="120" value="${escapeHTML(v.school)}" autocomplete="off"></label><label>${rotulosUI.gradoEscolar}<input name="grade" maxlength="24" value="${escapeHTML(v.grade)}" placeholder="${rotulosUI.ejemplo3DePrimaria}" autocomplete="off"></label><label>${rotulosUI.grupo}<input name="group" maxlength="16" value="${escapeHTML(v.group)}" placeholder="${rotulosUI.ejemploA}" autocomplete="off"></label><label>${rotulosUI.numeroDeLista}<input name="listNumber" type="number" min="1" max="999" step="1" value="${v.listNumber ?? ""}" inputmode="numeric" autocomplete="off"></label><p class="micro">${rotulosUI.sirvenParaOrganizarInformesPrivadosNoAparecenAnte}</p></fieldset>`;
 }
 export function csvCell(value) {
   let s = String(value ?? "");

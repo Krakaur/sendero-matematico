@@ -1,3 +1,4 @@
+import {confirmacionPendiente, cloudRoomUi as textoUI} from './interfaz-es-conjunto.js';
 import {validateLiveParticipation} from './cloud-room-contract.js';
 import {csvCell} from './enrollment.js';
 
@@ -70,10 +71,10 @@ export function restoreCloudFocus(root,key){
 const text=(root,selector,value)=>{const el=root.querySelector(selector);if(el&&el.textContent!==value)el.textContent=value;};
 const disable=(el,value)=>{if(el&&el.disabled!==!!value)el.disabled=!!value;};
 export function patchCloudUI(root,{snapshot,message='',pending=null,connected=false,busy=false}={}){
-  text(root,'#cloud-message',message||'Se muestran los avances confirmados.');
+  text(root,'#cloud-message',message||textoUI.seMuestranLosAvancesConfirmados);
   if(snapshot)text(root,'#cloud-clock',(snapshot.elapsedMs/1000).toFixed(1));
   const action=pending?.action?.type;
-  const pendingText=pending?(action==='answer'?'Respuesta pendiente de confirmación del servidor.':'Acción pendiente de confirmación del servidor.')+(connected?' Espera antes de intentar otra acción.':' La conexión está en pausa. Vuelve a conectarte para saber si el aula recibió tu acción.'):'';
+  const pendingText=pending?confirmacionPendiente(action==='answer',connected):'';
   text(root,'#cloud-pending',pendingText);
   const pendingEl=root.querySelector('#cloud-pending');if(pendingEl)pendingEl.hidden=!pending;
   const console=root.querySelector('[data-cloud-question]');if(console)console.setAttribute('aria-busy',pending?'true':'false');
@@ -93,13 +94,13 @@ export function cloudKeyChoice(event){
   const index=['1','2','3','4'].indexOf(event.key);return index<0?null:index;
 }
 export function cloudRecordsCSV(entries,{source='imported',roomId=null,serviceOrigin=''}={}){
-  if(!['server-read','imported'].includes(source))throw Error('Procedencia de exportación no admitida.');
-  if(!entries.length)throw Error('Todavía no hay participaciones para exportar.');
+  if(!['server-read','imported'].includes(source))throw Error(textoUI.procedenciaDeExportacionNoAdmitida);
+  if(!entries.length)throw Error(textoUI.todaviaNoHayParticipacionesParaExportar);
   const origin=source==='server-read'&&serviceOrigin?new URL(serviceOrigin).origin:'';
   const ids=new Set();
   const records=entries.map(entry=>{
     const r=validateLiveParticipation(entry.record);
-    if(ids.has(r.id)||(roomId!==null&&r.roomId!==roomId))throw Error('La exportación contiene registros duplicados o de otra sala.');
+    if(ids.has(r.id)||(roomId!==null&&r.roomId!==roomId))throw Error(textoUI.laExportacionContieneRegistrosDuplicadosODeOtra);
     ids.add(r.id);return {r,delivery:source==='server-read'?(entry.delivery==='received'?'received':'pending'):'unverified'};
   });
   const headers=['export_schema','source','source_scope','service_origin','delivery','record_schema','record_id','room_id','profile','seat','alias','condition','content_version','mode','trail','level','circuit','seed','participants','started_at','completed_at','status','room_status','terminal_reason','active_elapsed_ms','finished_ms','rank_eligible','planned','responded','correct_final','first_correct','first_independent','hints','errors','questions_json','pause_intervals_json'];

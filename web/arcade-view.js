@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {arcadeView as textoUI, arcadeViewHTML as rotulosUI} from './interfaz-es-juegos.js';
 import {trimRoundHistory} from './use-outbox.js';
 import {questionCounts} from './practice-dose.js';
 // Río rápido: las cuatro canoas recorren el escenario. La operación y las boyas
@@ -18,7 +20,7 @@ let live = null; // ronda en curso (solo en memoria)
 let pendingTask = null;
 
 export function queueAssignedRound(task) {
-  if (!isGameRoundTask(task)) throw Error('Tarea no compatible con Río rápido.');
+  if (!isGameRoundTask(task)) throw Error(textoUI.tareaNoCompatibleConRioRapido);
   pendingTask = task;
 }
 
@@ -57,42 +59,42 @@ export function rioHTML(state) {
   const level = state.rio?.level ?? state.adaptive?.[trail]?.level ?? 1;
   const task = pendingTask;
   if (task) {
-    return `<section class="rio-screen rio-setup" aria-label="Río rápido"><div class="rio-setup-card"><span class="rio-kicker">Tarea de tu docente</span><h1>${esc(task.title)}</h1><p class="rio-task-line">${esc(ROUND_KINDS[task.parameters.mode].name)} · ${esc(TRAILS[task.trail].short)} · ${task.parameters.table ? 'tabla del ' + task.parameters.table : 'nivel ' + task.parameters.level}</p><button type="button" class="rio-go" id="rio-start">¡Al agua!</button><a class="rio-quiet-link" href="#explorar" id="rio-cancel-task">Ahora no</a></div></section>`;
+    return `<section class="rio-screen rio-setup" aria-label="${rotulosUI.rioRapido}"><div class="rio-setup-card"><span class="rio-kicker">${rotulosUI.tareaDeTuDocente}</span><h1>${esc(task.title)}</h1><p class="rio-task-line">${esc(ROUND_KINDS[task.parameters.mode].name)} · ${esc(TRAILS[task.trail].short)} · ${task.parameters.table ? rotulosUI.tablaDel + task.parameters.table : 'nivel ' + task.parameters.level}</p><button type="button" class="rio-go" id="rio-start">${rotulosUI.alAgua}</button><a class="rio-quiet-link" href="#explorar" id="rio-cancel-task">${rotulosUI.ahoraNo}</a></div></section>`;
   }
-  return `<section class="rio-screen rio-setup" aria-label="Río rápido">
+  return `<section class="rio-screen rio-setup" aria-label="${rotulosUI.rioRapido}">
   <div class="rio-setup-card">
-    <span class="rio-kicker">Río rápido</span>
-    <h1>¿Qué vas a practicar?</h1>
-    <div class="rio-trails" role="group" aria-label="Camino">${ARCADE_TRAILS.map((t) => trailTile(t, t === trail)).join('')}</div>
+    <span class="rio-kicker">${rotulosUI.rioRapido}</span>
+    <h1>${rotulosUI.queVasAPracticar}</h1>
+    <div class="rio-trails" role="group" aria-label="${rotulosUI.camino}">${ARCADE_TRAILS.map((t) => trailTile(t, t === trail)).join('')}</div>
     <div class="rio-options">
-      <div class="rio-kind" role="group" aria-label="Tipo de ronda">${Object.entries(ROUND_KINDS).map(([k, v]) => `<button type="button" data-rio-kind="${k}" aria-pressed="${k === kind}" class="${k === kind ? 'selected' : ''}"><strong>${esc(v.name)}</strong><span>${esc(v.short)}</span></button>`).join('')}</div>
-      <div class="rio-level" role="group" aria-label="Nivel">${[1, 2, 3, 4].map((n) => `<button type="button" data-rio-level="${n}" aria-pressed="${n === level}" class="${n === level ? 'selected' : ''}">${n}</button>`).join('')}<span>nivel</span></div>
+      <div class="rio-kind" role="group" aria-label="${rotulosUI.tipoDeRonda}">${Object.entries(ROUND_KINDS).map(([k, v]) => `<button type="button" data-rio-kind="${k}" aria-pressed="${k === kind}" class="${k === kind ? 'selected' : ''}"><strong>${esc(v.name)}</strong><span>${esc(v.short)}</span></button>`).join('')}</div>
+      <div class="rio-level" role="group" aria-label="${rotulosUI.nivel}">${[1, 2, 3, 4].map((n) => `<button type="button" data-rio-level="${n}" aria-pressed="${n === level}" class="${n === level ? 'selected' : ''}">${n}</button>`).join('')}<span>${rotulosUI.nivelEnFrase}</span></div>
     </div>
-    <button type="button" class="rio-go" id="rio-start">¡Al agua!</button>
-    <a class="rio-quiet-link" href="#explorar">Volver</a>
+    <button type="button" class="rio-go" id="rio-start">${rotulosUI.alAgua}</button>
+    <a class="rio-quiet-link" href="#explorar">${rotulosUI.volver}</a>
   </div>
 </section>`;
 }
 
 function stageHTML(round, alias) {
-  const names = [alias || 'Tú', ...RIVAL_NAMES];
+  const names = [alias || textoUI.tu, ...RIVAL_NAMES];
   const lanes = [1, 2, 3, 0]; // rivales arriba, Luma en el carril inferior
-  return `<section class="rio-screen rio-play" aria-label="Río rápido en curso">
+  return `<section class="rio-screen rio-play" aria-label="${rotulosUI.rioRapidoEnCurso}">
   <div class="rio-stage" id="rio-stage">
     <div class="rio-sky" aria-hidden="true"></div>
     <div class="rio-bank rio-bank-top" aria-hidden="true"><div class="rio-shore-panorama"><i></i><i></i><i></i></div><div class="rio-shore-marks"></div></div>
     <div class="rio-water" aria-hidden="true"><div class="rio-ripples"></div></div>
     <div class="rio-bank rio-bank-bottom" aria-hidden="true"><div class="rio-near-shore"><i></i><i></i><i></i></div></div>
-    <div class="rio-finish" id="rio-finish" aria-hidden="true" hidden><span>META</span></div>
+    <div class="rio-finish" id="rio-finish" aria-hidden="true" hidden><span>${rotulosUI.meta}</span></div>
     ${lanes.map((racer, laneIndex) => `<div class="rio-lane ${racer === 0 ? 'rio-player-lane' : ''}" style="--lane:${laneIndex}" aria-hidden="true"></div>`).join('')}
     ${lanes.map((racer, laneIndex) => `<div class="rio-boat ${racer === 0 ? 'rio-luma' : ''}" data-boat="${racer}" style="--lane:${laneIndex};--racer:${RACER_COLORS[racer]}"><span class="rio-wake" aria-hidden="true"></span>${canoeSVG(racer)}<span class="rio-name">${esc(names[racer])}</span></div>`).join('')}
     <div class="rio-plate" id="rio-plate" aria-live="off"><span id="rio-equation"></span><span class="rio-typed" id="rio-typed"></span></div>
     <div class="rio-gate" id="rio-gate">${[0, 1, 2, 3].map((i) => `<button type="button" class="rio-buoy" data-buoy="${i}" style="--lane:${i};--buoy-color:${BUOY_COLORS[i]}"><span></span></button>`).join('')}</div>
     <div class="rio-fx" id="rio-fx" aria-hidden="true"></div>
     <div class="rio-hud">
-      <button type="button" class="rio-exit" id="rio-exit" aria-label="Salir de la ronda">✕</button>
+      <button type="button" class="rio-exit" id="rio-exit" aria-label="${rotulosUI.salirDeLaRonda}">✕</button>
       <button type="button" class="rio-exit" id="rio-sound">♪</button>
-      <div class="rio-clock" id="rio-clock" role="${round.kind === 'tiempo' ? 'timer' : 'group'}" aria-label="${round.kind === 'tiempo' ? 'Tiempo restante en segundos' : 'Avance hacia la meta en tramos'}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rio-clock-track"/><circle cx="22" cy="22" r="19" class="rio-clock-fill" id="rio-clock-fill"/></svg><strong id="rio-clock-text">${round.kind === 'tiempo' ? round.seconds : `0/${round.target}`}</strong></div>
+      <div class="rio-clock" id="rio-clock" role="${round.kind === 'tiempo' ? 'timer' : 'group'}" aria-label="${round.kind === 'tiempo' ? rotulosUI.tiempoRestanteEnSegundos : rotulosUI.avanceHaciaLaMetaEnTramos}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rio-clock-track"/><circle cx="22" cy="22" r="19" class="rio-clock-fill" id="rio-clock-fill"/></svg><strong id="rio-clock-text">${round.kind === 'tiempo' ? round.seconds : `0/${round.target}`}</strong></div>
       <div class="rio-streak" id="rio-streak" aria-hidden="true"></div>
       <div class="rio-track" aria-hidden="true"><div class="rio-track-line"></div><span class="rio-track-flag">🏁</span>${[3, 2, 1, 0].map((i) => `<span class="rio-track-dot ${i === 0 ? 'me' : ''}" data-dot="${i}" style="--racer:${RACER_COLORS[i]}"></span>`).join('')}</div>
       <div class="rio-rank" id="rio-rank" aria-live="polite"><strong>–</strong></div>
@@ -107,20 +109,20 @@ function resultsHTML(round, alias) {
   const s = roundStats(round), rank = round.result.rank;
   const seen = new Set();
   const review = round.questions.filter((q) => (q.missed || q.attempts.length > 1) && !seen.has(q.a + 'x' + q.b) && seen.add(q.a + 'x' + q.b)).slice(0, 8);
-  const title = rank === 1 ? '¡Primer lugar!' : rank === 2 ? '¡Segundo lugar!' : rank === 3 ? '¡Tercer lugar!' : '¡Llegaste!';
+  const title = rank === 1 ? textoUI.primerLugar : rank === 2 ? textoUI.segundoLugar : rank === 3 ? textoUI.tercerLugar : textoUI.llegaste;
   return `<div class="rio-results" role="dialog" aria-modal="true" aria-labelledby="rio-results-title">
   <div class="rio-medal rio-medal-${rank}" aria-hidden="true">${rank}º</div>
   <h2 id="rio-results-title">${title}</h2>
-  <p class="rio-results-sub">${round.kind === 'tiempo' ? 'Se acabó el tiempo' : 'Llegaste a la meta'}${alias ? ', ' + esc(alias) : ''}.</p>
+  <p class="rio-results-sub">${round.kind === 'tiempo' ? rotulosUI.seAcaboElTiempo : rotulosUI.llegasteALaMeta}${alias ? ', ' + esc(alias) : ''}.</p>
   <div class="rio-stats">
-    <div><strong>${s.solved}</strong><span>aciertos</span></div>
-    <div><strong>${s.accuracy ?? '—'}${s.accuracy === null ? '' : '%'}</strong><span>a la primera</span></div>
-    <div><strong>${s.rate}</strong><span>por minuto</span></div>
-    <div><strong>${s.best}</strong><span>mejor racha</span></div>
+    <div><strong>${s.solved}</strong><span>${rotulosUI.aciertos}</span></div>
+    <div><strong>${s.accuracy ?? '—'}${s.accuracy === null ? '' : '%'}</strong><span>${rotulosUI.aLaPrimera}</span></div>
+    <div><strong>${s.rate}</strong><span>${rotulosUI.porMinuto}</span></div>
+    <div><strong>${s.best}</strong><span>${rotulosUI.mejorRacha}</span></div>
   </div>
-  ${review.length ? `<div class="rio-review"><h3>Para repasar</h3><div>${review.map((q) => `<span class="${q.missed && !q.done ? 'missed' : 'fixed'}">${q.a} ${SYMBOL[round.trail]} ${q.b} = <strong>${q.answer}</strong></span>`).join('')}</div></div>` : ''}
-  <div class="rio-results-actions"><button type="button" class="rio-go" id="rio-again">Otra ronda</button><button type="button" class="rio-secondary" id="rio-change">Cambiar camino</button><a class="rio-quiet-link" href="#explorar">Salir</a></div>
-  <p class="rio-footnote">«A la primera» indica qué porcentaje de las preguntas que respondiste acertaste en el primer intento.</p>
+  ${review.length ? `<div class="rio-review"><h3>${rotulosUI.paraRepasar}</h3><div>${review.map((q) => `<span class="${q.missed && !q.done ? 'missed' : 'fixed'}">${q.a} ${SYMBOL[round.trail]} ${q.b} = <strong>${q.answer}</strong></span>`).join('')}</div></div>` : ''}
+  <div class="rio-results-actions"><button type="button" class="rio-go" id="rio-again">${rotulosUI.otraRonda}</button><button type="button" class="rio-secondary" id="rio-change">${rotulosUI.cambiarCamino}</button><a class="rio-quiet-link" href="#explorar">${rotulosUI.salir}</a></div>
+  <p class="rio-footnote">${rotulosUI.aLaPrimeraIndicaQuePorcentajeDeLas}</p>
 </div>`;
 }
 
@@ -219,7 +221,7 @@ function start(root, state, ctx, rebuilt = null) {
   function reflectSound() {
     const enabled = (ctx.getState?.() || state).sound;
     audioButton.setAttribute('aria-pressed', String(enabled));
-    audioButton.setAttribute('aria-label', enabled ? 'Desactivar sonidos' : 'Activar sonidos');
+    audioButton.setAttribute('aria-label', enabled ? textoUI.desactivarSonidos : textoUI.activarSonidos);
     audioButton.textContent = enabled ? '♫' : '♪';
   }
   reflectSound();
@@ -229,7 +231,7 @@ function start(root, state, ctx, rebuilt = null) {
     reflectSound();
   });
   $('#rio-exit').addEventListener('click', () => {
-    if (!live.round.completedAt && !confirm('¿Salir de la ronda? Esta ronda no se guardará.')) return;
+    if (!live.round.completedAt && !confirm(textoUI.salirDeLaRondaEstaRondaNoSe)) return;
     disposeRio();
     location.hash = '#explorar';
   });
@@ -248,7 +250,7 @@ function measure() {
 
 function countdown() {
   const reduced = live.ctx.reducedMotion();
-  const steps = reduced ? ['¡Ya!'] : ['3', '2', '1', '¡Ya!'];
+  const steps = reduced ? [textoUI.ya] : ['3', '2', '1', textoUI.ya];
   let i = 0;
   const tick = () => {
     if (!live) return;
@@ -287,7 +289,7 @@ function showQuestion() {
   live.buoys.forEach((b, i) => {
     b.dataset.value = String(q.options[i]);
     b.querySelector('span').textContent = q.options[i];
-    b.setAttribute('aria-label', 'Respuesta ' + q.options[i]);
+    b.setAttribute('aria-label', textoUI.respuesta + q.options[i]);
     b.className = 'rio-buoy';
     b.disabled = false;
   });
@@ -321,7 +323,7 @@ function choose(value) {
     live.ctx.sound('error');
     const right = live.buoys.find((b) => Number(b.dataset.value) === result.question.answer);
     right.classList.add('hint-glow');
-    live.say.textContent = 'Inténtalo otra vez.';
+    live.say.textContent = textoUI.intentaloOtraVez;
     return;
   }
   buoy.classList.add('popped');
@@ -501,7 +503,7 @@ function render(dt) {
     if (rank < L.lastRank && L.running) {L.ctx.sound('pass'); L.rank.classList.remove('bump'); void L.rank.offsetWidth; L.rank.classList.add('bump');}
     L.lastRank = rank;
     L.rank.innerHTML = `<strong>${rank}º</strong>`;
-    L.rank.setAttribute('aria-label', `Posición ${rank} de 4`);
+    L.rank.setAttribute('aria-label', interpolarInterfaz(textoUI.posicionDe4, `${rank}`));
   }
   L.streakEl.textContent = L.streak >= 3 ? `×${L.streak}` : '';
   L.streakEl.classList.toggle('on', L.streak >= 3);

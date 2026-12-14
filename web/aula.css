@@ -274,3 +274,50 @@
   .aula-roster .aula-actions { white-space: normal; }
   .aula-roster .aula-actions button { max-width: 100%; margin-block: 2px; }
 }
+
+.aula-page .aula-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 38rem); box-sizing: border-box; overflow: visible; }
+.aula-page .aula-tabs button { min-height: 44px; padding: .45rem .35rem; white-space: normal; }
+#aula-pane > *, #aula-pane details { min-width: 0; }
+.aula-page #teacher-files { width: 100%; max-width: 100%; }
+@media (max-width: 25rem) {
+  .aula-page .aula-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 320px) and (orientation: landscape) {
+  .aula-header { gap: .25rem; }
+  .aula-page .aula-tabs { position: static; }
+}
+
+@media screen and (orientation: landscape) and (max-height: 320px) and (min-width: 560px) {
+  body:has(main > .aula-page) {
+    --aula-nav-width: 7.75rem;
+    padding-inline-end: calc(var(--aula-nav-width) + 1rem + env(safe-area-inset-right));
+  }
+  body:has(main > .aula-page) > .bottom-nav {
+    inset: 50% max(.5rem, env(safe-area-inset-right)) auto auto;
+    transform: translateY(-50%);
+    width: var(--aula-nav-width);
+    max-height: calc(100dvh - .75rem);
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 0;
+    padding: .25rem;
+    border: 1px solid #d9ddcd;
+    border-radius: 14px;
+  }
+  body:has(main > .aula-page) > .bottom-nav a {
+    flex: none;
+    min-height: 44px;
+    padding: .25rem;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+  body:has(main > .aula-page) > .bottom-nav span[aria-hidden] { display: none; }
+}
+@media screen and (orientation: landscape) and (max-height: 320px) and (max-width: 559px) {
+  body:has(main > .aula-page) > .bottom-nav {
+    position: static;
+    transform: none;
+    margin: 0 auto;
+  }
+}

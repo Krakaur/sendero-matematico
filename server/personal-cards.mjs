@@ -98,12 +98,17 @@ export async function researchPage(ctx,hash,url) {
   const requestedRevision=url.searchParams.get('revision');
   require(requestedRevision===null||String(study.revision)===requestedRevision,409,'consent_changed');
   const date="julianday(coalesce(json_extract(r.body,'$.startedAt'),json_extract(r.body,'$.createdAt'),json_extract(r.body,'$.completedAt'),json_extract(r.body,'$.finishedAt')))";
+  // Report the currently approved codes, including those without records. The same revision
+  // constrains this query and the page of observations; exact permission instants stay private.
+  const opening = source === 'use' && after === 0;
+  const periods = opening ? await all(`SELECT g.person, date(g.valid_from) AS "from" FROM research_grants g
+    JOIN research_studies s ON s.room=g.room WHERE s.key_hash=? AND s.revision=? ORDER BY g.person`,hash,study.revision) : null;
   const rows=await all(`SELECT r.seq,r.id AS record_id,r.profile,r.body,d.person,${source==='use'?'r.kind':"'' AS kind"} FROM ${table[source]} r JOIN ${CARD_PERIODS} d ON d.room=r.room AND d.profile=r.profile AND d.valid=1 JOIN research_grants g ON g.room=d.room AND g.person=d.person JOIN research_studies s ON s.room=g.room AND s.key_hash=? AND s.revision=? WHERE r.room=? AND r.seq>? AND ${date} >= julianday(d.linked_at) AND (d.until_at IS NULL OR ${date}<julianday(d.until_at)) AND ${date}>=julianday(g.valid_from) ORDER BY r.seq LIMIT 21`,hash,study.revision,study.room,after);
   const page=rows.slice(0,20), index=sources.indexOf(source);
   const next=rows.length>20?{source,after:page.at(-1).seq}:index+1<sources.length?{source:sources[index+1],after:0}:null;
   if(next)next.revision=study.revision;
   else require(await first("SELECT 1 FROM research_studies WHERE room=? AND key_hash=? AND revision=?",study.room,hash,study.revision),409,'consent_changed');
-  return {schema:'sendero.research-channel.v1',study:study.folio,revision:study.revision,rows:page.map(row=>researchEvidence(row,source)),next};
+  return {schema:'sendero.research-channel.v1',study:study.folio,revision:study.revision,...(opening ? {periods,asOf:new Date().toISOString().slice(0,10)} : {}),rows:page.map(row=>researchEvidence(row,source)),next};
 }
 
 export async function studySettings(ctx,room,data) {

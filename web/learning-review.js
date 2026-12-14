@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {learningReviewHTML as rotulosUI} from './interfaz-es-alumno.js';
 import {questionText} from './spanish-ui.js';
 import {basesSupportHTML, basesLabel} from "./bases.js";
 const esc = (s) =>
@@ -76,5 +78,5 @@ export function learningReviewHTML(session) {
       (q) => hasRequestedSupport(q) || q.attempts?.[0] !== q.answer,
     ),
     items = needs.length ? needs : session.questions.slice(-1);
-  return `<section class="learning-review"><h2>Lo que aprendemos del recorrido</h2><p>${needs.length ? `${needs.length} ${needs.length===1?'reto registró':'retos registraron'} ayuda o un intento incorrecto. Revisa la idea que permite resolverlos.` : "Completaste los retos sin ayuda inicial. Elige una estrategia y explica por qué funciona."} ${session.race?'La posición en la carrera no mide comprensión.':'La corrección con ayuda se distingue de la resolución independiente.'}</p>${items.map((q) => `<details><summary>${q.bankId ? esc(q.prompt) : session.trail === "bases" ? basesLabel(q) : `${q.a} ${session.trail === "suma" ? "+" : session.trail === "resta" ? "−" : session.trail === "division" ? "÷" : "×"} ${q.b}`} · ${hasRequestedSupport(q) ? "con ayuda" : q.attempts?.length > 1 ? "corregido" : "para explicar"}</summary>${mathSupportHTML(session.trail, q)}<p>Sin mirar la solución, explica el procedimiento a otra persona. Después compruébalo.</p></details>`).join("")}</section>`;
+  return `<section class="learning-review"><h2>${rotulosUI.loQueAprendemosDelRecorrido}</h2><p>${needs.length ? interpolarInterfaz(rotulosUI.ayudaOUnIntentoIncorrectoRevisaLaIdeaQue, `${needs.length}`, `${needs.length===1?rotulosUI.retoRegistro:'retos registraron'}`) : rotulosUI.completasteLosRetosSinAyudaInicialEligeUna} ${session.race?rotulosUI.laPosicionEnLaCarreraNoMideComprension:rotulosUI.laCorreccionConAyudaSeDistingueDeLa}</p>${items.map((q) => `<details><summary>${q.bankId ? esc(q.prompt) : session.trail === "bases" ? basesLabel(q) : `${q.a} ${session.trail === "suma" ? "+" : session.trail === "resta" ? "−" : session.trail === "division" ? "÷" : "×"} ${q.b}`} · ${hasRequestedSupport(q) ? rotulosUI.conAyuda : q.attempts?.length > 1 ? "corregido" : rotulosUI.paraExplicar}</summary>${mathSupportHTML(session.trail, q)}<p>${rotulosUI.sinMirarLaSolucionExplicaElProcedimientoA}</p></details>`).join("")}</section>`;
 }

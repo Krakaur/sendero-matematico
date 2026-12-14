@@ -1,3 +1,4 @@
+import {researchNotice as textoUI, researchNoticeHTML as rotulosUI} from './interfaz-es-alumno.js';
 // Aviso inicial con aceptación tradicional (C25): una casilla que marca una persona adulta y
 // enlaces a los textos locales condiciones.txt y privacidad.txt. Aceptar no es consentimiento
 // para investigación: esa autorización es aparte, por escrito y la custodia la escuela.
@@ -20,13 +21,13 @@ export function mountResearchNotice(doc=document, getStorage=()=>localStorage) {
   dialog.id='research-notice';dialog.className='research-notice';
   dialog.setAttribute('aria-labelledby','research-notice-title');
   dialog.setAttribute('aria-describedby','research-notice-description');
-  dialog.innerHTML=`<div data-notice-main><p class="research-eyebrow">Antes de jugar</p><h2 id="research-notice-title">Pide a una persona adulta que lea esto contigo</h2><div id="research-notice-description"><p>Sendero es gratis. Tu avance se guarda en este dispositivo.</p><p>Si te unes al grupo de tu docente, Sendero envía al aula tu número de lista, un código de perfil y datos de tus actividades y del dispositivo. El aviso de privacidad explica qué se comparte. La lista de nombres se guarda en el dispositivo de tu docente. Jugar no te inscribe en una investigación.</p></div><label class="terms-check"><input type="checkbox" data-terms-check> <span>Soy una persona adulta (madre, padre, tutor o docente). Leí y acepto las <a href="./condiciones.txt" target="_blank" rel="noopener" data-legal="condiciones">condiciones de uso</a> y el <a href="./privacidad.txt" target="_blank" rel="noopener" data-legal="privacidad">aviso de privacidad</a>.</span></label><div class="research-actions"><button type="button" class="primary" data-notice-close disabled>Aceptar y jugar</button></div><p class="research-note">Responsable: Dr. Hans Krakaur Floranes. Aceptar no autoriza ningún estudio: eso se pide aparte y por escrito. <a href="./terminos.html" target="_blank" rel="noopener">Explicación detallada</a>.</p></div><div data-notice-reader hidden><h2 data-reader-title></h2><pre class="legal-text" data-reader-text tabindex="0"></pre><div class="research-actions"><button type="button" class="primary" data-reader-back>Volver</button><a data-reader-file href="#" target="_blank" rel="noopener">Abrir el archivo .txt</a></div></div>`;
+  dialog.innerHTML=`<div data-notice-main><p class="research-eyebrow">${rotulosUI.antesDeJugar}</p><h2 id="research-notice-title">${rotulosUI.pideAUnaPersonaAdultaQueLeaEsto}</h2><div id="research-notice-description"><p>${rotulosUI.senderoEsGratisTuAvanceSeGuardaEn}</p><p>${rotulosUI.siTeUnesAlGrupoDeTuDocente}</p></div><label class="terms-check"><input type="checkbox" data-terms-check> <span>${rotulosUI.soyUnaPersonaAdultaMadrePadreTutorO} <a href="./condiciones.txt" target="_blank" rel="noopener" data-legal="condiciones">${rotulosUI.condicionesDeUso}</a> ${rotulosUI.yEl} <a href="./privacidad.txt" target="_blank" rel="noopener" data-legal="privacidad">${rotulosUI.avisoDePrivacidad}</a>.</span></label><div class="research-actions"><button type="button" class="primary" data-notice-close disabled>${rotulosUI.aceptarYJugar}</button></div><p class="research-note">${rotulosUI.responsableDrHansKrakaurFloranesAceptarNoAutoriza} <a href="./terminos.html" target="_blank" rel="noopener">${rotulosUI.explicacionDetallada}</a>.</p></div><div data-notice-reader hidden><h2 data-reader-title></h2><pre class="legal-text" data-reader-text tabindex="0"></pre><div class="research-actions"><button type="button" class="primary" data-reader-back>${rotulosUI.volver}</button><a data-reader-file href="#" target="_blank" rel="noopener">${rotulosUI.abrirElArchivoTxt}</a></div></div>`;
   doc.body.append(dialog);
   let storage;
   try{storage=getStorage();}catch{}
   const main=dialog.querySelector('[data-notice-main]'),reader=dialog.querySelector('[data-notice-reader]');
   const check=dialog.querySelector('[data-terms-check]'),accept=dialog.querySelector('[data-notice-close]');
-  const sync=()=>{const done=noticeAcknowledged(storage);check.checked=check.checked||done;accept.disabled=!check.checked;accept.textContent=done?'Cerrar':'Aceptar y jugar';};
+  const sync=()=>{const done=noticeAcknowledged(storage);check.checked=check.checked||done;accept.disabled=!check.checked;accept.textContent=done?textoUI.cerrar:textoUI.aceptarYJugar;};
   const open=()=>{sync();if(!dialog.open)dialog.showModal();};
   check.addEventListener('change',sync);
   // Los textos se muestran dentro del juego: funciona sin conexión, en Android y en escritorio.
@@ -47,7 +48,7 @@ export function mountResearchNotice(doc=document, getStorage=()=>localStorage) {
     const persisted=noticeAcknowledged(storage)||acknowledgeNotice(storage);
     dialog.close();
     const status=doc.querySelector('[data-notice-status]');
-    if(status)status.textContent=persisted?'Condiciones aceptadas en este navegador. Puedes volver a leerlas.':'El navegador no guardó la aceptación. El aviso volverá a aparecer; puedes seguir jugando.';
+    if(status)status.textContent=persisted?textoUI.condicionesAceptadasEnEsteNavegadorPuedesVolverA:textoUI.elNavegadorNoGuardoLaAceptacionElAviso;
   });
   if(!noticeAcknowledged(storage))open();
 }

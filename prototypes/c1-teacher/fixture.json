@@ -1,0 +1,467 @@
+{
+  "schema": "sendero.assignment.v1",
+  "classId": "synthetic-000-group-A",
+  "assignments": [
+    {
+      "id": "C1-A",
+      "version": 1,
+      "title": "Multiplicación · tabla del 2",
+      "trail": "multi",
+      "contentId": "multiply-fixed-table",
+      "contentVersion": 1,
+      "parameters": {
+        "table": 2
+      },
+      "completionRule": {
+        "kind": "answered_items",
+        "count": 8
+      },
+      "recipientProfileIds": [
+        "000101",
+        "000102",
+        "000103",
+        "000104"
+      ],
+      "assignedAt": "2026-10-21T09:00:00-07:00"
+    },
+    {
+      "id": "C1-B",
+      "version": 1,
+      "title": "Multiplicación · tabla del 5",
+      "trail": "multi",
+      "contentId": "multiply-fixed-table",
+      "contentVersion": 1,
+      "parameters": {
+        "table": 5
+      },
+      "completionRule": {
+        "kind": "answered_items",
+        "count": 8
+      },
+      "recipientProfileIds": [
+        "000101",
+        "000102",
+        "000103",
+        "000104"
+      ],
+      "assignedAt": "2026-10-21T09:00:00-07:00"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "A-101-1",
+      "profileId": "000101",
+      "assignmentId": "C1-A",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:01:00-07:00",
+      "completedAt": "2026-10-21T09:03:00-07:00",
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-4",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-5",
+          "actions": [
+            "wrong",
+            "support",
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-6",
+          "actions": [
+            "wrong",
+            "support",
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-7",
+          "actions": [
+            "wrong",
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-8",
+          "actions": [
+            "wrong",
+            "correct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-101-2",
+      "profileId": "000101",
+      "assignmentId": "C1-A",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:05:00-07:00",
+      "completedAt": "2026-10-21T09:07:00-07:00",
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-4",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-5",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-6",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-7",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-8",
+          "actions": [
+            "correct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-102-1",
+      "profileId": "000102",
+      "assignmentId": "C1-A",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:08:00-07:00",
+      "completedAt": "2026-10-21T09:10:00-07:00",
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-4",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-5",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-6",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-7",
+          "actions": [
+            "wrong"
+          ]
+        },
+        {
+          "itemId": "item-8",
+          "actions": [
+            "wrong"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-103-1",
+      "profileId": "000103",
+      "assignmentId": "C1-A",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:11:00-07:00",
+      "completedAt": null,
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "wrong"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "support",
+            "correct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B-102-1",
+      "profileId": "000102",
+      "assignmentId": "C1-B",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:14:00-07:00",
+      "completedAt": "2026-10-21T09:16:00-07:00",
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-4",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-5",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-6",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-7",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-8",
+          "actions": [
+            "correct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B-103-1",
+      "profileId": "000103",
+      "assignmentId": "C1-B",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:17:00-07:00",
+      "completedAt": "2026-10-21T09:19:00-07:00",
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-4",
+          "actions": [
+            "wrong",
+            "support",
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-5",
+          "actions": [
+            "wrong",
+            "support",
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-6",
+          "actions": [
+            "wrong",
+            "support",
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-7",
+          "actions": [
+            "wrong"
+          ]
+        },
+        {
+          "itemId": "item-8",
+          "actions": [
+            "wrong"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B-104-1",
+      "profileId": "000104",
+      "assignmentId": "C1-B",
+      "assignmentVersion": 1,
+      "startedAt": "2026-10-21T09:20:00-07:00",
+      "completedAt": "2026-10-21T09:22:00-07:00",
+      "events": [
+        {
+          "itemId": "item-1",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-2",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-3",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-4",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-5",
+          "actions": [
+            "correct"
+          ]
+        },
+        {
+          "itemId": "item-6",
+          "actions": [
+            "wrong"
+          ]
+        },
+        {
+          "itemId": "item-7",
+          "actions": [
+            "wrong"
+          ]
+        },
+        {
+          "itemId": "item-8",
+          "actions": [
+            "wrong"
+          ]
+        }
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "classId": "synthetic-000-group-A",
+      "profile": "000101",
+      "accepted": [
+        "A-101-1"
+      ],
+      "receivedAt": "2026-10-21T09:04:00-07:00"
+    },
+    {
+      "classId": "synthetic-000-group-A",
+      "profile": "000102",
+      "accepted": [
+        "B-102-1"
+      ],
+      "receivedAt": "2026-10-21T09:17:00-07:00"
+    },
+    {
+      "classId": "synthetic-000-group-A",
+      "profile": "000103",
+      "accepted": [
+        "B-103-1"
+      ],
+      "receivedAt": "2026-10-21T09:20:00-07:00"
+    }
+  ]
+}

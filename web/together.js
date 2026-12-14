@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {together as textoUI, togetherHTML as rotulosUI} from './interfaz-es-conjunto.js';
 import './game-orientation.js';
 import { LOCAL_KEYS, createLocalMatch, localAnswer } from "./together-local.js";
 import {togetherProfiles} from './together-profiles.js';
@@ -142,9 +144,9 @@ function setup() {
       (readRoomInvitation(location.href), (incoming = location.href));
   } catch {
     error =
-      "La invitación está incompleta. Pide que te compartan el enlace completo.";
+      textoUI.laInvitacionEstaIncompletaPideQueTeCompartanEl;
   }
-  main.innerHTML = `<section class="room-intro"><div><span class="eyebrow">JUGAR, PENSAR Y COMPARTIR</span><h1>El río se disfruta<br>en compañía.</h1><p>Resuelvan los mismos ocho retos. Pueden competir o ayudar a que todo el equipo llegue a la meta.</p><p class="room-notice">Personajes diferentes, mismas condiciones: contenido, nivel y circuito compartidos. Cada persona responde sus propios retos.</p></div><div class="room-hero" aria-hidden="true"><strong>La copa compartida</strong>${canoeSVG(0)}${canoeSVG(1)}</div></section>${errorHTML()}<section class="room-setup"><label class="room-local-count">Personas en esta pantalla<select id="local-count">${[2,3,4].map(n=>`<option value="${n}" ${n===localCount?"selected":""}>${n} estudiantes</option>`).join("")}</select></label>${profiles.panel(localCount)}<h2>Preparen el recorrido</h2><div class="room-fields"><label>Contenido<select id="room-trail">${["suma", "resta", "multi", "division", "tablas20", "razonar"].map((t) => `<option value="${t}" ${t === "multi" ? "selected" : ""}>${TRAILS[t].short}</option>`).join("")}</select></label><label>Tamaño de los números<select id="room-level">${[1, 2, 3, 4].map((l) => `<option value="${l}">Nivel ${l}</option>`).join("")}</select></label><label>Forma de jugar<select id="room-mode"><option value="race">Carrera amistosa</option><option value="coop">Llegar en equipo</option></select></label>${circuitPicker()}</div><div class="room-choices"><button class="primary" id="local-create" ${busy ? "disabled" : ""}>Jugar ${localCount} en esta pantalla</button><button class="secondary" id="online-create" ${busy ? "disabled" : ""}>Crear sala por enlace</button></div><p class="room-notice">En esta pantalla: de dos a cuatro zonas de respuesta. Cada participante puede tocar sus botones o usar su grupo de teclas. Para tres o cuatro, conviene una pantalla grande o táctil; en teléfonos pequeños, usen un dispositivo por persona. Funciona sin internet cuando el juego está preparado. Por enlace: de dos a cuatro personas, cada una en su dispositivo.</p><details><summary>Cómo funcionan las salas privadas</summary><p class="room-notice">Solo entra quien tenga la invitación. Al crear o unirse, PeerJS conecta los navegadores y recibe datos técnicos de conexión; los retos y respuestas viajan entre participantes. Tus compañeros ven tu personaje y lo que ocurre en esta partida. Tu perfil escolar y tu historial quedan fuera de la sala por enlace. No hay cámara, micrófono ni chat. Algunas redes impiden la conexión directa: si ocurre, prueben otra red o compartan pantalla. Quien creó la sala debe mantener abierta su pestaña.</p></details><div class="room-join"><label for="invite-input">¿Te compartieron una invitación?</label><input id="invite-input" type="text" maxlength="500" placeholder="Pega aquí el enlace de la sala" value="${esc(incoming)}"><button class="secondary" id="online-join" ${busy ? "disabled" : ""}>Entrar en la sala</button></div><p id="connect-status" role="status" class="room-notice">${busy ? "Conectando…" : ""}</p></section><a class="room-return" href="./">Volver a mi aventura individual</a><p class="room-notice">Los perfiles vinculados conservan un registro multijugador separado: puede incluir colaboración y no verifica quién responde. Web ${VERSION}.</p>`;
+  main.innerHTML = `<section class="room-intro"><div><span class="eyebrow">${rotulosUI.jugarPensarYCompartir}</span><h1>${rotulosUI.elRioSeDisfruta}<br>${rotulosUI.enCompania}</h1><p>${rotulosUI.resuelvanLosMismosOchoRetosPuedenCompetirO}</p><p class="room-notice">${rotulosUI.personajesDiferentesMismasCondicionesContenidoNivelYCircuito}</p></div><div class="room-hero" aria-hidden="true"><strong>${rotulosUI.laCopaCompartida}</strong>${canoeSVG(0)}${canoeSVG(1)}</div></section>${errorHTML()}<section class="room-setup"><label class="room-local-count">${rotulosUI.personasEnEstaPantalla}<select id="local-count">${[2,3,4].map(n=>`<option value="${n}" ${n===localCount?"selected":""}>${interpolarInterfaz(rotulosUI.estudiantes, `${n}`)}</option>`).join("")}</select></label>${profiles.panel(localCount)}<h2>${rotulosUI.preparenElRecorrido}</h2><div class="room-fields"><label>${rotulosUI.contenido}<select id="room-trail">${["suma", "resta", "multi", "division", "tablas20", "razonar"].map((t) => `<option value="${t}" ${t === "multi" ? "selected" : ""}>${TRAILS[t].short}</option>`).join("")}</select></label><label>${rotulosUI.tamanoDeLosNumeros}<select id="room-level">${[1, 2, 3, 4].map((l) => `<option value="${l}">Nivel ${l}</option>`).join("")}</select></label><label>${rotulosUI.formaDeJugar}<select id="room-mode"><option value="race">${rotulosUI.carreraAmistosa}</option><option value="coop">${rotulosUI.llegarEnEquipo}</option></select></label>${circuitPicker()}</div><div class="room-choices"><button class="primary" id="local-create" ${busy ? "disabled" : ""}>Jugar ${localCount} en esta pantalla</button><button class="secondary" id="online-create" ${busy ? "disabled" : ""}>${rotulosUI.crearSalaPorEnlace}</button></div><p class="room-notice">${rotulosUI.enEstaPantallaDeDosACuatroZonas}</p><details><summary>${rotulosUI.comoFuncionanLasSalasPrivadas}</summary><p class="room-notice">${rotulosUI.soloEntraQuienTengaLaInvitacionAlCrear}</p></details><div class="room-join"><label for="invite-input">${rotulosUI.teCompartieronUnaInvitacion}</label><input id="invite-input" type="text" maxlength="500" placeholder="${rotulosUI.pegaAquiElEnlaceDeLaSala}" value="${esc(incoming)}"><button class="secondary" id="online-join" ${busy ? "disabled" : ""}>${rotulosUI.entrarEnLaSala}</button></div><p id="connect-status" role="status" class="room-notice">${busy ? "Conectando…" : ""}</p></section><a class="room-return" href="./">${rotulosUI.volverAMiAventuraIndividual}</a><p class="room-notice">${interpolarInterfaz(rotulosUI.losPerfilesVinculadosConservanUnRegistroMultijugadorSeparadoPuede, `${VERSION}`)}</p>`;
   main.insertAdjacentHTML('beforeend',cloudEntryHTML());
 }
 function renderCloud(){
@@ -194,10 +196,10 @@ async function openCloud(){
       accessCurrent:access=>{try{const state=JSON.parse(localStorage.getItem(profileKey(access.profile))),current=cloudAccessFromState(state);return ['endpoint','token','classroom','role','profile'].every(k=>current[k]===access[k]);}catch{return false;}},
       snapshot:(snapshot,records=[])=>{if(!currentChannel())return;cloudSnapshot=snapshot;cloudRecords=records;renderCloud();},
       status:message=>{if(!currentChannel())return;cloudMessage=message;renderCloud();},
-      receipt:receipt=>{if(!currentChannel())return;cloudMessage=receipt.committed?'Acción aceptada por el servidor.':`La acción anterior no cambió el juego (${receipt.code}). Revisa el estado y vuelve a intentarlo si corresponde.`;renderCloud();}
+      receipt:receipt=>{if(!currentChannel())return;cloudMessage=receipt.committed?textoUI.accionAceptadaPorElServidor:interpolarInterfaz(textoUI.laAccionAnteriorNoCambioElJuegoRevisaEl, `${receipt.code}`);renderCloud();}
     });
     cloudLink=channel;
-    const current=await cloudWork('Consultando disponibilidad del aula…',link=>link.current(),'Disponibilidad del aula actualizada.');
+    const current=await cloudWork(textoUI.consultandoDisponibilidadDelAula,link=>link.current(),textoUI.disponibilidadDelAulaActualizada);
     if(currentChannel()){cloudCurrent=current;renderCloud();}
   }catch(e){if(kind===null||kind==='cloud'){reset();error=e.message;setup();}}
 }
@@ -207,7 +209,7 @@ async function cloudClick(button){
     if(cloudBusy)return;
     const channel=cloudLink;
     if(button.id==='cloud-discover'){
-      const current=await cloudWork('Consultando disponibilidad del aula…',link=>link.current(),'Disponibilidad del aula actualizada.');
+      const current=await cloudWork(textoUI.consultandoDisponibilidadDelAula,link=>link.current(),textoUI.disponibilidadDelAulaActualizada);
       if(kind==='cloud'&&cloudLink===channel){cloudCurrent=current;cloudSnapshot=null;cloudRecords=[];renderCloud();}return;
     }
     if(button.id==='cloud-enter'){
@@ -217,22 +219,22 @@ async function cloudClick(button){
     if(button.id==='cloud-teacher-refresh'){await cloudWork('Actualizando estado e informe…',link=>link.refreshTeacher(),'Estado e informe actualizados.');return;}
     if(button.id==='cloud-close-room'){
       const id=cloudSnapshot.id,version=cloudSnapshot.version;
-      await cloudWork('Cerrando la sala y conservando resultados…',async link=>{await link.request(`/live/rooms/${id}/close`,{actionId:crypto.randomUUID(),expectedVersion:version});return link.refreshTeacher();},'Se actualizó el estado de la sala.');return;
+      await cloudWork('Cerrando la sala y conservando resultados…',async link=>{await link.request(`/live/rooms/${id}/close`,{actionId:crypto.randomUUID(),expectedVersion:version});return link.refreshTeacher();},textoUI.seActualizoElEstadoDeLaSala);return;
     }
     if(button.id==='cloud-archive'){
       const id=cloudSnapshot.id;
-      await cloudWork('Consultando el archivo pendiente…',async link=>{await link.request(`/live/rooms/${id}/archive`,{});return link.refreshTeacher();},'Estado del archivo actualizado; revisa los acuses de cada participación.');return;
+      await cloudWork('Consultando el archivo pendiente…',async link=>{await link.request(`/live/rooms/${id}/archive`,{});return link.refreshTeacher();},textoUI.estadoDelArchivoActualizadoRevisaLosAcusesDeCada);return;
     }
     if(button.id==='cloud-csv'){
       const csv=cloudRecordsCSV(cloudRecords,{source:'server-read',roomId:cloudSnapshot.id,serviceOrigin:cloudAccess.endpoint});
       const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
       a.href=url;a.download='sendero-aula-'+cloudSnapshot.id.replace(/[^A-Za-z0-9_-]/g,'_')+'.csv';a.hidden=true;document.body.append(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
-      cloudMessage='Se solicitó la descarga del CSV de esta partida. Conserva los perfiles como texto al abrirlo en una hoja de cálculo.';renderCloud();return;
+      cloudMessage=textoUI.seSolicitoLaDescargaDelCsvDeEstaPartida;renderCloud();return;
     }
     if(button.id==='cloud-reconnect'||button.id==='cloud-transfer'){
       const id=cloudSnapshot?.id||cloudCurrent.id,transfer=button.id==='cloud-transfer';
-      await cloudWork('Preparando la conexión…',link=>link.connect(id,{transfer}));return;
+      await cloudWork(textoUI.preparandoLaConexion,link=>link.connect(id,{transfer}));return;
     }
     const snapshot=cloudSnapshot;if(!snapshot?.self)return;
     let action=null;
@@ -247,11 +249,11 @@ main.addEventListener('submit',async event=>{
   if(event.target.id!=='cloud-create-form')return;
   event.preventDefault();if(cloudBusy)return;
   const values=new FormData(event.target);
-  try{await cloudWork('Creando el recorrido del aula…',link=>link.create({trail:values.get('trail'),level:Number(values.get('level')),mode:values.get('mode'),circuit:values.get('circuit')}),'Recorrido creado. Pueden entrar cuatro estudiantes.');}
+  try{await cloudWork(textoUI.creandoElRecorridoDelAula,link=>link.create({trail:values.get('trail'),level:Number(values.get('level')),mode:values.get('mode'),circuit:values.get('circuit')}),textoUI.recorridoCreadoPuedenEntrarCuatroEstudiantes);}
   catch{/* cloudWork already displays the error only in its originating view. */}
 });
 function roster() {
-  return `<div class="room-roster">${match.players.map((p) => `<article class="room-person" data-ready="${p.ready}">${canoeSVG(p.seat)}<strong>${p.name}${p.id === localId && !local() ? " · Tú" : ""}</strong><small>${!p.connected ? "Sin conexión" : p.ready ? "Preparado para salir" : "Preparando el recorrido"}</small>${!p.connected&&authority()&&match.status==='lobby'?`<button class="soft-button" data-remove-waiting="${esc(p.id)}">Liberar esta plaza</button>`:""}${local() || p.id === localId ? `<button class="${p.ready ? "secondary" : "primary"}" data-ready="${esc(p.id)}" ${!p.connected ? "disabled" : ""}>${p.ready ? "Todavía no" : `Estoy listo · ${p.name}`}</button>` : ""}</article>`).join("")}</div>`;
+  return `<div class="room-roster">${match.players.map((p) => `<article class="room-person" data-ready="${p.ready}">${canoeSVG(p.seat)}<strong>${p.name}${p.id === localId && !local() ? rotulosUI.tu : ""}</strong><small>${!p.connected ? rotulosUI.sinConexion : p.ready ? rotulosUI.preparadoParaSalir : rotulosUI.preparandoElRecorrido}</small>${!p.connected&&authority()&&match.status==='lobby'?`<button class="soft-button" data-remove-waiting="${esc(p.id)}">${rotulosUI.liberarEstaPlaza}</button>`:""}${local() || p.id === localId ? `<button class="${p.ready ? "secondary" : "primary"}" data-ready="${esc(p.id)}" ${!p.connected ? "disabled" : ""}>${p.ready ? rotulosUI.todaviaNo : `Estoy listo · ${p.name}`}</button>` : ""}</article>`).join("")}</div>`;
 }
 function lobby() {
   stopView();
@@ -259,32 +261,32 @@ function lobby() {
       match.players.length >= 2 &&
       match.players.every((p) => p.ready && p.connected),
     paused = match.status === "paused";
-  main.innerHTML = `<section class="room-setup"><span class="eyebrow">${paused ? "PAUSA COMPARTIDA" : "LA COPA COMPARTIDA"}</span><h1>${paused ? "Tomamos un respiro" : "Todos a la salida"}</h1><p>${TRAILS[match.config.trail].short} · Nivel ${match.config.level} · ${CIRCUITS[match.config.circuit].name} · ${match.config.mode === "coop" ? "Llegar en equipo" : "Carrera amistosa"}</p>${paused ? `<p class="room-paused">${esc(match.reason)} El reloj de todos está detenido. Cada participante debe confirmar para continuar.</p>` : ""}${errorHTML()}${kind === "host" && !paused ? `<label for="room-invitation">Invita a quienes van a jugar contigo</label><input class="room-link-field" id="room-invitation" readonly value="${esc(invitation)}"><button id="copy-invitation" class="soft-button">Copiar invitación</button><p id="copy-status" class="room-notice" role="status">La sala admite hasta cuatro personas. Compartan el enlace de forma privada.</p>` : ""}${roster()}${paused&&authority()&&match.players.filter(p=>p.connected).length>=2?'<button id="room-restart-connected" class="secondary">Nuevo recorrido con quienes siguen</button>':''}${kind==='guest'&&error?'<button id="room-reconnect" class="primary">Volver a conectarme y conservar mi avance</button>':''}<div class="room-choices">${authority() ? `<button class="primary" id="room-start" ${ready ? "" : "disabled"}>${paused ? "Continuar juntos" : "¡Al río!"}</button>` : '<p class="room-notice">Cuando todos estén listos, quien creó la sala dará la salida.</p>'}<button class="secondary" id="room-exit">${paused ? "Terminar este recorrido" : "Volver a preparar"}</button></div><p class="room-notice">${match.config.mode === "coop" ? "La meta se consigue cuando todo el equipo termina. Pueden explicar estrategias a quien lo necesite." : "Quien llega primero gana. Dos o más jugadores pueden compartir el primer lugar. La carrera continúa hasta que todos completan sus retos. Corregir permite seguir avanzando."}</p></section>`;
+  main.innerHTML = `<section class="room-setup"><span class="eyebrow">${paused ? "PAUSA COMPARTIDA" : rotulosUI.laCopaCompartidaTitulo}</span><h1>${paused ? rotulosUI.tomamosUnRespiro : rotulosUI.todosALaSalida}</h1><p>${TRAILS[match.config.trail].short} · Nivel ${match.config.level} · ${CIRCUITS[match.config.circuit].name} · ${match.config.mode === "coop" ? rotulosUI.llegarEnEquipo : rotulosUI.carreraAmistosa}</p>${paused ? `<p class="room-paused">${interpolarInterfaz(rotulosUI.elRelojDeTodosEstaDetenidoCadaParticipanteDebe, `${esc(match.reason)}`)}</p>` : ""}${errorHTML()}${kind === "host" && !paused ? `<label for="room-invitation">${rotulosUI.invitaAQuienesVanAJugarContigo}</label><input class="room-link-field" id="room-invitation" readonly value="${esc(invitation)}"><button id="copy-invitation" class="soft-button">${rotulosUI.copiarInvitacion}</button><p id="copy-status" class="room-notice" role="status">${rotulosUI.laSalaAdmiteHastaCuatroPersonasCompartanEl}</p>` : ""}${roster()}${paused&&authority()&&match.players.filter(p=>p.connected).length>=2?`<button id="room-restart-connected" class="secondary">${rotulosUI.nuevoRecorridoConQuienesSiguen}</button>`:''}${kind==='guest'&&error?`<button id="room-reconnect" class="primary">${rotulosUI.volverAConectarmeYConservarMiAvance}</button>`:''}<div class="room-choices">${authority() ? `<button class="primary" id="room-start" ${ready ? "" : "disabled"}>${paused ? "Continuar juntos" : rotulosUI.alRio}</button>` : `<p class="room-notice">${rotulosUI.cuandoTodosEstenListosQuienCreoLaSala}</p>`}<button class="secondary" id="room-exit">${paused ? rotulosUI.terminarEsteRecorrido : rotulosUI.volverAPreparar}</button></div><p class="room-notice">${match.config.mode === "coop" ? rotulosUI.laMetaSeConsigueCuandoTodoElEquipo : rotulosUI.quienLlegaPrimeroGanaDosOMasJugadores}</p></section>`;
 }
 function sceneHTML() {
-  return `<div class="room-scene"><canvas class="circuit-canvas" aria-hidden="true"></canvas>${match.players.map((p) => `<div class="competitor" data-room-racer="${p.seat}">${canoeSVG(p.seat)}<span class="lane-label">${p.name}</span></div>`).join("")}<span class="room-scene-status">${CIRCUITS[match.config.circuit].name}</span><div class="room-countdown" hidden><strong id="room-count"></strong><span>¡El río nos espera!</span></div></div>`;
+  return `<div class="room-scene"><canvas class="circuit-canvas" aria-hidden="true"></canvas>${match.players.map((p) => `<div class="competitor" data-room-racer="${p.seat}">${canoeSVG(p.seat)}<span class="lane-label">${p.name}</span></div>`).join("")}<span class="room-scene-status">${CIRCUITS[match.config.circuit].name}</span><div class="room-countdown" hidden><strong id="room-count"></strong><span>${rotulosUI.elRioNosEspera}</span></div></div>`;
 }
 function mapHTML() {
   const points = courseGeometry(match.config.circuit).points.filter(
       (_, i) => i % 8 === 0,
     ),
     d = points.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
-  return `<svg class="room-map" viewBox="0 0 3200 ${courseGeometry(match.config.circuit).height}" role="img" aria-label="Mapa del circuito con sus curvas y participantes"><path d="${d}"/>${match.players.map((p) => `<circle data-room-map="${p.seat}" r="60" fill="${["#efb342", "#baa1d4", "#df865c", "#8faa72"][p.seat]}"/>`).join("")}</svg>`;
+  return `<svg class="room-map" viewBox="0 0 3200 ${courseGeometry(match.config.circuit).height}" role="img" aria-label="${rotulosUI.mapaDelCircuitoConSusCurvasYParticipantes}"><path d="${d}"/>${match.players.map((p) => `<circle data-room-map="${p.seat}" r="60" fill="${["#efb342", "#baa1d4", "#df865c", "#8faa72"][p.seat]}"/>`).join("")}</svg>`;
 }
 function consoleHTML(p) {
   if(p.workshop){
-    if(p.index===8)return `<article class="player-console" data-seat="${p.seat}"><h2>${p.name}: proyectos completados</h2><p>Puedes explicar una estrategia a tu equipo mientras termina.</p></article>`;
+    if(p.index===8)return `<article class="player-console" data-seat="${p.seat}"><h2>${p.name}: proyectos completados</h2><p>${rotulosUI.puedesExplicarUnaEstrategiaATuEquipoMientras}</p></article>`;
     const waiting=match.status!=='running'||pendingUntil>now();
     const html=workshopHTML({workshop:p.workshop}).replaceAll('id="project-',`id="player-${p.seat}-project-`).replaceAll('for="project-',`for="player-${p.seat}-project-`);
-    return `<article class="player-console room-project" data-seat="${p.seat}" data-project-owner="${esc(p.id)}"><h2>${p.name} · Proyecto ${p.index+1}/8</h2><fieldset ${waiting?'disabled':''}><legend class="sr-only">Construcción de ${p.name}</legend>${html}</fieldset></article>`;
+    return `<article class="player-console room-project" data-seat="${p.seat}" data-project-owner="${esc(p.id)}"><h2>${p.name} · Proyecto ${p.index+1}/8</h2><fieldset ${waiting?'disabled':''}><legend class="sr-only">${interpolarInterfaz(rotulosUI.construccionDe, `${p.name}`)}</legend>${html}</fieldset></article>`;
   }
   if (p.index === 8)
-    return `<article class="player-console" data-seat="${p.seat}"><strong>${p.name} llegó a la meta.</strong><p class="console-feedback">El recorrido continúa para las demás personas.${match.config.mode === "coop" ? " Puedes explicar una estrategia a tu equipo." : ""}</p><p>${p.questions.filter((q) => q.attempts[0] === q.answer).length}/8 aciertos iniciales.</p></article>`;
+    return `<article class="player-console" data-seat="${p.seat}"><strong>${interpolarInterfaz(rotulosUI.llegoALaMeta, `${p.name}`)}</strong><p class="console-feedback">${interpolarInterfaz(rotulosUI.elRecorridoContinuaParaLasDemasPersonas, `${match.config.mode === "coop" ? rotulosUI.puedesExplicarUnaEstrategiaATuEquipo : ""}`)}</p><p>${p.questions.filter((q) => q.attempts[0] === q.answer).length}/8 aciertos iniciales.</p></article>`;
   const q = p.questions[p.index],
     failing = q.attempts.length > 0,
     keys = LOCAL_KEYS[p.seat].map(k => k.toUpperCase()),
     waiting = match.status !== "running" || pendingUntil > now();
-  return `<article class="player-console" data-seat="${p.seat}"><div class="console-heading"><strong>${p.name}${!local() ? " · Tú" : ""}</strong><span>Reto ${p.index + 1} / 8</span></div><div class="console-equation" tabindex="-1" aria-label="${q.a} ${OPERATIONS[match.config.trail]?.word || "por"} ${q.b}, ¿cuánto es?">${q.a} ${TRAILS[match.config.trail].symbol} ${q.b} = ${failing ? q.answer : "?"}</div><div class="console-answers">${q.options.map((v, i) => `<button data-room-answer="${v}" data-player="${esc(p.id)}" data-question="${p.index}" class="${failing && v === q.answer ? "correct" : ""} ${q.attempts.includes(v) ? "wrong" : ""}" ${waiting || q.attempts.includes(v) ? "disabled" : ""} aria-label="${p.name}: respuesta ${v}">${v}</button>`).join("")}</div><p class="console-feedback" role="status">${waiting ? "Esperando la salida…" : failing ? `La respuesta es ${q.answer}. Mira la explicación y selecciónala para continuar.` : "Cada respuesta correcta impulsa tu embarcación."}</p><div class="console-bottom"><span class="key-legend">${local() ? keys.map((k) => `<kbd>${k}</kbd>`).join(" ") : "Teclas 1 2 3 4"}</span><button class="soft-button" data-room-hint="${esc(p.id)}" data-question="${p.index}" ${waiting || q.hint ? "disabled" : ""}>${q.hint ? "Pista abierta" : "Una pista"}</button></div>${q.hint || failing ? mathSupportHTML(match.config.trail, q) : ""}</article>`;
+  return `<article class="player-console" data-seat="${p.seat}"><div class="console-heading"><strong>${p.name}${!local() ? rotulosUI.tu : ""}</strong><span>${interpolarInterfaz(rotulosUI.reto8, `${p.index + 1}`)}</span></div><div class="console-equation" tabindex="-1" aria-label="${q.a} ${OPERATIONS[match.config.trail]?.word || "por"} ${q.b}, ¿cuánto es?">${q.a} ${TRAILS[match.config.trail].symbol} ${q.b} = ${failing ? q.answer : "?"}</div><div class="console-answers">${q.options.map((v, i) => `<button data-room-answer="${v}" data-player="${esc(p.id)}" data-question="${p.index}" class="${failing && v === q.answer ? "correct" : ""} ${q.attempts.includes(v) ? "wrong" : ""}" ${waiting || q.attempts.includes(v) ? "disabled" : ""} aria-label="${interpolarInterfaz(rotulosUI.respuesta, `${p.name}`, `${v}`)}">${v}</button>`).join("")}</div><p class="console-feedback" role="status">${waiting ? rotulosUI.esperandoLaSalida : failing ? interpolarInterfaz(rotulosUI.laRespuestaEsMiraLaExplicacionYSeleccionalaPara, `${q.answer}`) : rotulosUI.cadaRespuestaCorrectaImpulsaTuEmbarcacion}</p><div class="console-bottom"><span class="key-legend">${local() ? keys.map((k) => `<kbd>${k}</kbd>`).join(" ") : "Teclas 1 2 3 4"}</span><button class="soft-button" data-room-hint="${esc(p.id)}" data-question="${p.index}" ${waiting || q.hint ? "disabled" : ""}>${q.hint ? "Pista abierta" : rotulosUI.unaPista}</button></div>${q.hint || failing ? mathSupportHTML(match.config.trail, q) : ""}</article>`;
 }
 function updateConsoles() {
   const players = local()
@@ -327,7 +329,7 @@ function play() {
   document.body.classList.toggle("room-many-local",local() && match.players.length > 2);
   if (!main.querySelector(".room-scene")) {
     stopView();
-    main.innerHTML = `<div class="room-controls"><div><h1>${match.config.mode === "coop" ? "Llegamos en equipo" : "Carrera amistosa"}</h1><p>${TRAILS[match.config.trail].short} · Nivel ${match.config.level} · ${match.players.length} personas</p></div><button id="room-pause" class="soft-button">Pausar para todos</button></div>${sceneHTML()}<div class="room-progress"><span id="room-team-progress"></span>${mapHTML()}<strong id="room-clock">0.0 s</strong></div><div class="room-live-standings" aria-label="Retos completados por participante"></div><div class="room-answers ${local() ? "" : "solo"}" data-count="${match.players.length}"></div><p class="room-notice">${local() ? `${match.players.length} personas, ${match.players.length} zonas de respuesta independientes. Las teclas de cada participante aparecen debajo de sus respuestas.` : "Mantén esta pestaña visible. Si alguien necesita salir, la partida se pausa para todos."}</p>`;
+    main.innerHTML = `<div class="room-controls"><div><h1>${match.config.mode === "coop" ? rotulosUI.llegamosEnEquipo : rotulosUI.carreraAmistosa}</h1><p>${TRAILS[match.config.trail].short} · Nivel ${match.config.level} · ${match.players.length} personas</p></div><button id="room-pause" class="soft-button">${rotulosUI.pausarParaTodos}</button></div>${sceneHTML()}<div class="room-progress"><span id="room-team-progress"></span>${mapHTML()}<strong id="room-clock">${rotulosUI.texto00S}</strong></div><div class="room-live-standings" aria-label="${rotulosUI.retosCompletadosPorParticipante}"></div><div class="room-answers ${local() ? "" : "solo"}" data-count="${match.players.length}"></div><p class="room-notice">${local() ? interpolarInterfaz(rotulosUI.personasZonasDeRespuestaIndependientesLasTeclasDeCada, `${match.players.length}`, `${match.players.length}`) : rotulosUI.mantenEstaPestanaVisibleSiAlguienNecesitaSalir}</p>`;
     view = new CircuitView(main.querySelector("canvas"), match.config.circuit);
     displayPositions = match.players.map((p) => ({
       position: p.index / 8,
@@ -345,19 +347,19 @@ function finish() {
       .map((p) => p.name)
       .join(" y "),
     coop = match.config.mode === "coop", projects = match.config.trail === "razonar";
-  main.innerHTML = `<section class="room-summary">${errorHTML()}<span class="eyebrow">RECORRIDO COMPLETO</span><h1>${coop ? "¡Todo el equipo llegó!" : rows.filter((p) => p.place === 1).length > 1 ? "¡Llegada compartida!" : `${winner} llega primero`}</h1><p>${coop ? "Cada participante completó sus ocho retos." : "La posición describe esta carrera; la precisión y las ayudas se interpretan por separado."}</p><div class="table-wrap"><table><caption class="sr-only">Resultados de la partida compartida</caption><thead><tr>${coop ? "" : "<th>Posición</th>"}<th>Participante</th><th>${projects?"Modelo inicial correcto":"Primera respuesta"}</th><th>${projects?"Construcción y explicación correctas a la primera, sin ayuda":"Sin ayuda"}</th><th>${projects?"Con revisión o ayuda":"Correcciones"}</th>${projects?"":"<th>Tiempo</th>"}</tr></thead><tbody>${rows.map((p) => `<tr>${coop ? "" : `<td>${p.place}.º</td>`}<td>${p.name}</td><td>${p.first}/8</td><td>${p.independent}/8</td><td>${p.corrected}</td>${projects?"":`<td>${(p.finishedMs / 1000).toFixed(1)} s</td>`}</tr>`).join("")}</tbody></table></div>${!local() && !coop ? `<p class="room-notice">Se considera llegada compartida una diferencia de hasta ${Math.round(match.tieWindowMs)} ms por la incertidumbre de conexión. Es una carrera amistosa, sin clasificación pública ni acreditación de identidad.</p>` : ""}<div class="room-choices">${authority() ? '<button id="room-rematch" class="primary">Otro recorrido juntos</button>' : "<p>Quien creó la sala puede preparar otra partida.</p>"}<button id="room-exit" class="secondary">Elegir otra experiencia</button></div>${match.players
+  main.innerHTML = `<section class="room-summary">${errorHTML()}<span class="eyebrow">${rotulosUI.recorridoCompleto}</span><h1>${coop ? rotulosUI.todoElEquipoLlego : rows.filter((p) => p.place === 1).length > 1 ? rotulosUI.llegadaCompartida : `${winner} llega primero`}</h1><p>${coop ? rotulosUI.cadaParticipanteCompletoSusOchoRetos : rotulosUI.laPosicionDescribeEstaCarreraLaPrecisionY}</p><div class="table-wrap"><table><caption class="sr-only">${rotulosUI.resultadosDeLaPartidaCompartida}</caption><thead><tr>${coop ? "" : `<th>${rotulosUI.posicion}</th>`}<th>${rotulosUI.participante}</th><th>${projects?"Modelo inicial correcto":rotulosUI.primeraRespuesta}</th><th>${projects?rotulosUI.construccionYExplicacionCorrectasALaPrimeraSin:rotulosUI.sinAyuda}</th><th>${projects?rotulosUI.conRevisionOAyuda:"Correcciones"}</th>${projects?"":`<th>${rotulosUI.tiempo}</th>`}</tr></thead><tbody>${rows.map((p) => `<tr>${coop ? "" : `<td>${p.place}.º</td>`}<td>${p.name}</td><td>${p.first}/8</td><td>${p.independent}/8</td><td>${p.corrected}</td>${projects?"":`<td>${(p.finishedMs / 1000).toFixed(1)} s</td>`}</tr>`).join("")}</tbody></table></div>${!local() && !coop ? `<p class="room-notice">${interpolarInterfaz(rotulosUI.seConsideraLlegadaCompartidaUnaDiferenciaDeHastaMs, `${Math.round(match.tieWindowMs)}`)}</p>` : ""}<div class="room-choices">${authority() ? `<button id="room-rematch" class="primary">${rotulosUI.otroRecorridoJuntos}</button>` : `<p>${rotulosUI.quienCreoLaSalaPuedePrepararOtraPartida}</p>`}<button id="room-exit" class="secondary">${rotulosUI.elegirOtraExperiencia}</button></div>${match.players
     .filter((p) => local() || p.id === localId)
     .map(
       (p) =>
-        `<h2>${p.name}: pensar después de jugar</h2>${p.workshop?workshopProgressHTML([p.workshop]):learningReviewHTML({ trail: match.config.trail, questions: p.questions })}`,
+        `<h2>${interpolarInterfaz(rotulosUI.pensarDespuesDeJugar, `${p.name}`)}</h2>${p.workshop?workshopProgressHTML([p.workshop]):learningReviewHTML({ trail: match.config.trail, questions: p.questions })}`,
     )
     .join(
       "",
-    )}<p class="room-notice">La cooperación y la ayuda entre personas hacen que estos resultados tengan un contexto diferente al de la práctica individual. Se conservan por separado cuando se vinculó un perfil.</p>${profiles.status()}</section>`;
+    )}<p class="room-notice">${rotulosUI.laCooperacionYLaAyudaEntrePersonasHacen}</p>${profiles.status()}</section>`;
   announce(
     coop
-      ? "Todo el equipo completó el recorrido."
-      : `Recorrido completo. Primera posición: ${winner}.`,
+      ? textoUI.todoElEquipoCompletoElRecorrido
+      : interpolarInterfaz(textoUI.recorridoCompletoPrimeraPosicion, `${winner}`),
   );
 }
 function render(force = false) {
@@ -439,9 +441,9 @@ function frame(t) {
     (!authority() && match.status === "running"
       ? Math.min(1100, t - snapshotAt)
       : 0);
-  main.querySelector("#room-clock").textContent = match.config.trail==='razonar'?'Sin prisa':(elapsed / 1000).toFixed(1) + " s";
+  main.querySelector("#room-clock").textContent = match.config.trail==='razonar'?textoUI.sinPrisa:(elapsed / 1000).toFixed(1) + " s";
   main.querySelector("#room-team-progress").textContent =
-    `${match.players.reduce((s, p) => s + p.index, 0)} / ${match.players.length * 8} retos${match.config.mode === "coop" ? " del equipo" : ""}`;
+    `${match.players.reduce((s, p) => s + p.index, 0)} / ${match.players.length * 8} retos${match.config.mode === "coop" ? textoUI.delEquipo : ""}`;
   const statusKey = match.players.map((p) => p.index).join(",");
   if (scene.dataset.progress !== statusKey) {
     main.querySelector(".room-live-standings").innerHTML = match.players
@@ -466,7 +468,7 @@ function frame(t) {
   if (match.status !== knownStatus) {
     knownStatus = match.status;
     updateConsoles();
-    announce("¡Al río! Ya pueden responder.");
+    announce(textoUI.alRioYaPuedenResponder);
   }
   updateConsoles();
   raf = requestAnimationFrame(frame);
@@ -537,7 +539,7 @@ async function createOnline(config,recovery=null) {
       if (match) {
         pauseMatch(
           match,
-          "La conexión se ha detenido. Esperamos antes de continuar.",
+          textoUI.laConexionSeHaDetenidoEsperamosAntesDeContinuar,
           now(),
         );
         transmit();
@@ -550,7 +552,7 @@ async function createOnline(config,recovery=null) {
       if (rtt > 1500 && match.status === "running") {
         pauseMatch(
           match,
-          "La conexión es demasiado lenta para mantener una carrera comparable.",
+          textoUI.laConexionEsDemasiadoLentaParaMantenerUnaCarrera,
           now(),
         );
         transmit();
@@ -566,7 +568,7 @@ async function createOnline(config,recovery=null) {
     match = recovery?.snapshot || createMatch(config);
     if(recovery){
       match.lastTick=null;match.startAt=null;
-      if(match.status!=='finished'){match.status=match.players.length>1?'paused':'lobby';match.reason='La sala volvió a estar disponible. Cada participante debe volver a conectarse desde su pestaña y confirmar que está listo para continuar.';}
+      if(match.status!=='finished'){match.status=match.players.length>1?'paused':'lobby';match.reason=textoUI.laSalaVolvioAEstarDisponibleCadaParticipanteDebe;}
       for(const p of match.players){p.connected=p.id===localId;p.ready=false;p.lastInputMs=-1000;}
       match.revision++;
     }else addPlayer(match, localId);
@@ -596,7 +598,7 @@ async function joinOnline(value) {
     snapshot: (s, id) => {
       if (!validSnapshot(s)) {
         networkError(
-          "La sala envió un estado no válido. Vuelve a preparar la partida.",
+          textoUI.laSalaEnvioUnEstadoNoValidoVuelveA,
         );
         link.close();
         return;
@@ -618,10 +620,10 @@ async function joinOnline(value) {
     },
     close: () =>
       networkError(
-        "Se perdió la conexión con la sala. La desconexión no da la victoria a nadie. Puedes volver a conectarte desde esta pestaña.",
+        textoUI.sePerdioLaConexionConLaSalaLaDesconexion,
       ),
     slow: () =>
-      networkError("La sala dejó de responder. La partida queda detenida."),
+      networkError(textoUI.laSalaDejoDeResponderLaPartidaQuedaDetenida),
     error: networkError,
   });
   try {
@@ -681,11 +683,11 @@ main.addEventListener("click", async (e) => {
     try {
       await navigator.clipboard.writeText(invitation);
       document.querySelector("#copy-status").textContent =
-        "Invitación copiada. Compártela con quienes van a jugar.";
+        textoUI.invitacionCopiadaCompartelaConQuienesVanAJugar;
     } catch {
       document.querySelector("#room-invitation").select();
       document.querySelector("#copy-status").textContent =
-        "Selecciona y copia el enlace para compartirlo.";
+        textoUI.seleccionaYCopiaElEnlaceParaCompartirlo;
     }
   }
   if (b.id === "room-exit") {
@@ -758,12 +760,12 @@ window.addEventListener("pagehide", () => {
   if (local()) {
     pauseMatch(
       match,
-      "Volviste al recorrido. Confirmen para continuar.",
+      textoUI.volvisteAlRecorridoConfirmenParaContinuar,
       now(),
     );
     saveLocal();
   }
-  if(kind==='host'&&match){pauseMatch(match,'El anfitrión está volviendo a conectar.',now());saveLocal();}
+  if(kind==='host'&&match){pauseMatch(match,textoUI.elAnfitrionEstaVolviendoAConectar,now());saveLocal();}
   link?.close();
 });
 setInterval(() => {

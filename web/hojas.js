@@ -1,3 +1,5 @@
+import {interpolarInterfaz} from './interfaz-html.js';
+import {hojas as textoUI, hojasHTML as rotulosUI} from './interfaz-es-estudio.js';
 // C26 · Hojas de práctica en papel para «Bases de primero».
 // Usa el mismo generador que el juego, con una semilla (folio) para que la hoja y su
 // clave se puedan reproducir. No guarda ni envía nada.
@@ -37,15 +39,15 @@ function itemHTML(q, n) {
 }
 export function sheetHTML(level, folio, withGuide = true) {
   const questions = sheetQuestions(level, folio), id = `N${level}-${String(folio).padStart(4, '0')}`;
-  const footer = `<footer>Sendero Matemático · El nido de los números · hoja ${id} · Dirk Hans Krakaur Floranes · Contenido con licencia CC BY-SA 4.0</footer>`;
-  const sheet = `<section class="sheet"><header><h2>El nido de los números <small>Nivel ${level} · números hasta ${BASES_LIMITS[level - 1]}</small></h2><p class="who">Nombre: <span></span> Fecha: <span class="short"></span></p></header><ol>${questions.map((q, i) => itemHTML(q, i + 1)).join('')}</ol>${footer}</section>`;
+  const footer = `<footer>${interpolarInterfaz(rotulosUI.senderoMatematicoElNidoDeLosNumerosHojaDirk, `${id}`)}</footer>`;
+  const sheet = `<section class="sheet"><header><h2>${rotulosUI.elNidoDeLosNumeros} <small>${interpolarInterfaz(rotulosUI.nivelNumerosHasta, `${level}`, `${BASES_LIMITS[level - 1]}`)}</small></h2><p class="who">${rotulosUI.nombre} <span></span> ${rotulosUI.fecha} <span class="short"></span></p></header><ol>${questions.map((q, i) => itemHTML(q, i + 1)).join('')}</ol>${footer}</section>`;
   if (!withGuide) return sheet;
-  const key = `<section class="sheet guide"><header><h2>Clave y guía para docentes <small>hoja ${id}</small></h2></header>
-<h3>Clave de respuestas</h3><ol class="key">${questions.map((q) => `<li><strong>${q.answer}</strong> <small>${BASES_KIND_NAMES[q.kind]}</small></li>`).join('')}</ol>
-<h3>Para qué sirve</h3><p>Antes de sumar y restar, cada niña y cada niño necesita contar con seguridad, saber qué número sigue y cuál va antes, comparar cantidades y formar números con grupos de diez. Esta hoja practica esas bases. No lleva calificación: sirve para ver qué idea conviene reforzar.</p>
-<h3>Cómo usarla (10 a 15 minutos)</h3><ul><li>Lea en voz alta cada indicación si el grupo todavía no lee con soltura; lo que se evalúa es el número, no la lectura.</li><li>Permita usar los dedos, semillas, fichas o corcholatas. Contar con objetos es parte del aprendizaje.</li><li>Deje que cada quien avance a su paso. Si alguien termina pronto, puede explicar a otra persona cómo lo supo.</li><li>Al revisar, pida que digan cómo lo pensaron. Un error explicado enseña más que una respuesta corregida.</li></ul>
-<h3>Qué observar</h3><ul><li><strong>Contar:</strong> ¿señala cada objeto una sola vez?, ¿se pierde después de 10?</li><li><strong>Sigue y antes:</strong> ¿duda al cambiar de decena (19 → 20, 30 → 29)?</li><li><strong>Comparar:</strong> ¿mira primero las decenas o se guía por la última cifra (47 y 74)?</li><li><strong>Formar:</strong> ¿cuenta las barras de diez en diez o vuelve a contar de una en una?</li><li><strong>Completar:</strong> ¿sabe cuánto falta para 10 sin contar todo de nuevo?</li></ul>
-<h3>Cuándo cambiar de nivel</h3><p>Si resuelve casi toda la hoja sin ayuda, pase al nivel siguiente. Si se equivoca en más de la mitad, regrese un nivel y practique con objetos. Aunque el grupo esté en segundo o tercer grado, puede empezar con esta hoja si necesita practicar estas ideas. El mismo camino está en el juego. Si el dispositivo tiene una voz en español disponible, el botón Escuchar lee el reto.</p>
+  const key = `<section class="sheet guide"><header><h2>${rotulosUI.claveYGuiaParaDocentes} <small>hoja ${id}</small></h2></header>
+<h3>${rotulosUI.claveDeRespuestas}</h3><ol class="key">${questions.map((q) => `<li><strong>${q.answer}</strong> <small>${BASES_KIND_NAMES[q.kind]}</small></li>`).join('')}</ol>
+<h3>${rotulosUI.paraQueSirve}</h3><p>${rotulosUI.antesDeSumarYRestarCadaNinaY}</p>
+<h3>${rotulosUI.comoUsarla10A15Minutos}</h3><ul><li>${rotulosUI.leaEnVozAltaCadaIndicacionSiEl}</li><li>${rotulosUI.permitaUsarLosDedosSemillasFichasOCorcholatas}</li><li>${rotulosUI.dejeQueCadaQuienAvanceASuPaso}</li><li>${rotulosUI.alRevisarPidaQueDiganComoLoPensaron}</li></ul>
+<h3>${rotulosUI.queObservar}</h3><ul><li><strong>${rotulosUI.contar}</strong> ${rotulosUI.senalaCadaObjetoUnaSolaVezSePierde}</li><li><strong>${rotulosUI.sigueYAntes}</strong> ${rotulosUI.dudaAlCambiarDeDecena192030}</li><li><strong>${rotulosUI.comparar}</strong> ${rotulosUI.miraPrimeroLasDecenasOSeGuiaPor}</li><li><strong>${rotulosUI.formar}</strong> ${rotulosUI.cuentaLasBarrasDeDiezEnDiezO}</li><li><strong>${rotulosUI.completar}</strong> ${rotulosUI.sabeCuantoFaltaPara10SinContarTodo}</li></ul>
+<h3>${rotulosUI.cuandoCambiarDeNivel}</h3><p>${rotulosUI.siResuelveCasiTodaLaHojaSinAyuda}</p>
 ${footer}</section>`;
   return sheet + key;
 }
@@ -59,7 +61,7 @@ if (typeof document !== 'undefined') {
   const draw = () => {
     const level = clamp(Number(form.elements.level.value), 1, 4, 1), folio = clamp(Number(form.elements.folio.value), 1, 9999, 1);
     target.innerHTML = sheetHTML(level, folio, form.elements.guide.checked);
-    document.title = `Sendero · El nido de los números · N${level}-${String(folio).padStart(4, '0')}`;
+    document.title = interpolarInterfaz(textoUI.senderoElNidoDeLosNumerosN, `${level}`, `${String(folio).padStart(4, '0')}`);
   };
   form.addEventListener('submit', (event) => { event.preventDefault(); draw(); });
   form.addEventListener('change', draw);
