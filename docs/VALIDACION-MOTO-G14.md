@@ -20,3 +20,5 @@ En la r22 se reorganizaron el relato, la respuesta y la mesa en el teléfono hor
 La prueba en el equipo también mostró «Exploración del río» sobre El nido de los números. La r22.1 toma el nombre del camino activo y conserva el título de una tarea asignada. La instrucción «Abrir la mesa no resta» se sustituyó por una explicación de para qué sirve la mesa. La edición WebView para Android y la edición nativa histórica tienen enlaces distintos.
 
 [Trayectoria de versiones](CRONOLOGIA-DE-VERSIONES.md) · [Validación anterior del circuito de datos](VALIDACION-ANDROID-R19.md) · [Plan de consolidación](C27-CONSOLIDACION-TRL4.md)
+
+La r22.2 abordó las ventanas aún más bajas que deja el navegador. A 740 × 320 px, «Responder» pasó de terminar en 339 px con la r22.1 a 310,2 px. A 868 × 350 terminó en 289,8 px. En el mismo ejercicio de Misión, las diez piezas medidas conservaron sus coordenadas, tamaño y tipografía a 800 × 1208 y 1280 × 728, las dimensiones útiles de la Galaxy. Esta última comparación se realizó en Chromium con las dos hojas de estilo sobre la misma escena.
