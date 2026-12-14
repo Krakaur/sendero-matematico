@@ -1,5 +1,9 @@
 # Estado actual de C27 · pruebas físicas y acceso docente
 
+## Pausa del 14 de diciembre de 2026
+
+El autor pidió preservar la intervención para continuar desde otra computadora. Empezar por el [corte de reconstrucción del 14 de diciembre de 2026](RECONSTRUCCION-TRL-20261214.md) y la rama de recuperación allí indicada. La preparación quedó sellada. El recorrido físico sigue abierto en primero, después de Río y durante Nido. Las anotaciones que siguen describen los cortes previos. Para retomar se requiere el expediente privado del custodio.
+
 La web pública y la APK firmada alcanzaron la 0.33.4. El equipo de esta intervención fue un moto g14 con Android 14. Cosecha, Nido y el panel docente tienen registros separados para la app, Chrome, la Galaxy física de referencia y los tamaños reproducidos en el equipo de laboratorio. Se incorporaron al cierre cinco observaciones sobre el reparto, el padrón, las letras en Río, la revisión visual y el ensayo escolar pendiente.
 
 Las decisiones ya tomadas por el autor pueden aplicarse en las correcciones de su mismo alcance. Una entrega queda comprobada cuando se identifica la versión, se sigue al alumno hasta su resultado y se comprueba qué recibió el destinatario. En un cambio de presentación se comprueban el control que el usuario tiene que accionar, el espacio disponible y las orientaciones de cada equipo. [Bitácora y capturas](VALIDACION-MOTO-G14.md) · [Balance de las 55 intervenciones](BALANCE-DE-SOLICITUDES-C27.md) · [Prueba de trayectorias y tiempos](VALIDACION-ANDROID-R19.md)

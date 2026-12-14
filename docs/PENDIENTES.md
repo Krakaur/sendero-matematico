@@ -1,5 +1,17 @@
 # Pendientes vigentes
 
+## Pausa para preservar las pruebas
+
+Consultar el [corte de reconstrucción del 14 de diciembre de 2026](RECONSTRUCCION-TRL-20261214.md) antes de utilizar las listas anteriores. En la copia de desarrollo se corrigió la superposición a 320 px y se repitió la navegación por teclado y tacto. Falta completar los dos perfiles de la edición distribuida, las entregas y el cotejo con las fuentes de cada destinatario. Los seis perfiles requieren la futura candidata firmada.
+
+## Réplica física de 0.33.4 y validación de C28 y C29
+
+El aula de laboratorio y sus dos tarjetas están preparadas. Falta seguir los usos de ambas personas desde la APK desconectada hasta los acuses, el panel docente y la descarga del investigador, y comprobar el reintento y la retirada de permiso. En la copia local de C29 se observó superposición de la navegación a 320 px de alto. El catálogo de lengua del panel cubre parte de la interfaz. Siguen abiertos el cotejo de seis personas con la nueva APK, la revisión de materiales audiovisuales y el cierre de los adjuntos para lectura del autor. [Bitácora de esta intervención](BITACORA-AUTORIA.md)
+
+La corrección del panel a 320 px de altura tiene cierre en el navegador de laboratorio con cuatro rutas por tacto y cuatro por teclado. Faltan su uso desde el Motorola y el seguimiento de seis perfiles en la edición firmada. En el caso semanal se conservan cinco CSV, la lectura independiente por tipo de reto y una diferencia de un intento entre el uso sintético construido y los reactivos de Nido. La recepción y el reintento de cada partida por HTTPS, el retiro del permiso y la descarga independiente tienen pendientes sus comprobantes físicos.
+
+Al corte del 14 de diciembre de 2026 UTC, primero ya había terminado Río Sumas sin red y reabierto su perfil en la APK distribuida. Quedan la cobertura de ambos alumnos, el reintento de la misma entrega, el cotejo con D1 y las lecturas independientes desde el panel del Motorola y la descarga autorizada. La pantalla de Resultados de la copia local permite leer la aportación de Nido cuando el resumen ya está visible. Falta comprobar qué recorrido sigue otra docente que parte del inicio. La adquisición de los WAV tiene mediciones digitales; la escucha de los fragmentos y la captación del altavoz requieren sus propios dictámenes.
+
 Lista acordada con el autor el 11 de diciembre y actualizada tras la prueba de los dos hermanos en diciembre de 2026. La recuperación de trayectorias por tarjeta, la medición por juego y la evidencia de laboratorio de 0.33.0 constan en el [informe del recorrido](C27-TARJETAS-Y-TRAYECTORIAS.md). La auditoría y las seis correcciones de 0.32.2 están en el [informe anterior de C27](C27-CONSOLIDACION-TRL4.md).
 
 ## C27 · Identidad y medición

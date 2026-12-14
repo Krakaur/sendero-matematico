@@ -1,0 +1,80 @@
+{
+  "esquema": "sendero.diseno-caso-unico.v1",
+  "estado": "plantilla para completar antes de observar los resultados",
+  "unidad": "una persona por tarjeta y una observacion de sonda comparable por semana",
+  "inicio_calendario_utc_lunes": null,
+  "folio_estudio": null,
+  "variable_primaria": "aciertos por minuto de la sonda",
+  "sentido_esperado": "aumenta",
+  "medida_primaria_descriptiva": "NAP por caso con medio punto por empate",
+  "regla_de_fase": "La semana que comienza en desde_B es la primera de intervencion",
+  "casos": [
+    {
+      "codigo": "S01",
+      "serie": null,
+      "desde_B": null,
+      "semana_B_propuesta": 6,
+      "indicador": null
+    },
+    {
+      "codigo": "S02",
+      "serie": null,
+      "desde_B": null,
+      "semana_B_propuesta": 6,
+      "indicador": null
+    },
+    {
+      "codigo": "S03",
+      "serie": null,
+      "desde_B": null,
+      "semana_B_propuesta": 8,
+      "indicador": null
+    },
+    {
+      "codigo": "S04",
+      "serie": null,
+      "desde_B": null,
+      "semana_B_propuesta": 8,
+      "indicador": null
+    },
+    {
+      "codigo": "S05",
+      "serie": null,
+      "desde_B": null,
+      "semana_B_propuesta": 10,
+      "indicador": null
+    },
+    {
+      "codigo": "S06",
+      "serie": null,
+      "desde_B": null,
+      "semana_B_propuesta": 10,
+      "indicador": null
+    }
+  ],
+  "programacion": {
+    "ultima_semana_propuesta": 15,
+    "dia_de_aplicacion": null,
+    "sesiones_previstas_y_duracion": null,
+    "responsable_de_aplicar_y_verificar": null,
+    "modo_de_asignar_las_fechas": null,
+    "criterio_de_estabilidad_y_cambio": null,
+    "registro_de_fidelidad_y_eventos": null,
+    "fecha_de_cierre_del_diseno": null
+  },
+  "ausencias_de_practica_confirmadas": [],
+  "reglas_de_exposicion": [
+    {
+      "version": "0.33.4",
+      "vigente_desde_lunes": null,
+      "hasta_lunes_exclusivo": null,
+      "practica_de_intervencion": [
+        {
+          "juego": "rio",
+          "camino": "suma"
+        }
+      ]
+    }
+  ],
+  "sondas_en_periodo_parcial": "mostrar sin incluir en NAP"
+}

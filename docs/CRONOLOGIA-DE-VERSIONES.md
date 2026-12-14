@@ -141,3 +141,15 @@ Las revisiones r21 a r21.3 incorporaron ilustraciones, una mezcla musical más a
 ### 0.33.1 r22.2, 0.33.2 r23, 0.33.3 r23.1 y 0.33.4 r23.2
 
 La r22.2 corrigió el control de Misión a alturas de navegador de 320–365 px. La 0.33.2 volvió accesibles en vertical las acciones de tarjeta, liberación y baja y las operaciones por plaza del grupo. La 0.33.3 corrigió las anchuras intermedias que aún exigían desplazar la tabla. La 0.33.4 aumentó los nombres de los participantes en Río y la pausa de los juegos en teléfonos. El informe identifica las revisiones que se ejecutaron en la Galaxy, en el moto g14 y en Chrome, los tamaños medidos, el acceso docente por HTTPS y la continuidad durante las actualizaciones del paquete firmado. [Bitácora detallada con comparaciones](VALIDACION-MOTO-G14.md) · [Solicitudes resueltas y pendientes](BALANCE-DE-SOLICITUDES-C27.md)
+
+### Réplica de 0.33.4 r23.2 y desarrollo local de C28 y C29
+
+El 13 de diciembre de 2026 se cotejó en el moto g14 la APK instalada con la huella de distribución. Se preparó un aula HTTPS con dos tarjetas sintéticas y su acceso de investigación. En la copia de desarrollo se incorporaron tres proyectos individuales de primero, el análisis semanal y las cuatro vistas docentes. La evidencia por versión se reúne en la [bitácora de autoría](BITACORA-AUTORIA.md). La edición distribuida en este corte sigue siendo 0.33.4.
+
+En el cliente de laboratorio, cinco exportaciones individuales permitieron seguir el cambio de fase por fecha y distinguir la sonda de la práctica de intervención. La navegación del panel docente quedó comprobada por teclado y tacto en la pantalla corta. La bitácora identifica el desacuerdo encontrado en los datos preparados para el caso de Nido y la decisión sobre la ilustración que se evaluó a ciegas. [Resultados y límites](BITACORA-AUTORIA.md)
+
+El 14 de diciembre de 2026 UTC se documentó en el moto g14 la primera carrera sin red de la réplica 0.33.4 y la reapertura con un perfil protegido de Sendero. En el cliente de desarrollo, tres informes de los nuevos talleres de primero permitieron a una docente recuperar la respuesta inicial, su corrección y la ayuda registrada. El desglose de Caminos fue legible para una segunda docente desde el resumen visible. [Bitácora de las intervenciones](BITACORA-AUTORIA.md)
+
+## 14 de diciembre de 2026 · Pausa tras la preparación de la réplica
+
+La distribución sigue en 0.33.4 r23.2. El [corte de reconstrucción del 14 de diciembre de 2026](RECONSTRUCCION-TRL-20261214.md) distingue la partida parcial en el Motorola, las modificaciones ensayadas en laboratorio y la futura candidata 0.34.0. Se conserva una rama de desarrollo para reanudar sin publicar una edición nueva.
