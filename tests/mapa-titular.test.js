@@ -30,7 +30,7 @@ test('El mapa y su CSV reúnen dos dispositivos de un titular y respetan el inic
   const html = aulaHTML(s, true);
   assert.match(html, /10 retos de 2 estudiantes/);
   assert.equal((html.match(/de 2 fluidos/g) || []).length, 5);
-  assert.doesNotMatch(html.match(/<table class="aula-map">[\s\S]*?<\/table>/)[0], /Perfil anterior/);
+  assert.doesNotMatch(html.match(/<table class="aula-map aula-operations">[\s\S]*?<\/table>/)[0], /Perfil anterior/);
   assert.equal(old.profile, 'anterior');
 });
 
